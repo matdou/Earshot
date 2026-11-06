@@ -99,7 +99,7 @@ def main():
     bx, by = best["xy"]
     best_ll = (lat0 + np.rad2deg(by / R), lon0 + np.rad2deg(bx / (R * np.cos(np.deg2rad(lat0)))))
     summary = dict(n_events=len(evs), best=best, best_latlon=best_ll, decoy_scores=dec,
-                   verdict="located" if best["score"] > max(dec) + 10 else "abstain", runtime_s=time.time() - tic,
+                   verdict=("located" if best["score"] > max(dec) + 10 else "abstain") if dec else "no decoys run", runtime_s=time.time() - tic,
                    all=results)
     json.dump(summary, open(f"{a.out}/locate.json", "w"), indent=1)
     print(json.dumps({k: v for k, v in summary.items() if k != "all"}, indent=1))
