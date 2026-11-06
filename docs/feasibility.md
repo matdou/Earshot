@@ -137,6 +137,21 @@ Clock-offset scan (start unknown within +-300 s, 10 s steps, 50 km box): offset 
 next best (+150 s) 232.6, and most others 205–215, about the decoy level. The +-10 s offsets already
 drop to about 211.
 
+Which aircraft are audible (`scripts/audit_flights.py`, true point and start supplied): 62 aircraft
+passed within 12 km during the hour, 54 of them jets. Ridges near each aircraft's predicted heard
+closest approach were matched against its predicted curve in 40–450 Hz and 200–3500 Hz bands. A
+control repeated the matching against the same curve shifted by ±45 s.
+
+| Aircraft | ADS-B CPA / speed | Audio-only fit: distance / speed / CPA time | Matched points (control) |
+|---|---|---|---|
+| PC-12 N22NY | 6,080 m / 136 m/s | 6,125 m / 143 m/s / −3.7 s | 193 (33) |
+| King Air 350 N93CQ | 3,630 m / 104 m/s | 3,871 m / 119 m/s / −5.5 s | 95 (17) |
+| Challenger 600 | 9,727 m | 870 m: implausible, overlaps the King Air ridge | 29 (12) |
+
+No jet was credibly heard, including airliners passing 1.2–3 km away at 600–800 m (B763, A333, B38M).
+The faint Twin Comanche (PA30, 8 km) that dopplertrack found with a hand-chosen band is missed by the
+automatic detector.
+
 Bugs found and fixed on the way: extraction cut at 15,000 ft dropped the PC-12 (heard at 6 km slant);
 the jet classifier caught the King Air (B350) and the C172; a hard-coded 7.5 km validity cut in the
 search rejected the PC-12 curve.
