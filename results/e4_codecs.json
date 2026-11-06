@@ -1,0 +1,2522 @@
+[
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.04201680672268908,
+  "err_med": 0.002505416562061491
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.04201680672268908,
+  "err_med": 0.002415121993293745
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.04201680672268908,
+  "err_med": 0.002055295789920919
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.046218487394957986,
+  "err_med": 0.002548337573451853
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.046218487394957986,
+  "err_med": 0.0023618889882985883
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.046218487394957986,
+  "err_med": 0.002875760718752396
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.04201680672268908,
+  "err_med": 0.0022056230082583284
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.02100840336134454,
+  "err_med": 0.00156080859704133
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.02100840336134454,
+  "err_med": 0.001055637791839814
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.025210084033613446,
+  "err_med": 0.00344832825998731
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.02100840336134454,
+  "err_med": 0.003131367002780827
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.02100840336134454,
+  "err_med": 0.001895036170512121
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.02100840336134454,
+  "err_med": 0.0023825953390721466
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.029411764705882353,
+  "err_med": 0.002654268733855325
+ },
+ {
+  "snr": -10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.04201680672268908,
+  "err_med": 0.0033131019513810145
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.037815126050420166,
+  "err_med": 0.003017797352468321
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.037815126050420166,
+  "err_med": 0.0018940807726615105
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.04201680672268908,
+  "err_med": 0.003211507352201881
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.04201680672268908,
+  "err_med": 0.002054044893699647
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.04201680672268908,
+  "err_med": 0.002570064864003907
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.037815126050420166,
+  "err_med": 0.0018071659476888158
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.02100840336134454,
+  "err_med": 0.003330249397468954
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.02100840336134454,
+  "err_med": 0.003246727032355068
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.02100840336134454,
+  "err_med": 0.002654268733855325
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.02100840336134454,
+  "err_med": 0.002654268733855325
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.01680672268907563,
+  "err_med": 0.0019697527609308096
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.02100840336134454,
+  "err_med": 0.0026514010671094823
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.02100840336134454,
+  "err_med": 0.002654268733855325
+ },
+ {
+  "snr": -5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": -5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.06302521008403361,
+  "err_med": 0.0020136614156829324
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.06302521008403361,
+  "err_med": 0.001949073561420711
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.05042016806722689,
+  "err_med": 0.001810926393296164
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.046218487394957986,
+  "err_med": 0.001657293066239518
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.05042016806722689,
+  "err_med": 0.0014391253577366037
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.046218487394957986,
+  "err_med": 0.002031884710987697
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.06302521008403361,
+  "err_med": 0.002019362828857396
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.025210084033613446,
+  "err_med": 0.0013458043792695662
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.029411764705882353,
+  "err_med": 0.0014817704979117607
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.029411764705882353,
+  "err_med": 0.0029927454053995106
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.029411764705882353,
+  "err_med": 0.0014276209442396492
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.025210084033613446,
+  "err_med": 0.0013913539273069375
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.029411764705882353,
+  "err_med": 0.0014437982345683054
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.05042016806722689,
+  "err_med": 0.001543944479059256
+ },
+ {
+  "snr": 0,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.004201680672268907,
+  "err_med": 0.0013933553739082782
+ },
+ {
+  "snr": 0,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.06302521008403361,
+  "err_med": 0.003212437479289676
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.06302521008403361,
+  "err_med": 0.0031513992829941273
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.058823529411764705,
+  "err_med": 0.0025308326055526464
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.06302521008403361,
+  "err_med": 0.003017797352468321
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.12184873949579832,
+  "err_med": 0.0028446527697472135
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.06302521008403361,
+  "err_med": 0.003017797352468321
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.12605042016806722,
+  "err_med": 0.0029426029949628507
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.058823529411764705,
+  "err_med": 0.0033584991172133094
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.03361344537815126,
+  "err_med": 0.001367914175985696
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.10504201680672269,
+  "err_med": 0.002248759420853119
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.03361344537815126,
+  "err_med": 0.001507057208248952
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.1092436974789916,
+  "err_med": 0.00206800503178739
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.046218487394957986,
+  "err_med": 0.0035622148579870228
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.09243697478991597,
+  "err_med": 0.0024738360521010527
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.037815126050420166,
+  "err_med": 0.0022148202559595376
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.1092436974789916,
+  "err_med": 0.0023351146865540073
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.04201680672268908,
+  "err_med": 0.003057656621420879
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.04201680672268908,
+  "err_med": 0.001993378963894621
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.1092436974789916,
+  "err_med": 0.0022474010142041756
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.06302521008403361,
+  "err_med": 0.003404254382096461
+ },
+ {
+  "snr": 5,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.2689075630252101,
+  "err_med": 0.0010630452386872768
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.27310924369747897,
+  "err_med": 0.0011330617812950194
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.27310924369747897,
+  "err_med": 0.0010674871934623908
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.2689075630252101,
+  "err_med": 0.001157000281374998
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.24789915966386555,
+  "err_med": 0.001575923290303649
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.2689075630252101,
+  "err_med": 0.001261643077667074
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.23949579831932774,
+  "err_med": 0.0014212065420249331
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.16806722689075632,
+  "err_med": 0.002186624131793824
+ },
+ {
+  "snr": 5,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.2605042016806723,
+  "err_med": 0.002161565347464478
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.37815126050420167,
+  "err_med": 0.001993126615249974
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.17647058823529413,
+  "err_med": 0.002098961916565667
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.37815126050420167,
+  "err_med": 0.001948744052517437
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.17647058823529413,
+  "err_med": 0.0021373948251968145
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.39915966386554624,
+  "err_med": 0.002022174967001966
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.18067226890756302,
+  "err_med": 0.0019702000646626416
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.3697478991596639,
+  "err_med": 0.001993126615249974
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.16806722689075632,
+  "err_med": 0.0022616970108138013
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.38235294117647056,
+  "err_med": 0.002042656746062299
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.16806722689075632,
+  "err_med": 0.0020066596401955294
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.3907563025210084,
+  "err_med": 0.002022174967001966
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.16806722689075632,
+  "err_med": 0.0019268255887654462
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.3865546218487395,
+  "err_med": 0.0019702375079106993
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.27310924369747897,
+  "err_med": 0.002100038533907167
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.5840336134453782,
+  "err_med": 0.002022174967001966
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.2857142857142857,
+  "err_med": 0.002037486120710419
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.5882352941176471,
+  "err_med": 0.002074858499838239
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.2815126050420168,
+  "err_med": 0.002001691931496019
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.5756302521008403,
+  "err_med": 0.002022174967001966
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.27310924369747897,
+  "err_med": 0.002273668779599447
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.5714285714285714,
+  "err_med": 0.00208736421118072
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.29411764705882354,
+  "err_med": 0.0022290934981503696
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.5588235294117647,
+  "err_med": 0.0021662914173159464
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.2773109243697479,
+  "err_med": 0.0022496495180113207
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.592436974789916,
+  "err_med": 0.002128533401291044
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.2773109243697479,
+  "err_med": 0.0020969467254774443
+ },
+ {
+  "snr": 10,
+  "f0": 85.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.5252100840336135,
+  "err_med": 0.001992917967153396
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.9033613445378151,
+  "err_med": 0.001210103923404482
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.9033613445378151,
+  "err_med": 0.0012134522749311927
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.8991596638655462,
+  "err_med": 0.0011741747075593167
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.907563025210084,
+  "err_med": 0.0012211467693541422
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.04201680672268908,
+  "err_med": 0.0029402815019277107
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.8907563025210085,
+  "err_med": 0.0012557411191114198
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.9033613445378151,
+  "err_med": 0.001175580990000924
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 0,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.9201680672268907,
+  "err_med": 0.0011621115180213692
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "wav",
+  "stack": true,
+  "recovered": 0.8529411764705882,
+  "err_med": 0.0012595235781942549
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_128k",
+  "stack": true,
+  "recovered": 0.8571428571428571,
+  "err_med": 0.00125760680117315
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "mp3_64k",
+  "stack": true,
+  "recovered": 0.865546218487395,
+  "err_med": 0.0013447540654945023
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_128k",
+  "stack": true,
+  "recovered": 0.8613445378151261,
+  "err_med": 0.0012393218621600255
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "aac_64k",
+  "stack": true,
+  "recovered": 0.8613445378151261,
+  "err_med": 0.0012841123088529471
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": false,
+  "recovered": 0.0,
+  "err_med": NaN
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_96k",
+  "stack": true,
+  "recovered": 0.8613445378151261,
+  "err_med": 0.0012746860802144155
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": false,
+  "recovered": 0.6092436974789915,
+  "err_med": 0.0013220776995330752
+ },
+ {
+  "snr": 10,
+  "f0": 140.0,
+  "rep": 1,
+  "codec": "opus_24k_voip",
+  "stack": true,
+  "recovered": 0.8487394957983193,
+  "err_med": 0.0013249690337362452
+ }
+]
