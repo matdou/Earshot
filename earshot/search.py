@@ -12,6 +12,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .adsb import blade_pass_range
+
 C_MODEL = 343.0
 
 
@@ -28,6 +30,12 @@ class SearchConfig:
     mic_z: float = 1.5
     min_cover: float = 0.9
     assoc_penalty: float = 0.0  # weight on log(#flights that could explain a curve at a cell): Occam factor
+    c: float = C_MODEL  # sound speed (m/s), a recording-level nuisance
+    wind: tuple = (0.0, 0.0)  # uniform horizontal wind (east, north) m/s, recording-level nuisance
+    type_penalty: float = 0.0  # LLR penalty when the curve's tone is impossible for the flight's type
+    type_tol: float = 0.15  # fractional tolerance on the type's blade-pass range
+    rpm_tau: float | None = None  # if set: Gaussian prior std on the non-constant rpm coefficients
+    # (log f0 drift per half-span of the curve) instead of profiling them freely
 
 
 def _interp_xyz(seg, te):
@@ -37,19 +45,24 @@ def _interp_xyz(seg, te):
     return P0 + (P1 - P0) * fr[..., None], (P1 - P0)
 
 
-def predict(seg, cells, tq):
+def predict(seg, cells, tq, c=C_MODEL, wind=(0.0, 0.0)):
     """log(f_obs/f0) for microphones `cells` (m, 3) at reception times tq (n,).
+    Wind enters as an effective sound speed c + n.W along the wave normal n (source -> mic).
     Returns (m, n) array and a validity mask."""
+    W = np.array([wind[0], wind[1], 0.0])
     te = np.broadcast_to(tq, (len(cells), len(tq))).astype(float)
     for _ in range(3):
         S, _ = _interp_xyz(seg, te)
-        r = np.linalg.norm(cells[:, None, :] - S, axis=-1)
-        te = tq[None, :] - r / C_MODEL
+        D = cells[:, None, :] - S
+        r = np.linalg.norm(D, axis=-1)
+        ceff = c + (D @ W) / np.maximum(r, 1.0)
+        te = tq[None, :] - r / ceff
     S, V = _interp_xyz(seg, te)
     D = cells[:, None, :] - S
     r = np.linalg.norm(D, axis=-1)
     vr = (V * D).sum(-1) / np.maximum(r, 1.0)
-    lr = -np.log1p(-np.clip(vr / C_MODEL, -0.9, 0.9))
+    ceff = c + (D @ W) / np.maximum(r, 1.0)
+    lr = -np.log1p(-np.clip(vr / ceff, -0.9, 0.9))
     valid = (te >= seg.t[0]) & (te <= seg.t[-1])
     return lr, valid, r
 
@@ -61,22 +74,44 @@ def _proj(tq, p):
     return Q
 
 
+def _basis(tq, p):
+    tn = (tq - tq.mean()) / max(1.0, (tq.max() - tq.min()) / 2)
+    return np.stack([tn ** k for k in range(p + 1)], 1)
+
+
 def curve_llr(curve, seg, cells, cfg: SearchConfig, temper):
+    """Log-likelihood ratio (curve from this flight at each cell vs clutter). The source tone
+    log f0(t) = A c is either profiled freely (rpm_tau None) or under a Gaussian prior
+    N(0, rpm_tau^2) on every coefficient but the constant."""
     tq, y = curve.t, curve.y
-    lr, valid, r = predict(seg, cells, tq)
+    lr, valid, r = predict(seg, cells, tq, cfg.c, cfg.wind)
     cover = valid.mean(1)
     sig = np.sqrt(curve.sigma ** 2 + temper ** 2)
-    w = 1.0 / sig
-    # weighted projection: whiten then project out polynomial
-    Q = _proj(tq, cfg.p)
-    Aw = Q * w[:, None]
-    Qw, _ = np.linalg.qr(Aw)
-    res = (y[None, :] - lr) * w[None, :]
-    res = res - (res @ Qw) @ Qw.T
-    chi2 = (res ** 2).sum(1)
-    n = len(tq)
+    w2 = 1.0 / sig ** 2
+    A = _basis(tq, cfg.p)
+    res = y[None, :] - lr
+    if cfg.rpm_tau is None:
+        P = np.zeros((cfg.p + 1, cfg.p + 1))
+        P[0, 0] = 1e-12
+        occam = 0.5 * (cfg.p + 1) * np.log(len(tq))
+    else:
+        P = np.diag([1e-12] + [1.0 / cfg.rpm_tau ** 2] * cfg.p)
+        # Occam factor of a Gaussian prior: 0.5 log det(I + prior cov x data precision), constant offset aside
+        H = A.T @ (A * w2[:, None])
+        occam = 0.5 * np.log(len(tq)) + 0.5 * np.linalg.slogdet(np.eye(cfg.p) + H[1:, 1:] * cfg.rpm_tau ** 2)[1]
+    M = np.linalg.inv(A.T @ (A * w2[:, None]) + P)
+    B = (res * w2[None, :]) @ A
+    chi2 = (res ** 2 * w2[None, :]).sum(1) - np.einsum("mk,kl,ml->m", B, M, B)
     gain = np.log(cfg.sigma_c / sig).sum()
-    llr = gain - 0.5 * chi2 - 0.5 * (cfg.p + 1) * np.log(n)
+    llr = gain - 0.5 * chi2 - occam
+    if cfg.type_penalty > 0:
+        rng = blade_pass_range(seg.type)
+        if rng is not None:
+            f0 = np.exp((B @ M)[:, 0])  # fitted rest-frame tone (constant coefficient)
+            ok = np.zeros(len(f0), bool)
+            for h in (1, 2, 3):
+                ok |= (f0 / h >= rng[0] * (1 - cfg.type_tol)) & (f0 / h <= rng[1] * (1 + cfg.type_tol))
+            llr[~ok] -= cfg.type_penalty
     bad = (cover < cfg.min_cover) | (np.nanmin(np.where(valid, r, np.inf), 1) > cfg.r_max)
     llr[bad] = -np.inf
     return llr
