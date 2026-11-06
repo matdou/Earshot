@@ -162,6 +162,31 @@ Reading:
   strict model), use a prior on rpm drift learned from clean flybys instead of a fixed degree,
   and rank events by quality before adding them.
 
+**Fixing the impostors** (`scripts/rescore_nuisance.py`, `scripts/rescore_negative.py`). The same
+10 candidates were rescored. Sound speed, wind (0, 4 or 8 m/s from 8 directions) and a ±2 s start
+shift are fitted per candidate, with every candidate getting the same freedom.
+
+| Scoring | truth | best impostor | truth rank |
+|---|---|---|---|
+| quadratic rpm, sound speed free 335–351 m/s | 267.4 | 312.9 | 2 |
+| soft rpm prior (τ = 0.003), sound speed free | 212.9 | 246.7 (wants c = 335 m/s, i.e. −2 °C) | 2 |
+| soft rpm prior, c 343–349 m/s, aircraft-type check | 210.9 | 221.7 | 2 |
+| constant rpm, c 343–349 m/s | 203.8 | 199.9 (29 km, edge of window) | 1, margin 4 |
+| **+ negative evidence** (−20 per loud prop within 2.5 km with no matching ridge) | **203.8** | **119.9** | **1, margin 84** |
+
+Missing loud propeller aircraft per candidate: truth 0; the impostors 1–13 (Pipers, Cessnas, Cirrus,
+Bell 407, H-60 near the airports). Impostors win by bending curves with rpm drift or implausible
+weather, and they sit in busy airspace where something loud should have been heard.
+
+Caveats:
+
+- The −20 penalty and constant rpm were chosen on this one recording. They need checking on other
+  recordings, especially for masking (wind gusts, traffic) and for aircraft that change power during
+  a pass. The proper version is a learned audibility model P(heard | range, type, background).
+- The blade-pass table changed nothing here (the impostors matched plausible types).
+- The time window was ±30 min. A full-day search needs the cheap-score stage vectorised (currently
+  about 5 min per hour of window).
+
 Which aircraft are audible (`scripts/audit_flights.py`, true point and start supplied): 62 aircraft
 passed within 12 km during the hour, 54 of them jets. Ridges near each aircraft's predicted heard
 closest approach were matched against its predicted curve in 40–450 Hz and 200–3500 Hz bands. A
