@@ -49,7 +49,7 @@ def predict(seg, cells, tq):
     r = np.linalg.norm(D, axis=-1)
     vr = (V * D).sum(-1) / np.maximum(r, 1.0)
     lr = -np.log1p(-np.clip(vr / C_MODEL, -0.9, 0.9))
-    valid = (te >= seg.t[0]) & (te <= seg.t[-1]) & (r < 1.5 * 5000)
+    valid = (te >= seg.t[0]) & (te <= seg.t[-1])
     return lr, valid, r
 
 
