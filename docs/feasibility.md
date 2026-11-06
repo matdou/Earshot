@@ -5,7 +5,21 @@ outputs in `results/`. Plan and ideas: `docs/plan.md`.
 
 ## Bottom line
 
-__BOTTOM_LINE__
+Feasible, with exposure as the main limit.
+
+- On the real Centre Island / Oyster Bay recording, the pipeline located the microphone **144 m** from
+  the published answer. It searched a 150 x 150 km box with two automatically detected flybys and the
+  start time given. The result beat decoy traffic by a margin of 35-52 and was called "located".
+- Scanning the start time over +-5 min (10 s steps) picks the true start uniquely: 262 against 233
+  for the next-best offset. The peak is about 10 s wide, so a blind time search needs finer steps or
+  a time-tempered coarse pass.
+- In simulation on real traffic, accuracy is good whenever a usable propeller flyby exists: about
+  70 % within 1 km with one flyby, and nearly all within 1 km with two. The binding constraint is
+  whether an ADS-B-tracked propeller aircraft passes within hearing range. With a 3 km range that
+  happens in 9 % (1 min), 17 % (5 min) and 27 % (15 min) of recordings at random points in 10 US
+  metro areas.
+- Local precision is not the problem: the Cramér–Rao bound is metres. Codecs at 24–128 kb/s are not
+  the problem. Jets mostly cannot be used.
 
 ## 1. Local identifiability (E1, `scripts/e1_identifiability.py`)
 
@@ -66,7 +80,29 @@ ADS-B, ADS-B biases (15 m horizontal, 25 m vertical, 0.3 s), road-vehicle clutte
 Solver: coarse-to-fine grid search (200 → 40 → 8 m) with a quadratic rpm polynomial profiled out
 per curve, clutter floor and missed-detection penalty. Decoys: same audio vs traffic from 2–3 h away.
 
-__E2_TABLE__
+Hearing range 3 km, 360 simulated recordings (10 areas x 3 lengths x 12 random points):
+
+| Recording | ADS-B flybys heard (mean) | >= 1 usable | >= 2 usable | located < 1 km (all) | < 1 km given >= 1 | < 1 km given >= 2 | median error, >= 2 |
+|---|---|---|---|---|---|---|---|
+| 1 min | 0.09 | 9 % | 0 % | 4 % | 45 % | – | – |
+| 5 min | 0.24 | 17 % | 4 % | 12 % | 75 % | 100 % | 36 m |
+| 15 min | 0.44 | 27 % | 8 % | 18 % | 69 % | 90 % | 48 m |
+
+Abstention: answering only when the best score beats the best decoy by 10 leaves 20 % answered, of
+which 52 % are correct within 1 km. Most wrong answers come from recordings whose only curves are
+clutter or aircraft missing from ADS-B. The decoy test needs to be stronger (more decoys, and a
+calibrated tail fit as in dopplertrack).
+
+Of the recordings with at least one usable flyby, 10 % failed because the search missed a
+higher-scoring truth (the coarse grid). 24 % failed through ambiguity or model error.
+
+Hearing range 6 km (a quiet site, as at Centre Island). A first run had a coverage bug that dropped
+curves beyond 7.5 km, so its figures are conservative: 15 min recordings had >= 1 usable flyby in
+68 % of cases and were located within 1 km in 60 %. With the decoy margin at 10, 46 % were answered
+and 86 % of those were correct. A corrected rerun is in `results/e2_city_r6km` (in progress).
+
+Not run to completion: a 300 km state-sized box (too slow with the current grid engine). The
+look-elsewhere effect at that scale is the next thing to measure.
 
 ## 5. The Centre Island / Oyster Bay recording (real audio)
 
@@ -74,7 +110,36 @@ The user's file is the reference clip from colsto's video (2026-09-08), whose an
 (40.876466, −73.524951; first sample 20:17:30 UTC, per dopplertrack). It is therefore a known-answer
 check, not a blind test.
 
-__REAL__
+Steps, all automatic except the start time:
+
+1. Spectrogram (`earshot/audio.py`): 59:37 of AAC 128k audio, 2 s STFT, whitened 40–450 Hz.
+2. Oracle (`scripts/oracle_known_point.py`). The real ADS-B tracks, modelled at the published point
+   and start time, predict the PC-12 N22NY at 35.93 min with closest approach 6,080 m. That matches
+   dopplertrack's 20:53:25 UTC and 6.1 km, and the curve sits on its ridge at z = 13 against
+   time-shifted nulls. The King Air N93CQ's predicted curve sits exactly on the 51 min ridge
+   (`results/centre_island/kingair_check.png`). Brightness peaks at zero time shift.
+3. Events (`earshot/events.py`): 72 candidate sweeps in 160 s of compute. The two strongest are the
+   PC-12 (straight-pass d = 6.2 km) and the King Air (d = 1.6 km against 3.6 km true, the speed–range
+   confound). The rest are fragments and clutter.
+4. Search (`scripts/locate_recording.py`): top-2 and top-5 events, 150 x 150 km box centred on
+   (40.85, −73.50), propeller/rotor traffic from adsb.lol 2026-09-08 up to 25,000 ft.
+
+| Run | Best point | Error | Best score | Best decoy (of 4) | Verdict |
+|---|---|---|---|---|---|
+| top 2 events | 40.87770, −73.52444 | 144 m | 261.7 | 209.4 | located |
+| top 5 events | 40.87770, −73.52444 | 144 m | 261.7 | 227.0 | located |
+| reference (dopplertrack, regional, 2 events) | | 123 m | | | |
+
+The published point scores 249.4, so the remaining 144 m is model error (sound speed, wind, ADS-B
+error), not a search miss.
+
+Clock-offset scan (start unknown within +-300 s, 10 s steps, 50 km box): offset 0 scores 261.7, the
+next best (+150 s) 232.6, and most others 205–215, about the decoy level. The +-10 s offsets already
+drop to about 211.
+
+Bugs found and fixed on the way: extraction cut at 15,000 ft dropped the PC-12 (heard at 6 km slant);
+the jet classifier caught the King Air (B350) and the C172; a hard-coded 7.5 km validity cut in the
+search rejected the PC-12 curve.
 
 ## 6. Code map
 
