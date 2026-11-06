@@ -8,3 +8,14 @@
 50 160 atlanta 300 answered 27233.883340499193
 60 160 atlanta 900 answered 17720.251450940883
 70 160 chicago 300 answered 16202.673995854246
+80 160 denver 300 answered 29177.046575314544
+90 160 denver 900 answered 28478.310215744503
+100 160 phoenix 300 answered 32615.44967454434
+110 160 phoenix 900 answered 74.41666781312954
+/home/user/earshot/earshot/physics.py:46: RuntimeWarning: invalid value encountered in log
+  return tr, -np.log(dtr)
+120 160 seattle 900 answered 149.18304887844664
+130 160 wichita_ks 300 nothing_heard None
+140 160 wichita_ks 900 answered 19572.886362405756
+150 160 ames_ia 300 answered 17457.912574861635
+done 160
