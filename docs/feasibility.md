@@ -99,7 +99,9 @@ higher-scoring truth (the coarse grid). 24 % failed through ambiguity or model e
 Hearing range 6 km (a quiet site, as at Centre Island). A first run had a coverage bug that dropped
 curves beyond 7.5 km, so its figures are conservative: 15 min recordings had >= 1 usable flyby in
 68 % of cases and were located within 1 km in 60 %. With the decoy margin at 10, 46 % were answered
-and 86 % of those were correct. A corrected rerun is in `results/e2_city_r6km` (in progress).
+and 86 % of those were correct. Corrected rerun (121 of 160 recordings): 5 min -> >= 1 usable 45 %, located < 1 km 27 %;
+15 min -> >= 1 usable 53 %, >= 2 usable 32 %, located < 1 km 42 %, and 100 % (median 78 m) when
+two flybys are usable. With decoy margin 20, 37 % are answered and 82 % of those are correct.
 
 Not run to completion: a 300 km state-sized box (too slow with the current grid engine). The
 look-elsewhere effect at that scale is the next thing to measure.
@@ -136,6 +138,29 @@ error), not a search miss.
 Clock-offset scan (start unknown within +-300 s, 10 s steps, 50 km box): offset 0 scores 261.7, the
 next best (+150 s) 232.6, and most others 205–215, about the decoy level. The +-10 s offsets already
 drop to about 211.
+
+**Blind place + start time** (`scripts/blind_time_search.py`, date known, start within ±30 min,
+150 km box). The two events are joined to flight pairs whose heard closest approaches are as far
+apart as the events: 846 flights, 62,291 (place, flight pair, start) candidates in 6 s. They are
+scored cheaply (5 min), and the best 10 distinct ones are refined with all flights.
+
+| Rescoring of the 10 refined candidates | truth (101 m, start +1 s) | best impostor |
+|---|---|---|
+| 2 events, quadratic rpm drift (default) | 257.7 | 310.6 (31 km, +664 s) |
+| 10 events (8 are mostly clutter), quadratic | 257.7 | 329.8 |
+| 2 events, + association penalty log(#flights) and Pd 0.8 | 257.7 | 307.3 |
+| 2 events, linear rpm drift | 214.2 | 266.1 |
+| 2 events, constant rpm | 196.9 | 200.3 (29 km, +1793 s, edge of window) |
+
+Reading:
+
+- The true place and time are found as a candidate, at 101 m and 1 s, but do not rank first.
+- The free rpm polynomial lets wrong geometries bend onto the data (plan, idea 16). Holding rpm
+  constant removes almost every impostor.
+- Extra low-quality events help impostors in dense traffic more than they help the truth.
+- Next: fit sound speed and wind as recording-level unknowns (the truth loses score under the
+  strict model), use a prior on rpm drift learned from clean flybys instead of a fixed degree,
+  and rank events by quality before adding them.
 
 Which aircraft are audible (`scripts/audit_flights.py`, true point and start supplied): 62 aircraft
 passed within 12 km during the hour, 54 of them jets. Ridges near each aircraft's predicted heard

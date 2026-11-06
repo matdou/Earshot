@@ -27,6 +27,7 @@ class SearchConfig:
     mode_sep: float = 1500.0
     mic_z: float = 1.5
     min_cover: float = 0.9
+    assoc_penalty: float = 0.0  # weight on log(#flights that could explain a curve at a cell): Occam factor
 
 
 def _interp_xyz(seg, te):
@@ -102,6 +103,7 @@ def score_cells(rec_curves, catalog, grid_xy, t0, t1, cfg: SearchConfig, temper,
     cells = np.concatenate([grid_xy, np.full((m, 1), cfg.mic_z)], 1)
     best = np.zeros((len(rec_curves), m))
     best_j = np.full((len(rec_curves), m), -1)
+    n_cand = np.zeros((len(rec_curves), m))
     for i, cv in enumerate(rec_curves):
         for j, seg in enumerate(catalog):
             if seg.t[0] > cv.t.max() or seg.t[-1] < cv.t.min() - 20:
@@ -112,9 +114,13 @@ def score_cells(rec_curves, catalog, grid_xy, t0, t1, cfg: SearchConfig, temper,
             for a in range(0, len(idx), 4000):
                 ii = idx[a:a + 4000]
                 l = curve_llr(cv, seg, cells[ii], cfg, temper)
+                n_cand[i, ii] += np.isfinite(l)
                 upd = l > best[i, ii]
                 best[i, ii[upd]] = l[upd]
                 best_j[i, ii[upd]] = j
+    if cfg.assoc_penalty > 0:
+        # soft association with a uniform prior over the flights that could explain each curve
+        best = np.maximum(0.0, best - cfg.assoc_penalty * np.log(np.maximum(1.0, n_cand)))
     total = best.sum(0)
     # missed detections: flights that pass close during the recording but explain no curve
     pen = np.log(1 - cfg.pd_model)
