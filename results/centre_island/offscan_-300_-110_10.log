@@ -16,3 +16,13 @@ offset    -160s score    214.3 err    21910 m truth      0.0
 offset    -150s score    210.3 err    20558 m truth      0.0
 offset    -140s score    208.7 err    19244 m truth      0.0
 offset    -130s score    208.7 err    17880 m truth      0.0
+offset    -120s score    212.6 err    16467 m truth      0.0
+offset    -110s score    211.1 err    15084 m truth      0.0
+Traceback (most recent call last):
+  File "/home/user/earshot/scripts/locate_recording.py", line 109, in <module>
+    main()
+    ~~~~^^
+  File "/home/user/earshot/scripts/locate_recording.py", line 102, in main
+    verdict=("located" if best["score"] > max(dec) + 10 else "abstain") if dec else "no decoys run", runtime_s=time.time() - tic,
+                                         ^^^^^^^^
+ValueError: max() iterable argument is empty
