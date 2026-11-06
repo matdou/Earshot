@@ -47,3 +47,32 @@ def flights(df, lat0, lon0, half_km, t0, t1, cfg: AdsbConfig = AdsbConfig(), gro
     if cfg.drop_jets:
         segs = [s for s in segs if engine_class(s.type) in keep]
     return segs
+
+
+# Propeller blade-pass ranges (Hz) by ICAO type: blades x rpm / 60, rpm range for cruise/approach.
+# Working values from published type data, rounded; extend as needed. Types not listed get no
+# constraint. Multi-variant types (e.g. 2- or 3-blade options) take the union.
+_BPF = {
+    "C150": (2, 2000, 2750), "C152": (2, 2000, 2550), "C172": (2, 2000, 2700), "C72R": (2, 2000, 2700),
+    "C177": (2, 2000, 2700), "C182": ((2, 3), 2000, 2450), "C82R": ((2, 3), 2000, 2450), "C206": ((2, 3), 2100, 2700),
+    "C210": ((2, 3), 2100, 2700), "C208": ((3, 4), 1600, 1900), "C310": (2, 2100, 2700), "C340": (3, 2100, 2700),
+    "P28A": (2, 2000, 2700), "P28B": (2, 2000, 2700), "P28R": (2, 2000, 2700), "PA32": ((2, 3), 2100, 2700),
+    "PA34": ((2, 3), 2100, 2600), "PA44": (2, 2100, 2700), "PA46": ((2, 3, 4, 5), 1700, 2575), "PA30": (2, 2100, 2700),
+    "PA31": ((2, 3), 2000, 2575), "SR20": ((2, 3), 2300, 2700), "SR22": ((2, 3), 2300, 2700), "SR2T": (3, 2300, 2500),
+    "DA40": (3, 2000, 2700), "DA42": (3, 1900, 2300), "DA62": (3, 1900, 2300), "M20P": ((2, 3), 2200, 2700),
+    "M20T": ((2, 3), 2200, 2700), "BE35": ((2, 3), 2200, 2700), "BE36": ((2, 3), 2200, 2700), "BE55": (2, 2200, 2700),
+    "BE58": ((2, 3), 2200, 2700), "BE9L": ((3, 4), 1700, 2200), "BE20": ((3, 4), 1700, 2000), "BE30": (4, 1500, 1700),
+    "B350": (4, 1500, 1700), "PC12": ((4, 5), 1550, 1700), "TBM7": (4, 2000, 2000), "TBM8": (4, 2000, 2000),
+    "TBM9": (5, 2000, 2000), "KODI": (4, 1700, 1900), "DHC6": (3, 2000, 2200), "DH8D": (6, 850, 1020),
+    "DH8A": (4, 1050, 1210), "AT72": (6, 1000, 1200), "AT76": (6, 820, 1000), "SF34": (4, 1300, 1400),
+}
+
+
+def blade_pass_range(type_code: str):
+    """(f_min, f_max) Hz of the blade-pass fundamental for a known propeller type, else None."""
+    v = _BPF.get((type_code or "").upper())
+    if v is None:
+        return None
+    blades, lo, hi = v
+    blades = blades if isinstance(blades, tuple) else (blades,)
+    return min(blades) * lo / 60.0, max(blades) * hi / 60.0
