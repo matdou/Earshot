@@ -1,0 +1,57 @@
+0
+200
+400
+600
+800
+1000
+1200
+1400
+1600
+1800
+{
+ "auc_strength_loc0": 0.8903559495834807,
+ "auc_strength_loc1": 0.8690476190476191,
+ "auc_strength_loc2": 0.8125,
+ "auc_strength_locall": 0.8874198717948718,
+ "auc_strength_single_loc0": 0.8951731275746573,
+ "auc_strength_single_loc1": 0.8253968253968254,
+ "auc_strength_single_loc2": 0.7859848484848485,
+ "auc_strength_single_locall": 0.8903990933780653,
+ "thr_5pct_FA": 1.2196015810007004,
+ "recall_at_5pct_FA": {
+  "Piston": 1.0,
+  "Turbofan": 0.10020449897750511,
+  "Turboprop": 0.9821428571428571,
+  "Turboshaft": 1.0
+ },
+ "jitter_median_logf": {
+  "Piston": 0.00015910600612145664,
+  "Turbofan": 0.0,
+  "Turboprop": 0.0,
+  "Turboshaft": 0.0001905639482080439
+ },
+ "fit_rms_median_logf": {
+  "Piston": 0.004239342986532695,
+  "Turbofan": 0.011605369892654567,
+  "Turboprop": 0.004429843671659924,
+  "Turboshaft": 0.003664472492427725
+ },
+ "swing_median_logf": {
+  "Piston": 0.11071539478213577,
+  "Turbofan": 0.2981396889308483,
+  "Turboprop": 0.2951327884184498,
+  "Turboshaft": 0.05170230177743873
+ },
+ "d_over_alt_median_by_loc": {
+  "0": 0.7809051822208106,
+  "1": 2.8929738412384727,
+  "2": 1.732352371447846
+ },
+ "frac_d_ge_0.7alt_loc0": 0.6170212765957447,
+ "v_median_by_engtype": {
+  "Piston": 52.62096118494385,
+  "Turbofan": 89.83151852625242,
+  "Turboprop": 87.07284823189052,
+  "Turboshaft": 28.519213472345434
+ }
+}
