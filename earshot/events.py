@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 from scipy.ndimage import median_filter
-from scipy.optimize import curve_fit
+from scipy.optimize import least_squares
 
 from . import ridges as R
 from .audio import Spectrogram
@@ -37,25 +37,34 @@ class Event:
         return d
 
 
-def _fit(t, y):
+def _fit(t, y, f_scale=0.003):
+    """Straight-pass fit with a robust (soft L1) loss: frames where the traced path wandered onto
+    another source do not drag the fit. Returns (params, rms over inlier frames) or None."""
+    lo = [np.log(30), 20, 100, t.min() - 30]
+    hi = [np.log(600), 180, 12000, t.max() + 30]
     best = None
-    for t0 in np.linspace(t.min() + 5, t.max() - 5, 6):
-        for v in (50.0, 90.0):
-            for d in (700.0, 2500.0, 6000.0):
-                try:
-                    p, _ = curve_fit(R.flyby_logf, t, y, p0=[np.median(y), v, d, t0],
-                                     bounds=([np.log(30), 20, 100, t.min() - 30], [np.log(600), 180, 12000, t.max() + 30]),
-                                     maxfev=3000)
-                except Exception:
-                    continue
-                rms = float(np.sqrt(np.mean((y - R.flyby_logf(t, *p)) ** 2)))
-                if best is None or rms < best[1]:
-                    best = (p, rms)
-    return best
+    for t0 in np.linspace(t.min() + 10, t.max() - 10, 4):
+        for v, d in ((60.0, 1500.0), (100.0, 4000.0)):
+            p0 = np.clip([np.median(y), v, d, t0], lo, hi)
+            try:
+                r = least_squares(lambda p: R.flyby_logf(t, *p) - y, p0, bounds=(lo, hi), loss="soft_l1",
+                                  f_scale=f_scale, max_nfev=400)
+            except Exception:
+                continue
+            res = np.abs(r.fun)
+            inl = res < 3 * f_scale
+            if inl.sum() < 10:
+                continue
+            cost = r.cost
+            if best is None or cost < best[2]:
+                best = (r.x, float(np.sqrt(np.mean(res[inl] ** 2))), cost, inl)
+    if best is None:
+        return None
+    return best[0], best[1], best[3]
 
 
 def detect(sp: Spectrogram, cfg: DetectConfig = DetectConfig(), n_ridges=8, min_strength=0.8, max_rms=0.006,
-           min_swing=0.02, stationary_s=20.0, v_min=30.0, d_min=300.0, on_thr=2.0):
+           min_swing=0.02, stationary_s=20.0, v_min=30.0, d_min=300.0, on_thr=1.5, min_points=25):
     lo, hi = cfg.band
     out = []
     starts = np.arange(sp.t[0], sp.t[-1] - cfg.window_s / 2, cfg.step_s)
@@ -77,7 +86,7 @@ def detect(sp: Spectrogram, cfg: DetectConfig = DetectConfig(), n_ridges=8, min_
             for o in range(-3, 4):
                 G[np.clip(path + o, 0, len(lf) - 1), np.arange(len(path))] = np.log(1e-3)
             on = val > on_thr  # frames where the ridge stands out above the local median
-            if on.sum() < 30:
+            if on.sum() < min_points:
                 continue
             tt = t[on]
             yy = R.refine_peak(lf, L, path)[on]
@@ -88,27 +97,34 @@ def detect(sp: Spectrogram, cfg: DetectConfig = DetectConfig(), n_ridges=8, min_
             fit = _fit(tt, yy)
             if fit is None:
                 continue
-            # robust refit: drop frames where the path jumped to another source
-            for _ in range(2):
-                keep = np.abs(yy - R.flyby_logf(tt, *fit[0])) < max(3 * fit[1], 0.006)
-                if keep.sum() < 30:
-                    break
-                tt, yy = tt[keep], yy[keep]
-                fit = _fit(tt, yy) or fit
-            if len(tt) < 30:
+            tt, yy = tt[fit[2]], yy[fit[2]]  # keep inlier frames: the sweep itself
+            if len(tt) < min_points:
                 continue
+            fit = fit[:2]
             p, rms = fit
             strength = float(np.mean(G0[np.clip(np.searchsorted(lf, np.exp(yy)), 0, len(lf) - 1), np.searchsorted(t, tt)]))
             if (rms > max_rms or strength < min_strength or not (tt.min() <= p[3] <= tt.max())
                     or p[1] < v_min or p[2] < d_min):
                 continue
             out.append(Event(float(p[3]), float(np.exp(p[0])), float(p[1]), float(p[2]), strength, rms, tt, yy))
-    # de-duplicate: same sweep seen from overlapping windows
+    # de-duplicate: a fragment is dropped when most of its ridge points lie on (or on a harmonic of)
+    # a stronger event already kept
     out.sort(key=lambda e: -e.strength * len(e.t))
     kept = []
     for e in out:
-        if any(abs(e.t_cpa - k.t_cpa) < 25 and abs(np.log(e.f0 / k.f0)) < 0.04 for k in kept):
-            continue
-        kept.append(e)
+        dup = False
+        for k in kept:
+            common, ia, ib = np.intersect1d(np.round(e.t, 1), np.round(k.t, 1), return_indices=True)
+            if len(common) < 0.3 * len(e.t):
+                continue
+            dy = e.y[ia] - k.y[ib]
+            for h in (0.0, np.log(2), -np.log(2), np.log(1.5), -np.log(1.5)):
+                if np.mean(np.abs(dy - h) < 0.01) > 0.5:
+                    dup = True
+                    break
+            if dup:
+                break
+        if not dup:
+            kept.append(e)
     kept.sort(key=lambda e: e.t_cpa)
     return kept

@@ -58,7 +58,7 @@ def trial(args):
     inner = 0.75 * half_km * 1000
     O = np.array([rng.uniform(-inner, inner), rng.uniform(-inner, inner), 1.5])
     segs = flights(DF, lat0, lon0, half_km, T0 - 120, T1 + 60, ground_m=elev)
-    scfg = SimConfig()
+    scfg = SimConfig(r_aud=float(os.environ.get("R_AUD", "3000")))
     rec = simulate(segs, O, T0, T1, scfg, rng)
     n_adsb = sum(c.source != "clutter" for c in rec.curves)
     drop = [h for h in set(rec.audible_hex) if rng.random() < scfg.q_missing]
