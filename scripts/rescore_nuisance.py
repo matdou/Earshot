@@ -28,8 +28,10 @@ WIND_DIRS = np.deg2rad(np.arange(0, 360, 45))
 
 def winds():
     yield (0.0, 0.0)
-    for s, d in itertools.product(WIND_SPEEDS[1:], WIND_DIRS):
-        yield (s * np.sin(d), s * np.cos(d))
+    for d in WIND_DIRS:  # 4 m/s from 8 directions
+        yield (4.0 * np.sin(d), 4.0 * np.cos(d))
+    for d in WIND_DIRS[::2]:  # 8 m/s from 4 directions
+        yield (8.0 * np.sin(d), 8.0 * np.cos(d))
 
 
 def main():
@@ -59,13 +61,15 @@ def main():
         cfg = SearchConfig(**base)
         r = locate(curves_at(evs, T0), segs, T0, T0 + dur, 1500.0, cfg, center=(x[0], y[0]))
         g = grid_box(r["xy"][0], r["xy"][1], 300.0, 25.0)
+        # only flights that can matter near this candidate (curves and missed detections)
+        near = [s_ for s_ in segs if np.linalg.norm(s_.xyz[:, :2] - np.array(r["xy"]), axis=1).min() < 15000]
         best = (-np.inf, None)
-        for dt in (-4.0, -2.0, 0.0, 2.0, 4.0):
+        for dt in (-2.0, 0.0, 2.0):
             cur = curves_at(evs, T0 + dt)
             for cs in [c_ for c_ in C_GRID if a.c_range[0] <= c_ <= a.c_range[1]]:
                 for w in winds():
                     cf = SearchConfig(**base, c=cs, wind=w)
-                    s = score_cells(cur, segs, g, T0 + dt, T0 + dt + dur, cf, 0.0)
+                    s = score_cells(cur, near, g, T0 + dt, T0 + dt + dur, cf, 0.0)
                     i = int(np.argmax(s))
                     if s[i] > best[0]:
                         best = (float(s[i]), dict(dt=dt, c=cs, wind=[round(w[0], 1), round(w[1], 1)], xy=g[i].tolist()))
