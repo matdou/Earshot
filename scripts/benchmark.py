@@ -33,7 +33,7 @@ GRID_M = 500.0
 
 
 def run_case(case):
-    from tbd_search import N_REFINE, N_SHORT as N_VERIFY, cpa_rows, curve_map, full_score, refine, shortlist, slope_map
+    from tbd_search import N_REFINE, N_SHORT as N_VERIFY, cpa_rows, curve_map, full_score, local_search, shortlist, slope_map
     from earshot.adsb import engine_class, flights, load_day
     from earshot.audio import Spectrogram
     from earshot.loudness import Loudness
@@ -55,6 +55,13 @@ def run_case(case):
     jets = [s for s in segs if engine_class(s.type) == "jet"]
     tx, ty = project(np.array([case["truth"][0]]), np.array([case["truth"][1]]), lat0, lon0)
     truth = np.array([tx[0], ty[0], 1.5])
+    times = dict(t_load=time.time() - tic)
+    lap = time.time()
+
+    def mark(k):
+        nonlocal lap
+        times[k] = time.time() - lap
+        lap = time.time()
 
     if case.get("shortlist_only"):
         R = curve_map(sp) if case["map"] == "curve" else slope_map(sp)
@@ -80,6 +87,7 @@ def run_case(case):
             continue
         wrong.append(full_score(sp, logpow, ld, props, jets, np.array([xy[0], xy[1], 1.5]), t)[0])
     pct = float((np.array(wrong) < s_true).mean())
+    mark("t_scoring")
 
     # 2. shortlist (flyby curve templates)
     R = curve_map(sp)
@@ -94,6 +102,7 @@ def run_case(case):
     p_true = max(P[c, kk] for c in near for kk in range(max(0, k - 2), min(len(starts), k + 3)))
     cell_best = P.max(1)
     cells_above = int((cell_best > p_true).sum())
+    mark("t_shortlist")
 
     # 3. verification: truth plus the top distinct shortlisted candidates, all fully scored
     order = np.argsort(-P, axis=None)
@@ -109,6 +118,7 @@ def run_case(case):
     is_true = [bool(np.hypot(*(grid[c] - truth[:2])) < 3000 and abs(starts[kk] - T) < 60) for c, kk in picked]
     cand = [f[0] for f, t in zip(first, is_true) if not t]
     best_wrong = max(cand) if cand else -np.inf
+    mark("t_verify")
 
     # 4. pipeline emulation (as tbd_search): rank of the true region among the distinct shortlist, its score at
     #    the cell centre, and after local refinement, against the refined wrong leaders
@@ -117,20 +127,21 @@ def run_case(case):
         i = is_true.index(True)
         c, kk = picked[i]
         order1 = sorted(range(len(first)), key=lambda j: -first[j][0])
-        sc_ref, O_ref, T_ref, _ = refine(sp, logpow, ld, props, jets, grid[c], starts[kk], first[i][2])
-        wrong_ref = [refine(sp, logpow, ld, props, jets, grid[picked[j][0]], starts[picked[j][1]], first[j][2])[0]
+        sc_ref, O_ref, T_ref, _ = local_search(sp, logpow, ld, props, jets, grid[c], starts[kk], first[i][2])
+        wrong_ref = [local_search(sp, logpow, ld, props, jets, grid[picked[j][0]], starts[picked[j][1]], first[j][2])[0]
                      for j in order1 if not is_true[j]][:N_REFINE]
         region.update(region_proxy_rank=i, region_centre_score=float(first[i][0]),
                       region_centre_rank=order1.index(i), region_refined_score=float(sc_ref),
                       region_refined_err_m=float(np.hypot(*(O_ref[:2] - truth[:2]))), region_refined_dt=float(T_ref - T),
                       wrong_refined_max=float(max(wrong_ref)) if wrong_ref else None)
+    mark("t_pipeline")
     label, p, gap, _ = verdict(s_true, cand, n_tail=min(10, len(cand))) if s_true > best_wrong else ("truth loses", np.nan, s_true - best_wrong, np.nan)
     return dict(name=case["name"], kind=case["kind"], n_props=len(props), n_jets=len(jets),
                 truth_score=float(s_true), truth_found=det_true["found"], truth_jets=det_true["jets"],
                 truth_percentile_vs_random=pct, random_max=float(max(wrong)),
                 shortlist_cells_above_truth=cells_above, shortlist_n_cells=len(grid),
                 verify_best_wrong=float(best_wrong), verify_margin=float(s_true - best_wrong),
-                verify_verdict=label, verify_p=float(p) if p == p else None, **region, runtime_s=time.time() - tic)
+                verify_verdict=label, verify_p=float(p) if p == p else None, **region, **times, runtime_s=time.time() - tic)
 
 
 def cases(synthetic_dir, real):

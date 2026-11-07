@@ -259,12 +259,12 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
     return s + ls, dict(found=found, missed=len(tested) - len(found), jets=f"{hits}/{hits + misses}", loudness=ls), bases
 
 
-# Distinct shortlist picks are up to ~3 km / 60 s from the truth (suppression radius), so refinement must
-# reach that far: 3x3 grids at 1000, 500, 250, 100 m (reach 1.85 km), with shrinking start offsets.
-N_SHORT = 100   # distinct (region, start) candidates fully scored
-N_REFINE = 10   # best of those refined locally
-REFINE_STEPS = ((1000.0, (-30.0, -15.0, 0.0, 15.0, 30.0)), (500.0, (-8.0, 0.0, 8.0)), (250.0, (-4.0, 0.0, 4.0)),
-                (100.0, (-2.0, 0.0, 2.0)))
+# Distinct shortlist picks are up to ~3 km / 60 s from the truth (suppression radius), and the score peak is
+# narrow (a few hundred m), so greedy coarse-to-fine steps from the pick miss it. Local search is therefore a
+# dense grid first (250 m over +-2.25 km, start +-20 s), then fine steps from the best few points.
+DENSE_HALF, DENSE_STEP, DENSE_DTS = 2250.0, 250.0, (-20.0, -10.0, 0.0, 10.0, 20.0)
+FINE_STEPS = ((250.0, (-5.0, 0.0, 5.0)), (100.0, (-2.0, 0.0, 2.0)))
+REFINE_STEPS = FINE_STEPS
 
 
 def refine(sp, logpow, ld, props, jets, center, T0, bases=None, p_chance=None, steps=REFINE_STEPS):
@@ -286,6 +286,23 @@ def refine(sp, logpow, ld, props, jets, center, T0, bases=None, p_chance=None, s
     # final score with baselines at the chosen point itself
     sc, det, _ = full_score(sp, logpow, ld, props, jets, best[1], best[2], p_chance=p_chance)
     return (sc, best[1], best[2], det)
+
+
+def local_search(sp, logpow, ld, props, jets, center, T0, bases=None, p_chance=None, n_seeds=3):
+    """Dense grid around (center, T0) with the pick's spatial baselines (cheap), then `refine` from the
+    best `n_seeds` points with fresh baselines. Returns (score, O, start, details)."""
+    if bases is None:
+        _, _, bases = full_score(sp, logpow, ld, props, jets, np.r_[center[0], center[1], 1.5], T0, p_chance=p_chance)
+    offs = np.arange(-DENSE_HALF, DENSE_HALF + 1, DENSE_STEP)
+    pts = []
+    for dx in offs:
+        for dy in offs:
+            for d in DENSE_DTS:
+                O = np.array([center[0] + dx, center[1] + dy, 1.5])
+                pts.append((full_score(sp, logpow, ld, props, jets, O, T0 + d, bases=bases, p_chance=p_chance)[0], O, T0 + d))
+    pts.sort(key=lambda z: -z[0])
+    fin = [refine(sp, logpow, ld, props, jets, O, t, p_chance=p_chance) for _, O, t in pts[:n_seeds]]
+    return max(fin, key=lambda z: z[0])
 
 
 def main():
@@ -329,6 +346,7 @@ def main():
     rows_j = cpa_rows(jets, grid, 3000.0)
     starts = np.arange(a.t_from, a.t_to + 1, a.t_step)
     proxy = shortlist(rows_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid), map_kind=a.map)
+    t_proxy = time.time() - tic
     print(f"{len(props)} props, {len(jets)} jets, {len(grid)} cells x {len(starts)} starts; proxy done {time.time() - tic:.0f}s",
           flush=True)
 
@@ -357,13 +375,14 @@ def main():
         sc, det, bases = full_score(sp, logpow, ld, props, jets, O, starts[k], p_chance=pc)
         first.append((sc, c, k, bases))
     first.sort(key=lambda z: -z[0])
+    t_score = time.time() - tic - t_proxy
     print(f"shortlist scored {time.time() - tic:.0f}s; top {[round(z[0], 1) for z in first[:8]]}", flush=True)
     results = []
     for rank, (sc0, c, k, bases) in enumerate(first):
         center, T0 = grid[c].copy(), starts[k]
         best = (sc0, np.array([center[0], center[1], 1.5]), T0, None)
         if rank < a.n_refine:
-            best = refine(sp, logpow, ld, props, jets, center, T0, bases, p_chance=pc)
+            best = local_search(sp, logpow, ld, props, jets, center, T0, bases, p_chance=pc)
         if best[3] is None:
             _, det, _ = full_score(sp, logpow, ld, props, jets, best[1], best[2], bases=bases, p_chance=pc)
             best = (best[0], best[1], best[2], det)
@@ -383,7 +402,9 @@ def main():
     other = [r for r in results[1:] if np.hypot((r["lat"] - top["lat"]) * 111e3, (r["lon"] - top["lon"]) * 84e3) > 2000
              or abs(r["start"] - top["start"]) > 60]
     label, p, gap, lam = verdict(top["score"], [r["score"] for r in other], n_tail=min(20, len(other)))
+    timings = dict(load_and_proxy=t_proxy, score_shortlist=t_score, local_search=time.time() - tic - t_proxy - t_score)
     summary = dict(best=top, verdict=label, p_value=p, margin=gap, tail_rate=lam, p_chance=pc, runtime_s=time.time() - tic,
+                   timings=timings,
                    all=results)
     json.dump(summary, open(f"{a.out}/tbd.json", "w"), indent=1)
     extra = f"  err {top['err_m']:.0f} m, start err {top['start_err_s']:+.0f} s" if "err_m" in top else ""
