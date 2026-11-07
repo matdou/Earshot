@@ -4,3 +4,6 @@ __pycache__/
 results/**/*.npz
 results/**/*.wav
 results/**/*.m4a
+.venv/
+results/**/.cache/
+results/**/*.prof
