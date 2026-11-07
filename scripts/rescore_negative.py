@@ -20,17 +20,39 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from earshot.adsb import flights, load_day  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
 from earshot.score import predict_curve  # noqa: E402
+from earshot.traffic import Segment  # noqa: E402
 from audit_flights import match, ridge_candidates  # noqa: E402
 from locate_recording import load_events  # noqa: E402
 
 
+_RIDGES = {}  # ridge tracing per 10 s time window, shared by all candidates
+
+
+def _ridges(sp, h):
+    key = (id(sp), int(round(h / 10.0)))
+    if key not in _RIDGES:
+        hc = key[1] * 10.0
+        _RIDGES[key] = ridge_candidates(sp, hc - 95, hc + 95, 48)
+    return _RIDGES[key]
+
+
+def _trim(seg, O, half_s=300.0):
+    """The part of a flight around its closest approach to O (the rest cannot be on the curve)."""
+    k = int(np.argmin(np.linalg.norm(seg.xyz - O, axis=1)))
+    m = np.abs(seg.t - seg.t[k]) <= half_s
+    return Segment(seg.hex, seg.type, seg.t[m], seg.xyz[m], seg.src)
+
+
 def heard(sp, seg, O, start, c):
+    seg = _trim(seg, O)
+    if len(seg.t) < 3:
+        return None, np.inf, np.nan
     lr, r = predict_curve(seg, O, start, sp.t, c=c)
     if not np.isfinite(r).any():
         return None, np.inf, np.nan
     i = int(np.nanargmin(r))
     h = sp.t[i]
-    cands = ridge_candidates(sp, h - 90, h + 90, 48)
+    cands = _ridges(sp, h)
     best = 0
     for tt, yy, _ in cands:
         m = match(tt, yy, sp.t, lr)
