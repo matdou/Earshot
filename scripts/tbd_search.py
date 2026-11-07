@@ -399,7 +399,7 @@ def main():
     first.sort(key=lambda z: -z[0])
     t_score = time.time() - tic - t_proxy
     print(f"shortlist scored {time.time() - tic:.0f}s; top {[round(z[0], 1) for z in first[:8]]}", flush=True)
-    def refine(rank, sc0, c, k, bases):
+    def search_candidate(rank, sc0, c, k, bases):
         center, T0 = grid[c].copy(), starts[k]
         best = (sc0, np.array([center[0], center[1], 1.5]), T0, None)
         if rank < a.n_refine:
@@ -421,7 +421,7 @@ def main():
     results = []
     for rank, (sc0, c, k, bases) in enumerate(first):
         row = cache.run(f"refine candidate {rank + 1}/{len(first)}",
-                        lambda: refine(rank, sc0, c, k, bases), key=[int(c), int(k), ground])
+                        lambda: search_candidate(rank, sc0, c, k, bases), key=[int(c), int(k), ground])
         results.append(row)
         print(json.dumps(row), flush=True)
     results.sort(key=lambda r: -r["score"])
