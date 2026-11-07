@@ -324,6 +324,26 @@ all derived on this recording. This shows the evidence can reach a decisive verd
 settings generalise needs a second known-answer recording: a field recording, or a public webcam
 archive with audio.
 
+**Calibrated extra-flyby term and half-recording tests (v6).** At 68 wrong candidates, 6.1 % of 1,090
+nearby prop flights reach z > 4 by chance (z > 6: 4.2 %). At the truth about 1 in 4 non-event props within
+9 km do. The extra-flyby term is therefore a likelihood ratio: found log(0.3/0.06) = +1.6; tested but not
+found log(0.7/0.94) = −0.3. This replaces the hand-set +5 (`earshot/trackscore.extra_flyby_llr`).
+
+| Run | Truth rank | Verdict (p) | Note |
+|---|---|---|---|
+| full day, v5 (hand-set +5) | 1 | located (0.037) | reward chosen by hand |
+| **full day, v6 (calibrated)** | **1** (177 m, start +0 s) | **ambiguous (0.064)** | lead 12.5 |
+| second half only, v5 | 2 | ambiguous (0.40) | an impostor won on two chance z > 4 flights |
+| second half only, v6 | 1 (177 m, start +0 s) | no match (0.56) | lead 3.5; two events and two nearby jets |
+| first half only (faint evidence), v5 | not refined | no match (0.67) | correct refusal |
+
+The verdict never claimed a wrong answer. With calibrated terms, the full-hour recording sits just
+past the "located" line (p = 0.064).
+
+Winter (Wednesday 2025-01-15), 3 km, 15 min: >= 1 usable flyby 24 %, >= 2 usable 9 %, located < 1 km
+14 % (July: 27 % / 8 % / 18 % on a Tuesday, 31 % / 14 % / 25 % on a Saturday). At 6 km, Saturday and Tuesday
+are nearly equal (>= 1 usable 54 % against 50 %).
+
 **Day type** (same 10 US areas, 15 min, 3 km hearing range): Saturday 2025-07-12 against Tuesday
 2025-07-15. >= 1 usable flyby 31 % against 27 %; >= 2 usable 14 % against 8 %; located < 1 km 25 %
 against 18 %. Saturday has fewer aircraft below 15,000 ft overall (39.5k against 45.5k) but more usable
