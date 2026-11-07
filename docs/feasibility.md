@@ -1,6 +1,6 @@
 # Feasibility study: aircraft-Doppler audio geolocation
 
-Status as of 2026-11-06. Code in `earshot/` (one module per stage), experiment scripts in `scripts/`,
+Status as of 2026-11-07. Code in `earshot/` (one module per stage), experiment scripts in `scripts/`,
 outputs in `results/`. Plan and ideas: `docs/plan.md`.
 
 ## Bottom line
@@ -485,6 +485,38 @@ Two budget settings are the likely cause:
 
 Next: measure the region-level rank and the centre-versus-refined score in the benchmark, then
 raise the scoring budget where it pays.
+
+**Where the truth was lost, measured** (benchmark stage 4, `results/benchmark_v2.json`): the true region
+was among the 30 distinct candidates in 6 of 10 synthetic cases (Chicago ranked 1st, Wichita 1st). It
+still lost because the shortlist pick sits up to ~2–3 km from the truth (the 3 km suppression radius),
+the score peak is only a few hundred metres wide, and greedy refinement (3x3 steps of 500 then 150 m)
+never reached it: Chicago refined to 21.9 at 2.0 km while the truth scores 34.8 (best wrong 23.5).
+Wider greedy steps (1000/500/250/100 m) did not help either (`results/benchmark_v3.json`, partial).
+
+Changes:
+- **dense local search**: a 250 m grid over ±2.25 km and start ±20 s with the pick's baselines, then
+  fine steps (250, 100 m) from the best 3 points with fresh baselines. From 1.9 km off with a wrong
+  start it recovered the Chicago truth in 3 of 3 trials (60–285 m, start exact), ~1 min per region;
+- budget: 100 distinct regions fully scored (was 30), 10 searched locally (was 5);
+- scoring 3–4x faster (curve brightness vectorised over f0, identical results, regression test);
+- checkpoints and per-stage timings from PR #1 (`earshot/runtime.py`): an interrupted or repeated
+  search resumes instead of recomputing.
+
+Time per synthetic case (2 h window, 60 x 60 km): load and shortlist ~1.3 min, scoring 100 regions
+~13 s, local search ~13 min (10 regions). Two cases run in parallel (3 GB of traffic each).
+
+**End to end with dense local search** (`results/e5c/cases.jsonl`): **3 of 10 located correctly**, up
+from 0, all with the start exact: Chicago 93 m, Phoenix 73 m, Wichita 146 m. Dallas 2.3 km. But the
+verdict is now unreliable: 3 confident wrong answers (NY 38 km, Atlanta 40 km, Seattle 28 km, p 0.005–0.05).
+
+Why: the dense search tries ~1,450 points per region and so selects spots where coincidences pile up.
+At its wrong winners, 19.6 % of tested flights pass the "found" threshold by chance (101 of 515),
+against 1.9 % at unrefined candidates (119 of 6,405, matching the earlier calibration). Comparing the
+winner only with other locally searched candidates (`final_verdict`) was not enough (NY p 0.045,
+Atlanta 0.005). Re-scoring with a 19.6 % chance rate removed all 3 false positives but also all 3 true
+ones (Phoenix then lost its answer), so it is too blunt. Next: full-pipeline negatives at equal search
+effort (each synthetic case searched in a window 4 h away, `scripts/negatives.py --kinds synth`) to get
+the null distribution of winning scores directly.
 
 Checked and reverted: a per-recording chance rate measured at random places. Chance matches there
 are under 0.5 % (both the real and a synthetic recording). The relevant rate is at the search's own

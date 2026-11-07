@@ -3,10 +3,13 @@
 Kinds of negative:
   - wrong_time:   the real Oyster Bay recording, searched in a 1 h window hours away from the true start;
   - wrong_region: the real recording, searched in a box centred far from the true location;
-  - no_aircraft:  synthetic recordings with background and road traffic only (no aircraft rendered).
+  - no_aircraft:  synthetic recordings with background and road traffic only (no aircraft rendered);
+  - synth_wrong_time: each results/e5c synthetic case searched exactly as in e5 (same box, 2 h window),
+                  but with the window centred 4 h before the true start (the same search effort, every
+                  answer wrong): the null distribution of winning scores for the verdict.
 Each run's verdict and p-value are collected; any "located" is a false positive. Runs in parallel.
 
-Usage: python scripts/negatives.py OUT.json [--procs 2]
+Usage: python scripts/negatives.py OUT.json [--procs 2] [--kinds real,noair,synth]
 """
 import argparse
 import json
@@ -34,6 +37,23 @@ def jobs():
         d = f"results/negatives/noair_{reg}"
         out.append(dict(name=f"no_aircraft_{reg}", synth=dict(dir=d, center=center, seed=500 + k), day="data/adsb_20250715_conus_low.parquet",
                         center=center, half=30, dur=1800.0))
+    return out
+
+
+def synth_jobs(e5_dir="results/e5c", shift_h=-4.0):
+    import glob
+    sys.path.insert(0, HERE)
+    from e2_real_traffic import REGIONS
+    out = []
+    for js in sorted(glob.glob(f"{e5_dir}/case*.json")):
+        d = js[:-5]
+        t = json.load(open(js))
+        reg = os.path.basename(d).split("_", 1)[1]
+        lat0, lon0, _ = REGIONS[reg]
+        t0 = t["start"] + shift_h * 3600
+        out.append(dict(name=f"synth_wrong_time_{os.path.basename(d)}", spec=f"{d}/spec.npz", loud=f"{d}/loudness.npz",
+                        day="data/adsb_20250715_conus_low.parquet", center=(lat0, lon0), half=30,
+                        t_from=t0 - 3600, t_to=t0 + 3600, dur=t["dur"]))
     return out
 
 
@@ -65,7 +85,7 @@ def run(job):
     try:
         r = json.load(open(f"{out}/tbd.json"))
         return dict(name=job["name"], verdict=r["verdict"], p=r["p_value"], margin=r["margin"],
-                    best_score=r["best"]["score"])
+                    best_score=r["best"]["score"], best=r["best"], timings=r.get("timings"))
     except Exception:
         return dict(name=job["name"], verdict="error", detail=p.stderr[-300:])
 
@@ -74,11 +94,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--procs", type=int, default=2)
+    ap.add_argument("--kinds", default="real,noair,synth")
     a = ap.parse_args()
+    kinds = a.kinds.split(",")
+    todo = [j for j in jobs() if ("synth" in j and "noair" in kinds) or ("synth" not in j and "real" in kinds)]
+    todo += synth_jobs() if "synth" in kinds else []
     os.makedirs("results/negatives", exist_ok=True)
     rows = []
     with Pool(a.procs, maxtasksperchild=1) as pool:
-        for r in pool.imap_unordered(run, jobs()):
+        for r in pool.imap_unordered(run, todo):
             rows.append(r)
             print(json.dumps(r), flush=True)
             json.dump(rows, open(a.out, "w"), indent=1)
