@@ -432,6 +432,30 @@ shortlist. Its sweep-activity signal is too crude in dense traffic (16 tonal fly
 build the shortlist from cheap per-flight curve checks, one brightness-versus-time profile per flight
 and a few representative pass distances.
 
+**Diagnostic benchmark: where the truth gets lost** (`scripts/benchmark.py`, event-free search, 10
+recalibrated synthetic US cases plus the real Oyster Bay recording; parallel, one process per case):
+
+| Case | truth score | beats 40 random wrong (place, start)? | shortlist cells above truth | truth − best of top 15 shortlisted | verdict (15 competitors) |
+|---|---|---|---|---|---|
+| Centre Island NY (synthetic) | 1.6 | 97 % | 29 | −13.7 | truth loses |
+| Los Angeles | 29.7 | yes | 7,138 | +31.8 | located |
+| Dallas | 10.8 | yes | 101 | −2.4 | truth loses |
+| Atlanta | 2.9 | yes | 8,875 | −10.3 | truth loses |
+| Chicago | 34.8 | yes | 4 | +11.3 | located |
+| Denver | 7.1 | yes | 8,996 | +10.2 | located |
+| Phoenix | 11.1 | yes | 21 | +2.4 | no match |
+| Seattle | 16.9 | yes | 11,819 | +17.8 | located |
+| Wichita | 9.2 | yes | 1 | +4.1 | ambiguous |
+| Ames | 7.1 | yes | 4,306 | +1.1 | no match |
+| **Oyster Bay (real)** | 18.9 | yes | **0 of 25,921** | +13.6 | located |
+
+Reading:
+- **Scoring works:** the truth beats random wrong candidates in every case.
+- **Verification mostly works:** given the truth, it wins in 8 of 11.
+- **The shortlist is where half the cases are lost** (5 of 11 cases have the truth within the top ~100
+  cells; the other 5 have thousands above it). A perfect shortlist would roughly double the located cases.
+- Verdicts here use only 15 competitors and are not calibrated; the full-pipeline negative runs come next.
+
 **Day type** (same 10 US areas, 15 min, 3 km hearing range): Saturday 2025-07-12 against Tuesday
 2025-07-15. >= 1 usable flyby 31 % against 27 %; >= 2 usable 14 % against 8 %; located < 1 km 25 %
 against 18 %. Saturday has fewer aircraft below 15,000 ft overall (39.5k against 45.5k) but more usable
