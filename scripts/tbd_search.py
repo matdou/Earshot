@@ -32,6 +32,7 @@ from earshot.trackscore import _brightness  # noqa: E402
 from earshot.score import predict_curve  # noqa: E402
 from earshot.traffic import Segment, project  # noqa: E402
 from earshot.verdict import verdict  # noqa: E402
+from earshot.runtime import StageCache  # noqa: E402
 
 C = 346.0
 SD_FLOOR = 0.1  # log-power units; time-shift nulls on real audio had spreads of 0.03-0.2
@@ -195,28 +196,33 @@ def main():
     ap.add_argument("--truth", nargs=2, type=float)
     ap.add_argument("--true-start", type=float)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--elev", type=float, help="ground elevation in metres; otherwise fetch terrain")
+    ap.add_argument("--no-cache", action="store_true", help="recompute instead of resuming checkpoints")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     tic = time.time()
+    cache = StageCache(a.out, inputs=[a.spec, a.loudness, a.day],
+                       parameters={k: v for k, v in vars(a).items() if k not in ("out", "no_cache")},
+                       enabled=not a.no_cache)
     lat0, lon0 = a.center
-    ground = float(elevation(lat0, lon0))
+    ground = cache.run("ground elevation", lambda: float(elevation(lat0, lon0)) if a.elev is None else a.elev)
     sp = Spectrogram.load(a.spec)
     logpow = np.log(np.maximum(sp.W, 1e-3))
     ld = Loudness.load(a.loudness)
-    S = sweep_activity(sp)
-    df = load_day(a.day)
-    segs = flights(df, lat0, lon0, a.half_km, a.t_from - 400, a.t_to + a.dur + 400, ground_m=ground,
-                   keep=("prop", "rotor", "unknown", "jet"))
+    S = cache.run("sweep activity", lambda: sweep_activity(sp))
+    segs = cache.run("prepare flight tracks", lambda: flights(
+        load_day(a.day), lat0, lon0, a.half_km, a.t_from - 400, a.t_to + a.dur + 400,
+        ground_m=ground, keep=("prop", "rotor", "unknown", "jet")), key=ground)
     props = [s for s in segs if engine_class(s.type) != "jet"]
     jets = [s for s in segs if engine_class(s.type) == "jet"]
     h = a.half_km * 1000
     xs = np.arange(-h, h + 1, a.grid_m)
     X, Y = np.meshgrid(xs, xs)
     grid = np.stack([X.ravel(), Y.ravel()], 1)
-    rows_p = cpa_rows(props, grid, 9000.0)
-    rows_j = cpa_rows(jets, grid, 3000.0)
+    rows_p = cache.run("prop closest approach table", lambda: cpa_rows(props, grid, 9000.0), key=ground)
+    rows_j = cache.run("jet closest approach table", lambda: cpa_rows(jets, grid, 3000.0), key=ground)
     starts = np.arange(a.t_from, a.t_to + 1, a.t_step)
-    proxy = shortlist(rows_p, rows_j, starts, S, sp.t, ld.peaks, a.dur, len(grid))
+    proxy = cache.run("shortlist proxy", lambda: shortlist(rows_p, rows_j, starts, S, sp.t, ld.peaks, a.dur, len(grid)), key=ground)
     print(f"{len(props)} props, {len(jets)} jets, {len(grid)} cells x {len(starts)} starts; proxy done {time.time() - tic:.0f}s",
           flush=True)
 
@@ -237,14 +243,15 @@ def main():
         truth_xy = np.array([tx[0], ty[0]])
     # score every shortlisted candidate once, then refine the best few locally
     first = []
-    for c, k in picked:
+    for i, (c, k) in enumerate(picked):
         O = np.array([grid[c][0], grid[c][1], 1.5])
-        sc, det, bases = full_score(sp, logpow, ld, props, jets, O, starts[k])
+        sc, det, bases = cache.run(f"score candidate {i + 1}/{len(picked)}",
+                                   lambda: full_score(sp, logpow, ld, props, jets, O, starts[k]),
+                                   key=[int(c), int(k), ground])
         first.append((sc, c, k, bases))
     first.sort(key=lambda z: -z[0])
     print(f"shortlist scored {time.time() - tic:.0f}s; top {[round(z[0], 1) for z in first[:8]]}", flush=True)
-    results = []
-    for rank, (sc0, c, k, bases) in enumerate(first):
+    def refine(rank, sc0, c, k, bases):
         center, T0 = grid[c].copy(), starts[k]
         best = (sc0, np.array([center[0], center[1], 1.5]), T0, None)
         if rank < a.n_refine:
@@ -270,6 +277,12 @@ def main():
             row["err_m"] = float(np.linalg.norm(O[:2] - truth_xy))
         if a.true_start:
             row["start_err_s"] = float(T - a.true_start)
+        return row
+
+    results = []
+    for rank, (sc0, c, k, bases) in enumerate(first):
+        row = cache.run(f"refine candidate {rank + 1}/{len(first)}",
+                        lambda: refine(rank, sc0, c, k, bases), key=[int(c), int(k), ground])
         results.append(row)
         print(json.dumps(row), flush=True)
     results.sort(key=lambda r: -r["score"])

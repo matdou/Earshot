@@ -1,0 +1,33 @@
+         1005099 function calls in 0.704 seconds
+
+   Ordered by: cumulative time
+   List reduced from 105 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.704    0.704 benchmark_search.py:62(score_all)
+        7    0.000    0.000    0.704    0.101 tbd_search.py:156(full_score)
+       14    0.000    0.000    0.703    0.050 tbd_search.py:133(flight_z)
+      126    0.001    0.000    0.703    0.006 tbd_search.py:123(_bright)
+      126    0.001    0.000    0.683    0.005 trackscore.py:17(_brightness)
+      126    0.443    0.004    0.681    0.005 trackscore.py:27(_brightness_fixed)
+    94752    0.050    0.000    0.088    0.000 numeric.py:323(full)
+    23828    0.034    0.000    0.084    0.000 _methods.py:115(_mean)
+    11858    0.010    0.000    0.060    0.000 fromnumeric.py:3737(mean)
+    11970    0.003    0.000    0.037    0.000 {method 'mean' of 'numpy.ndarray' objects}
+    23814    0.006    0.000    0.026    0.000 fromnumeric.py:3620(round)
+    23954    0.007    0.000    0.021    0.000 fromnumeric.py:48(_wrapfunc)
+    23842    0.016    0.000    0.019    0.000 _methods.py:73(_count_reduce_items)
+    25032    0.018    0.000    0.018    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+      126    0.002    0.000    0.018    0.000 score.py:16(predict_curve)
+    94752    0.017    0.000    0.017    0.000 {built-in method numpy.empty}
+    95788    0.016    0.000    0.016    0.000 {built-in method numpy.asarray}
+   179102    0.013    0.000    0.013    0.000 {built-in method builtins.len}
+    23814    0.011    0.000    0.011    0.000 {method 'round' of 'numpy.ndarray' objects}
+    23828    0.009    0.000    0.009    0.000 {method 'astype' of 'numpy.ndarray' objects}
+      126    0.002    0.000    0.008    0.000 physics.py:33(received_log_ratio)
+    24724    0.008    0.000    0.008    0.000 {built-in method numpy.asanyarray}
+    94752    0.005    0.000    0.005    0.000 multiarray.py:1088(copyto)
+      630    0.000    0.000    0.005    0.000 _function_base_impl.py:1550(interp)
+    49350    0.004    0.000    0.004    0.000 {built-in method builtins.issubclass}
+
+

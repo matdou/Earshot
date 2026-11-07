@@ -29,22 +29,29 @@ def _brightness_fixed(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2)):
     ti = np.clip(np.round((t_rec - sp.t[0]) / (sp.t[1] - sp.t[0])).astype(int), 0, len(sp.t) - 1)
     ratio = np.exp(lr)
     best = -np.inf
-    for f0 in f0_grid:
+    # Batch frequencies to remove the Python loop without building an unbounded
+    # frequency x time matrix for long recordings. Preserve the original rule:
+    # a frame counts only if every harmonic has a finite neighbourhood sample.
+    f0_grid = np.asarray(f0_grid)
+    batch = max(1, min(64, 262144 // max(1, len(t_rec))))
+    for first in range(0, len(f0_grid), batch):
+        f0 = f0_grid[first:first + batch, None]
         vals = []
         for h in harmonics:
-            fc = np.round((f0 * h * ratio - sp.f[0]) / df).astype(int)
-            v = np.full(len(fc), -np.inf)
+            fc = np.round((f0 * h * ratio[None, :] - sp.f[0]) / df).astype(int)
+            v = np.full(fc.shape, -np.inf)
             for o in (-1, 0, 1):
                 fi = fc + o
                 ok = (fi >= 0) & (fi < len(sp.f))
-                cand = np.full(len(fc), -np.inf)
-                cand[ok] = logpow[fi[ok], ti[ok]]
+                cand = np.where(ok, logpow[np.clip(fi, 0, len(sp.f) - 1), ti[None, :]], -np.inf)
                 v = np.maximum(v, cand)
             vals.append(v)
         v = np.mean(vals, 0)
-        v = v[np.isfinite(v)]
-        if len(v) >= 10:
-            best = max(best, float(v.mean()))
+        finite = np.isfinite(v)
+        count = finite.sum(axis=1)
+        scores = np.where(finite, v, 0.0).sum(axis=1) / np.maximum(1, count)
+        if np.any(count >= 10):
+            best = max(best, float(scores[count >= 10].max()))
     return best
 
 
