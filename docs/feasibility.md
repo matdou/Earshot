@@ -208,6 +208,34 @@ recording. It is not yet a robust capability. What would make it one:
 - a calibrated audibility model for the silence term;
 - more independent flybys (longer recordings, quieter sites).
 
+**Jets are audible through loudness, not tones** (`scripts/jet_loudness.py`, `earshot/loudness.py`).
+The broadband level from 300 Hz to 3 kHz (6 s smoothing) has 25 peaks more than 3 dB above the
+local 2-minute median in the hour. Of the 14 jets passing within 3 km of the true point, 11 have a
+peak within ±10 s of their predicted heard closest approach; a random time hits a peak 15 % of the
+time. The B38M at 839 m is +18.8 dB, the B763 at 1.2 km +10.2 dB. That gives a timing likelihood per
+nearby jet: +log(0.8/0.15) on a peak, +log(0.2/0.85) off one.
+
+**Full evidence, honest error floor.** The last missing piece was the Doppler error model. Treating
+each 1 s ridge sample as independent with 0.3 % noise made one curve worth hundreds of points, so
+small model errors (weather, ADS-B, rpm) decided the ranking. With a 1 % floor (measurement plus
+model error), rpm drift allowed (degree 2), c = 346 m/s, and the loudness and silence terms, all
+20 candidates from both earlier searches rank:
+
+| Rank | Candidate | Total | Doppler | Loudness (jets on peak) | Silence |
+|---|---|---|---|---|---|
+| 1 | truth | 169.7 | 155.9 | +13.8 (10/12) | 0 |
+| 2 | search's own answer, 0.1 km, +1 s | 167.5 | 155.4 | +12.2 (9/11) | 0 |
+| 3 | 23.8 km, +1755 s | 149.6 | 149.6 | 0 (no jets near) | 0 |
+| 4 | Stamford impostor, 31 km | 144.3 | 164.3 | 0 | −20 |
+
+With the 0.3 % floor the Stamford impostor still wins (288.9 against 272.6).
+
+**End to end, blind place + start (±30 min window), v4.** Cheap join and score, then silence and
+loudness screening of 300, then 30 refined; 15 min in total. Result: **177 m from the published
+point, start error 0 s**, 9 of 12 nearby jets on loudness peaks, margin 17 over the runner-up
+(23.6 km, +29 min, no jets near it to test). A full-day window (10:00–23:00 UTC, 788k candidates)
+is running.
+
 Which aircraft are audible (`scripts/audit_flights.py`, true point and start supplied): 62 aircraft
 passed within 12 km during the hour, 54 of them jets. Ridges near each aircraft's predicted heard
 closest approach were matched against its predicted curve in 40–450 Hz and 200–3500 Hz bands. A
