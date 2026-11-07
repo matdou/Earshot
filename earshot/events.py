@@ -28,6 +28,7 @@ class Event:
     d: float
     strength: float
     rms: float
+    t_cpa_sd: float  # 1-sigma uncertainty of t_cpa from the fit (s); large for short fragments
     t: np.ndarray  # ridge sample times (s since first sample)
     y: np.ndarray  # ridge log-frequency
 
@@ -57,14 +58,20 @@ def _fit(t, y, f_scale=0.003):
                 continue
             cost = r.cost
             if best is None or cost < best[2]:
-                best = (r.x, float(np.sqrt(np.mean(res[inl] ** 2))), cost, inl)
+                J = r.jac[inl]
+                s2 = float(np.mean(res[inl] ** 2))
+                try:
+                    sd_t0 = float(np.sqrt(np.linalg.inv(J.T @ J)[3, 3] * s2))
+                except np.linalg.LinAlgError:
+                    sd_t0 = np.inf
+                best = (r.x, float(np.sqrt(s2)), cost, inl, sd_t0)
     if best is None:
         return None
-    return best[0], best[1], best[3]
+    return best[0], best[1], best[3], best[4]
 
 
 def detect(sp: Spectrogram, cfg: DetectConfig = DetectConfig(), n_ridges=8, min_strength=0.8, max_rms=0.006,
-           min_swing=0.02, stationary_s=20.0, v_min=30.0, d_min=300.0, on_thr=1.5, min_points=25):
+           min_swing=0.02, stationary_s=20.0, v_min=30.0, d_min=100.0, on_thr=1.5, min_points=25):
     lo, hi = cfg.band
     out = []
     starts = np.arange(sp.t[0], sp.t[-1] - cfg.window_s / 2, cfg.step_s)
@@ -80,7 +87,7 @@ def detect(sp: Spectrogram, cfg: DetectConfig = DetectConfig(), n_ridges=8, min_
         G = G - median_filter(G, size=(1, k), mode="nearest")
         G0 = G.copy()
         for _ in range(n_ridges):
-            path, _ = R.viterbi_ridge(G, max_jump=3)
+            path, _ = R.viterbi_ridge(G, max_jump=4)  # close passes sweep fast (~2 % per hop)
             val = G[path, np.arange(len(path))]
             # suppress this ridge for the next pass
             for o in range(-3, 4):
@@ -100,13 +107,15 @@ def detect(sp: Spectrogram, cfg: DetectConfig = DetectConfig(), n_ridges=8, min_
             tt, yy = tt[fit[2]], yy[fit[2]]  # keep inlier frames: the sweep itself
             if len(tt) < min_points:
                 continue
+            sd_t0 = fit[3]
             fit = fit[:2]
             p, rms = fit
             strength = float(np.mean(G0[np.clip(np.searchsorted(lf, np.exp(yy)), 0, len(lf) - 1), np.searchsorted(t, tt)]))
             if (rms > max_rms or strength < min_strength or not (tt.min() <= p[3] <= tt.max())
                     or p[1] < v_min or p[2] < d_min):
                 continue
-            out.append(Event(float(p[3]), float(np.exp(p[0])), float(p[1]), float(p[2]), strength, rms, tt, yy))
+            out.append(Event(float(p[3]), float(np.exp(p[0])), float(p[1]), float(p[2]), strength, rms,
+                             float(min(sd_t0, 1e3)), tt, yy))
     # de-duplicate: a fragment is dropped when most of its ridge points lie on (or on a harmonic of)
     # a stronger event already kept
     out.sort(key=lambda e: -e.strength * len(e.t))
