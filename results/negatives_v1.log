@@ -1,0 +1,40 @@
+{"name": "wrong_time_-4h", "verdict": "ambiguous", "p": 0.4187156594910458, "margin": 8.991816557244222, "best_score": 15.804345068279641}
+{"name": "wrong_time_-3h", "verdict": "error", "detail": "ws_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))\n  File \"/home/user/earshot/scripts/tbd_search.py\", line 172, in shortlist\n    spike = spiky[nb[None, :, 0], ti] | spiky[nb[None, :, 1], ti]\n            ~~~~~^^^^^^^^^^^^^^^^^^^^\nIndexError: index 9 is out of bounds for axis 0 with size 5\n"}
+{"name": "wrong_time_+3h", "verdict": "error", "detail": "s_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))\n  File \"/home/user/earshot/scripts/tbd_search.py\", line 172, in shortlist\n    spike = spiky[nb[None, :, 0], ti] | spiky[nb[None, :, 1], ti]\n            ~~~~~^^^^^^^^^^^^^^^^^^^^\nIndexError: index 14 is out of bounds for axis 0 with size 5\n"}
+{"name": "wrong_time_+4h", "verdict": "error", "detail": "s_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))\n  File \"/home/user/earshot/scripts/tbd_search.py\", line 172, in shortlist\n    spike = spiky[nb[None, :, 0], ti] | spiky[nb[None, :, 1], ti]\n            ~~~~~^^^^^^^^^^^^^^^^^^^^\nIndexError: index 14 is out of bounds for axis 0 with size 5\n"}
+{"name": "wrong_time_+5h", "verdict": "no match", "p": 1.0, "margin": 0.0, "best_score": 0.0}
+{"name": "wrong_region_north", "verdict": "error", "detail": "s_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))\n  File \"/home/user/earshot/scripts/tbd_search.py\", line 172, in shortlist\n    spike = spiky[nb[None, :, 0], ti] | spiky[nb[None, :, 1], ti]\n            ~~~~~^^^^^^^^^^^^^^^^^^^^\nIndexError: index 13 is out of bounds for axis 0 with size 5\n"}
+{"name": "wrong_region_west", "verdict": "error", "detail": "s_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))\n  File \"/home/user/earshot/scripts/tbd_search.py\", line 172, in shortlist\n    spike = spiky[nb[None, :, 0], ti] | spiky[nb[None, :, 1], ti]\n            ~~~~~^^^^^^^^^^^^^^^^^^^^\nIndexError: index 14 is out of bounds for axis 0 with size 5\n"}
+{"name": "wrong_region_east", "verdict": "error", "detail": "ws_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))\n  File \"/home/user/earshot/scripts/tbd_search.py\", line 172, in shortlist\n    spike = spiky[nb[None, :, 0], ti] | spiky[nb[None, :, 1], ti]\n            ~~~~~^^^^^^^^^^^^^^^^^^^^\nIndexError: index 9 is out of bounds for axis 0 with size 5\n"}
+{"name": "wrong_time_-6h", "verdict": "ambiguous", "p": 0.15145583428068093, "margin": 13.462774528572638, "best_score": 23.57952381835488}
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ~~~~^^^^^^^^^^^^^^^
+  File "/home/user/earshot/scripts/negatives.py", line 50, in run
+    subprocess.run([sys.executable, f"{HERE}/synth_recording.py", job["day"], str(lat), str(lon), str(start),
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    str(job["dur"]), wav, "--seed", str(job["synth"]["seed"]), "--r-tone", "0", "--r-jet", "0"],
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                   check=True, capture_output=True)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/usr/local/bin/python3', '/home/user/earshot/scripts/synth_recording.py', 'data/adsb_20250715_conus_low.parquet', '32.83', '-96.75', '1752634800.0', '1800.0', 'results/negatives/noair_dallas.wav', '--seed', '500', '--r-tone', '0', '--r-jet', '0']' died with <Signals.SIGKILL: 9>.
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/user/earshot/scripts/negatives.py", line 90, in <module>
+    main()
+    ~~~~^^
+  File "/home/user/earshot/scripts/negatives.py", line 81, in main
+    for r in pool.imap_unordered(run, jobs()):
+             ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/multiprocessing/pool.py", line 873, in next
+    raise value
+subprocess.CalledProcessError: Command '['/usr/local/bin/python3', '/home/user/earshot/scripts/synth_recording.py', 'data/adsb_20250715_conus_low.parquet', '32.83', '-96.75', '1752634800.0', '1800.0', 'results/negatives/noair_dallas.wav', '--seed', '500', '--r-tone', '0', '--r-jet', '0']' died with <Signals.SIGKILL: 9>.
