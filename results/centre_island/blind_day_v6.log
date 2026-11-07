@@ -1,0 +1,4 @@
+flights 4871, cells 22801, cpa rows 3438644, candidates 787813, 41s
+cheap scores done 581s; top: [31.8, 29.6, 29.2, 28.4, 28.1, 27.0, 27.0, 27.0, 27.0, 27.0]
+/home/user/earshot/earshot/physics.py:46: RuntimeWarning: invalid value encountered in log
+  return tr, -np.log(dtr)
