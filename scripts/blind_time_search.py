@@ -22,6 +22,8 @@ from earshot.adsb import flights, load_day  # noqa: E402
 from earshot.search import SearchConfig, locate, predict  # noqa: E402
 from earshot.traffic import project  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
+from earshot.loudness import Loudness, score as loud_score  # noqa: E402
+import locate_recording as LR  # noqa: E402
 from locate_recording import SIGMA_FLOOR, curves_at, load_events  # noqa: E402
 from rescore_negative import heard  # noqa: E402
 
@@ -96,12 +98,16 @@ def main():
     ap.add_argument("--n-screen", type=int, default=300, help="distinct cheap candidates checked for silence")
     ap.add_argument("--spec", help="low-band spectrogram (.npz) for the silence (negative evidence) check")
     ap.add_argument("--r-loud", type=float, default=2500.0)
+    ap.add_argument("--loudness", help="broadband loudness peaks (.npz, earshot.loudness) for jet timing evidence")
+    ap.add_argument("--sigma", type=float, default=0.01, help="log-frequency error floor (measurement + model error)")
+    ap.add_argument("--cheap-p", type=int, default=0, help="rpm degree in the cheap stage (0 = constant)")
     ap.add_argument("--penalty", type=float, default=20.0)
-    ap.add_argument("--p", type=int, default=0, help="rpm polynomial degree in refinement (0 = constant)")
+    ap.add_argument("--p", type=int, default=2, help="rpm polynomial degree in refinement")
     ap.add_argument("--c", type=float, default=346.0, help="sound speed (m/s) from season / weather")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    LR.SIGMA_FLOOR = a.sigma
     tic = time.time()
     lat0, lon0 = a.center
     evs = sorted(load_events(a.events), key=lambda e: e["t_cpa"])[:2]
@@ -131,7 +137,7 @@ def main():
         tau = np.asarray(e["t"])
         _, ix = np.unique(np.round(tau), return_index=True)
         tau, y = np.round(tau[ix]), np.asarray(e["y"])[ix]
-        sig = np.sqrt(max(SIGMA_FLOOR, e.get("rms", 0)) ** 2 + 0.02 ** 2)
+        sig = np.sqrt(max(a.sigma, e.get("rms", 0)) ** 2 + 0.02 ** 2)
         gain = len(tau) * np.log(cfg.sigma_c / sig)
         fl = np.repeat(cand[:, col].astype(int), nO)
         for j in np.unique(fl):
@@ -154,6 +160,7 @@ def main():
     print(f"cheap scores done {time.time() - tic:.0f}s; top: {[round(z[0], 1) for z in cheap[:10]]}", flush=True)
 
     # keep distinct (cell neighbourhood, start) candidates
+    ld = Loudness.load(a.loudness) if a.loudness else None
     picked = []
     for z in cheap:
         if z[0] <= 0:
@@ -187,7 +194,12 @@ def main():
     screened = []
     for z in picked:
         neg, _ = silence_penalty(grid[z[1]], z[4])
-        screened.append((z[0] + neg, z))
+        ls = 0.0
+        if ld is not None:
+            O = np.array([grid[z[1]][0], grid[z[1]][1], 1.5])
+            jets = flights(df, lat0, lon0, a.half_km, z[4] - 300, z[4] + dur + 300, ground_m=a.elev, keep=("jet",))
+            ls = loud_score(ld, jets, O, z[4], c=a.c)[0]
+        screened.append((z[0] + neg + ls, z))
     screened.sort(key=lambda q: -q[0])
     print(f"silence screen of {len(picked)} done {time.time() - tic:.0f}s", flush=True)
     truth_xy = None
@@ -206,9 +218,14 @@ def main():
             if best is None or r["score"] > best[0]:
                 best = (r["score"], r["xy"], T)
         neg, missing = silence_penalty(best[1], best[2])
+        lscore, lh, lm = (0.0, 0, 0)
+        if ld is not None:
+            jets = flights(df, lat0, lon0, a.half_km, best[2] - 300, best[2] + dur + 300, ground_m=a.elev, keep=("jet",))
+            lscore, lh, lm = loud_score(ld, jets, np.array([best[1][0], best[1][1], 1.5]), best[2], c=a.c)
         R = 6371000.0
         ll = (lat0 + np.rad2deg(best[1][1] / R), lon0 + np.rad2deg(best[1][0] / (R * np.cos(np.deg2rad(lat0)))))
-        row = dict(score=float(best[0] + neg), fit=float(best[0]), silence=neg, missing=missing[:6],
+        row = dict(score=float(best[0] + neg + lscore), fit=float(best[0]), silence=neg, missing=missing[:6],
+                   loudness=float(lscore), jets_on_peak=f"{lh}/{lh + lm}",
                    lat=float(ll[0]), lon=float(ll[1]), start=float(best[2]), cheap=float(z[0]))
         if truth_xy is not None:
             row["err_m"] = float(np.linalg.norm(np.array(best[1]) - truth_xy))

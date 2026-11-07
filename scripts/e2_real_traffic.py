@@ -33,6 +33,17 @@ REGIONS = {  # name: (lat, lon, ground elevation m)
     "seattle": (47.61, -122.33, 50),
     "wichita_ks": (37.69, -97.34, 400),
     "ames_ia": (42.03, -93.62, 290),
+    # Europe
+    "paris": (48.86, 2.35, 50),
+    "london": (51.51, -0.13, 20),
+    "munich": (48.14, 11.58, 520),
+    "madrid": (40.42, -3.70, 650),
+    "milan": (45.46, 9.19, 120),
+    "amsterdam": (52.37, 4.90, 0),
+    "toulouse": (43.60, 1.44, 150),
+    "berlin": (52.52, 13.40, 35),
+    "limousin_fr": (45.83, 1.26, 300),
+    "bavaria_rural_de": (49.30, 11.00, 400),
 }
 
 DF = None
