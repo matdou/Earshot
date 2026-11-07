@@ -83,12 +83,12 @@ def join(table, tA, tB, tol, t_from, t_to):
     return np.array(out) if out else np.zeros((0, 4))
 
 
-def cheap_scores(cand, eA, eB, segs, grid, cfg, a):
+def cheap_scores(cand, eA, eB, segs, grid, cfg, a, tol):
     """Each event against its own flight at the cell, constant rpm, start swept +-tol in 4 s steps.
     Vectorised: rows = candidates x offsets, grouped by flight. Returns (score, cell, j, l, start)."""
     if len(cand) == 0:
         return []
-    offs = np.arange(-a.tol_s, a.tol_s + 1, 4.0)
+    offs = np.arange(-tol, tol + 1, 4.0)
     nC, nO = len(cand), len(offs)
     starts = (cand[:, 3][:, None] + offs[None, :]).ravel()
     cells_all = np.concatenate([grid[cand[:, 0].astype(int)], np.full((nC, 1), 1.5)], 1)
@@ -185,8 +185,10 @@ def main():
     cfg = SearchConfig(p=a.p, c=a.c, r_max=a.r_max, r_pd=a.r_max / 3)
     cheap = []
     for eA, eB in pairs:
-        cand = join(table, eA["t_cpa"], eB["t_cpa"], a.tol_s, a.t_from, a.t_to)
-        cheap += cheap_scores(cand, eA, eB, segs, grid, cfg, a)
+        # timing tolerance from the events' own fit uncertainty (short fragments extrapolate CPA poorly)
+        tol = float(np.clip(3 * max(eA.get("t_cpa_sd", 0), eB.get("t_cpa_sd", 0)), a.tol_s, 90.0))
+        cand = join(table, eA["t_cpa"], eB["t_cpa"], tol, a.t_from, a.t_to)
+        cheap += cheap_scores(cand, eA, eB, segs, grid, cfg, a, tol)
         print(f"  events at {eA['t_cpa'] / 60:.1f} and {eB['t_cpa'] / 60:.1f} min: {len(cand)} candidates", flush=True)
     cheap.sort(key=lambda z: -z[0])
     print(f"cheap scores done {time.time() - tic:.0f}s; top: {[round(z[0], 1) for z in cheap[:10]]}", flush=True)

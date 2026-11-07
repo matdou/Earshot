@@ -1,0 +1,20 @@
+[skip] spectrogram (40-450 Hz, whitened): results/centre_island/pipeline_v7/spec.npz
+[run]  flyby events ...
+/home/user/earshot/earshot/events.py:64: RuntimeWarning: invalid value encountered in sqrt
+  sd_t0 = float(np.sqrt(np.linalg.inv(J.T @ J)[3, 3] * s2))
+       98 candidate sweeps
+[done] flyby events: results/centre_island/pipeline_v7/events.json
+[run]  top 6 events ...
+       event at 35.86 min, f0 117.4 Hz
+       event at 51.17 min, f0 137.9 Hz
+       event at 12.35 min, f0 107.0 Hz
+       event at 8.68 min, f0 102.4 Hz
+       event at 53.27 min, f0 80.2 Hz
+       event at 2.15 min, f0 105.3 Hz
+[done] top 6 events: results/centre_island/pipeline_v7/events_top6.json
+[skip] broadband loudness peaks: results/centre_island/pipeline_v7/loudness.npz
+[run]  blind place + time search ...
+/home/user/earshot/earshot/physics.py:46: RuntimeWarning: invalid value encountered in log
+  return tr, -np.log(dtr)
+
+RESULT 40.87263, -73.52696  start 1788898646  verdict located (p = 0.004, lead 22.4)  err 459 m, start err -4 s
