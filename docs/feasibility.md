@@ -252,8 +252,23 @@ of timing error on top of the events' 4–6 s.
 Other open ground truth. AeroSonicDB has 642 labelled clips (ICAO address, time, site), but no open
 tracks exist for its dates. adsb.lol's 2023 archive starts in April and has no feeders near Adelaide
 (Australia present, zero points within 1° of the sites on 2023-04-06). ADSBExchange's free 1st-of-month
-samples cover 9 clips on 2023-03-01, but its server refuses scripted (Python) downloads; working around
-that was not attempted. OpenSky's research access (account needed) is the clean route.
+samples cover 9 clips on 2023-03-01 (site 1, 500 m from the runway end). They were fetched with curl,
+one file per second (391 snapshots, `scripts/fetch_adsbx_curl.sh`, `scripts/adsbx_to_parquet.py`), and
+compared in `scripts/gt_aerosonic.py`. The clip clock is local daylight time (UTC+10:30), confirmed by
+all 9 tracks.
+
+| Clip | CPA | matched ridge points, baro alt | GNSS alt | control (track 90 s off) |
+|---|---|---|---|---|
+| BE20 (turboprop) | 273 m | 33 | 59 | 0 |
+| DH8C (turboprop) | 201 m | 19 | 27 | 0 |
+| B412 (helicopter) | 990 m | 69 | 69 | 0 |
+| other 6 (B738 x3, E190, C172, B412 far) | 218–1,537 m | 13–65 | 15–67 | 8–67 (not discriminative) |
+
+For close, low passes near a runway, GNSS altitude nearly doubles the matched points against
+barometric altitude; the track loader already prefers GNSS altitude when present. Six clips match as
+well against the wrong-time control (jets without tones, a distant pass with almost no Doppler), so a
+control is required for any per-clip claim. With three decisive clips, a fit of the microphone
+position (500 m grid) is flat. More days are needed; OpenSky research access would open all 642.
 
 Height map. AWS Terrain Tiles (open, ~30 m) are now wired in: Denver 1,597 m (actual ~1,609), Mount
 Lofty 692 m (~710). The Centre Island point is at 1.4 m, not the 10 m assumed before.
