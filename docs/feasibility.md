@@ -456,6 +456,25 @@ Reading:
   cells; the other 5 have thousands above it). A perfect shortlist would roughly double the located cases.
 - Verdicts here use only 15 competitors and are not calibrated; the full-pipeline negative runs come next.
 
+**Curve-template shortlist.** The shortlist now matches 15 straight-flyby curve templates (speeds 45, 65
+and 95 m/s × CPA distances 250 m to 7 km, including approach and recede) instead of 5 steepness bands.
+Cells ranked above the truth: Los Angeles 7,138 → 137; Seattle 11,819 → 612; Ames 4,306 → 883;
+Denver 8,996 → 5,796; the others within a few dozen either way. The truth is within the top ~150 cells
+in 7 of 11 cases, against 5 of 11 before. Denver and Atlanta stay hard: few or no close prop passes.
+
+**Negative calibration (12 full-pipeline runs, `scripts/negatives.py`):**
+
+| Negative | Runs | Verdicts | Best wrong score |
+|---|---|---|---|
+| real recording, start window 3–6 h away | 6 | 4 no match, 2 ambiguous | 0–14.8 |
+| real recording, box excluding the truth | 3 | 3 no match | 10.5–10.9 |
+| synthetic, no aircraft (background and road traffic) | 3 | 3 no match | 0 |
+
+No false "located" in 12. But the earlier synthetic Atlanta false positive had a winning score of 18.9,
+the same as the real truth. Wrong and true scores overlap (true answers in the benchmark: 1.6–34.8), so
+neither a score floor nor the 15-competitor p-value is yet a reliable acceptance rule. More negatives
+are needed, and so is stopping several predicted aircraft from claiming the same sound.
+
 **Day type** (same 10 US areas, 15 min, 3 km hearing range): Saturday 2025-07-12 against Tuesday
 2025-07-15. >= 1 usable flyby 31 % against 27 %; >= 2 usable 14 % against 8 %; located < 1 km 25 %
 against 18 %. Saturday has fewer aircraft below 15,000 ft overall (39.5k against 45.5k) but more usable
