@@ -262,6 +262,8 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
 # Distinct shortlist picks are up to ~3 km / 60 s from the truth (suppression radius), and the score peak is
 # narrow (a few hundred m), so greedy coarse-to-fine steps from the pick miss it. Local search is therefore a
 # dense grid first (250 m over +-2.25 km, start +-20 s), then fine steps from the best few points.
+N_SHORT = 100   # distinct (region, start) candidates fully scored
+N_REFINE = 10   # best of those searched locally (~1 min each)
 DENSE_HALF, DENSE_STEP, DENSE_DTS = 2250.0, 250.0, (-20.0, -10.0, 0.0, 10.0, 20.0)
 FINE_STEPS = ((250.0, (-5.0, 0.0, 5.0)), (100.0, (-2.0, 0.0, 2.0)))
 REFINE_STEPS = FINE_STEPS
