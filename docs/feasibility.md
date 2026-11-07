@@ -233,8 +233,12 @@ With the 0.3 % floor the Stamford impostor still wins (288.9 against 272.6).
 **End to end, blind place + start (±30 min window), v4.** Cheap join and score, then silence and
 loudness screening of 300, then 30 refined; 15 min in total. Result: **177 m from the published
 point, start error 0 s**, 9 of 12 nearby jets on loudness peaks, margin 17 over the runner-up
-(23.6 km, +29 min, no jets near it to test). A full-day window (10:00–23:00 UTC, 788k candidates)
-is running.
+(23.6 km, +29 min, no jets near it to test). **Full-day window** (start anywhere 10:00–23:00 UTC; 4,873 flights; 787,873 candidates; cheap stage
+9 min; 37 min in total): **rank 1 is the same answer, 177 m and 0 s**, with 9 of 12 jets on loudness
+peaks. The margin shrinks to 8.5 points. The runners-up are 45–86 km away and 6–10 h earlier, mostly
+in places with no jets nearby (loudness then gives 0, so it can neither confirm nor refute them). Over a
+13 h window the true answer still wins, but with a thin margin and on one recording: a calibrated null
+over the screened candidates (as in dopplertrack) is needed before calling it "located".
 
 Which aircraft are audible (`scripts/audit_flights.py`, true point and start supplied): 62 aircraft
 passed within 12 km during the hour, 54 of them jets. Ridges near each aircraft's predicted heard
