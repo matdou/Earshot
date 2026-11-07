@@ -10,6 +10,7 @@ Usage: python scripts/blind_time_search.py EVENTS.json DAY.parquet --center LAT 
            --t-from UNIX --t-to UNIX [--truth LAT LON --true-start UNIX] --out DIR
 """
 import argparse
+from itertools import combinations
 import json
 import os
 import sys
@@ -82,78 +83,18 @@ def join(table, tA, tB, tol, t_from, t_to):
     return np.array(out) if out else np.zeros((0, 4))
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("events")
-    ap.add_argument("day")
-    ap.add_argument("--center", nargs=2, type=float, required=True)
-    ap.add_argument("--half-km", type=float, default=75.0)
-    ap.add_argument("--t-from", type=float, required=True)
-    ap.add_argument("--t-to", type=float, required=True)
-    ap.add_argument("--truth", nargs=2, type=float)
-    ap.add_argument("--true-start", type=float)
-    ap.add_argument("--elev", type=float, default=10.0)
-    ap.add_argument("--r-max", type=float, default=9000.0)
-    ap.add_argument("--grid-m", type=float, default=1000.0)
-    ap.add_argument("--tol-s", type=float, default=20.0,
-                    help="heard-CPA timing tolerance of the join (s); covers event timing error plus the 1 km / 10 s CPA table")
-    ap.add_argument("--n-refine", type=int, default=25)
-    ap.add_argument("--n-screen", type=int, default=300, help="distinct cheap candidates checked for silence")
-    ap.add_argument("--spec", help="low-band spectrogram (.npz) for the silence (negative evidence) check")
-    ap.add_argument("--r-loud", type=float, default=2500.0)
-    ap.add_argument("--loudness", help="broadband loudness peaks (.npz, earshot.loudness) for jet timing evidence")
-    ap.add_argument("--sigma", type=float, default=0.01, help="log-frequency error floor (measurement + model error)")
-    ap.add_argument("--cheap-p", type=int, default=0, help="rpm degree in the cheap stage (0 = constant)")
-    ap.add_argument("--doppler-weight", type=float, default=4.0,
-                    help="divide the Doppler log-likelihood by this effective-sample factor (residuals are "
-                         "correlated over 2-4 s; measured 3.5-4.5x on the Oyster Bay flybys)")
-    ap.add_argument("--tbd-z", type=float, default=4.0)
-    ap.add_argument("--penalty", type=float, default=20.0)
-    ap.add_argument("--p", type=int, default=2, help="rpm polynomial degree in refinement")
-    ap.add_argument("--c", type=float, default=346.0, help="sound speed (m/s) from season / weather")
-    ap.add_argument("--out", required=True)
-    a = ap.parse_args()
-    os.makedirs(a.out, exist_ok=True)
-    LR.SIGMA_FLOOR = a.sigma
-    tic = time.time()
-    lat0, lon0 = a.center
-    evs = sorted(load_events(a.events), key=lambda e: e["t_cpa"])[:2]
-    if len(evs) < 2:
-        json.dump(dict(best=None, verdict="insufficient events", p_value=float("nan"), margin=float("nan"), all=[]),
-                  open(f"{a.out}/blind.json", "w"), indent=1)
-        print("fewer than two usable events: no search")
-        return
-    tA, tB = evs[0]["t_cpa"], evs[1]["t_cpa"]
-    dur = max(max(e["t"]) for e in evs) + 60
-    df = load_day(a.day)
-    # build every flight track for the whole window once; later stages select by time and class
-    all_segs = flights(df, lat0, lon0, a.half_km, a.t_from - 400, a.t_to + dur + 400, ground_m=a.elev,
-                       keep=("prop", "rotor", "unknown", "jet"))
-    seg_cls = [engine_class(s.type) for s in all_segs]
-
-    def segs_in(t0, t1, keep=("prop", "rotor", "unknown")):
-        return [s for s, k in zip(all_segs, seg_cls) if k in keep and s.t[-1] >= t0 and s.t[0] <= t1]
-
-    segs = segs_in(a.t_from - 120, a.t_to + dur)
-    h = a.half_km * 1000
-    xs = np.arange(-h, h + 1, a.grid_m)
-    X, Y = np.meshgrid(xs, xs)
-    grid = np.stack([X.ravel(), Y.ravel()], 1)
-    table = cpa_table(segs, grid, a.r_max)
-    cand = join(table, tA, tB, a.tol_s, a.t_from, a.t_to)
-    print(f"flights {len(segs)}, cells {len(grid)}, cpa rows {len(table)}, candidates {len(cand)}, {time.time() - tic:.0f}s", flush=True)
-
-    # cheap score, vectorised: each event against its own flight at the cell, constant rpm,
-    # start swept +-tol in 4 s steps. Rows = candidates x offsets, grouped by flight.
-    cfg = SearchConfig(p=a.p, c=a.c, r_max=a.r_max, r_pd=a.r_max / 3)
+def cheap_scores(cand, eA, eB, segs, grid, cfg, a):
+    """Each event against its own flight at the cell, constant rpm, start swept +-tol in 4 s steps.
+    Vectorised: rows = candidates x offsets, grouped by flight. Returns (score, cell, j, l, start)."""
+    if len(cand) == 0:
+        return []
     offs = np.arange(-a.tol_s, a.tol_s + 1, 4.0)
     nC, nO = len(cand), len(offs)
     starts = (cand[:, 3][:, None] + offs[None, :]).ravel()
     cells_all = np.concatenate([grid[cand[:, 0].astype(int)], np.full((nC, 1), 1.5)], 1)
     cells_all = np.repeat(cells_all, nO, axis=0)
     total = np.zeros(nC * nO)
-    for e_i, col in ((0, 1), (1, 2)):
-        e = evs[e_i]
+    for e, col in ((eA, 1), (eB, 2)):
         tau = np.asarray(e["t"])
         _, ix = np.unique(np.round(tau), return_index=True)
         tau, y = np.round(tau[ix]), np.asarray(e["y"])[ix]
@@ -174,8 +115,79 @@ def main():
                 total[rr] += np.maximum(0.0, llr)
     total = total.reshape(nC, nO)
     k = total.argmax(1)
-    cheap = [(float(total[i, k[i]]), int(cand[i, 0]), int(cand[i, 1]), int(cand[i, 2]), float(cand[i, 3] + offs[k[i]]))
-             for i in range(nC)]
+    return [(float(total[i, k[i]]), int(cand[i, 0]), int(cand[i, 1]), int(cand[i, 2]), float(cand[i, 3] + offs[k[i]]))
+            for i in range(nC)]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("events")
+    ap.add_argument("day")
+    ap.add_argument("--center", nargs=2, type=float, required=True)
+    ap.add_argument("--half-km", type=float, default=75.0)
+    ap.add_argument("--t-from", type=float, required=True)
+    ap.add_argument("--t-to", type=float, required=True)
+    ap.add_argument("--truth", nargs=2, type=float)
+    ap.add_argument("--true-start", type=float)
+    ap.add_argument("--elev", type=float, default=10.0)
+    ap.add_argument("--r-max", type=float, default=9000.0)
+    ap.add_argument("--grid-m", type=float, default=1000.0)
+    ap.add_argument("--tol-s", type=float, default=20.0,
+                    help="heard-CPA timing tolerance of the join (s); covers event timing error plus the 1 km / 10 s CPA table")
+    ap.add_argument("--n-refine", type=int, default=25)
+    ap.add_argument("--n-events", type=int, default=4, help="top events used; every pair is joined")
+    ap.add_argument("--n-screen", type=int, default=300, help="distinct cheap candidates checked for silence")
+    ap.add_argument("--spec", help="low-band spectrogram (.npz) for the silence (negative evidence) check")
+    ap.add_argument("--r-loud", type=float, default=2500.0)
+    ap.add_argument("--loudness", help="broadband loudness peaks (.npz, earshot.loudness) for jet timing evidence")
+    ap.add_argument("--sigma", type=float, default=0.01, help="log-frequency error floor (measurement + model error)")
+    ap.add_argument("--cheap-p", type=int, default=0, help="rpm degree in the cheap stage (0 = constant)")
+    ap.add_argument("--doppler-weight", type=float, default=4.0,
+                    help="divide the Doppler log-likelihood by this effective-sample factor (residuals are "
+                         "correlated over 2-4 s; measured 3.5-4.5x on the Oyster Bay flybys)")
+    ap.add_argument("--tbd-z", type=float, default=4.0)
+    ap.add_argument("--penalty", type=float, default=20.0)
+    ap.add_argument("--p", type=int, default=2, help="rpm polynomial degree in refinement")
+    ap.add_argument("--c", type=float, default=346.0, help="sound speed (m/s) from season / weather")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    LR.SIGMA_FLOOR = a.sigma
+    tic = time.time()
+    lat0, lon0 = a.center
+    evs = load_events(a.events)[: a.n_events]  # events file is ordered by quality
+    evs.sort(key=lambda e: e["t_cpa"])
+    pairs = list(combinations(evs, 2))
+    if len(evs) < 2:
+        json.dump(dict(best=None, verdict="insufficient events", p_value=float("nan"), margin=float("nan"), all=[]),
+                  open(f"{a.out}/blind.json", "w"), indent=1)
+        print("fewer than two usable events: no search")
+        return
+    dur = max(max(e["t"]) for e in evs) + 60
+    df = load_day(a.day)
+    # build every flight track for the whole window once; later stages select by time and class
+    all_segs = flights(df, lat0, lon0, a.half_km, a.t_from - 400, a.t_to + dur + 400, ground_m=a.elev,
+                       keep=("prop", "rotor", "unknown", "jet"))
+    seg_cls = [engine_class(s.type) for s in all_segs]
+
+    def segs_in(t0, t1, keep=("prop", "rotor", "unknown")):
+        return [s for s, k in zip(all_segs, seg_cls) if k in keep and s.t[-1] >= t0 and s.t[0] <= t1]
+
+    segs = segs_in(a.t_from - 120, a.t_to + dur)
+    h = a.half_km * 1000
+    xs = np.arange(-h, h + 1, a.grid_m)
+    X, Y = np.meshgrid(xs, xs)
+    grid = np.stack([X.ravel(), Y.ravel()], 1)
+    table = cpa_table(segs, grid, a.r_max)
+    print(f"flights {len(segs)}, cells {len(grid)}, cpa rows {len(table)}, {len(evs)} events, {len(pairs)} pairs, "
+          f"{time.time() - tic:.0f}s", flush=True)
+
+    cfg = SearchConfig(p=a.p, c=a.c, r_max=a.r_max, r_pd=a.r_max / 3)
+    cheap = []
+    for eA, eB in pairs:
+        cand = join(table, eA["t_cpa"], eB["t_cpa"], a.tol_s, a.t_from, a.t_to)
+        cheap += cheap_scores(cand, eA, eB, segs, grid, cfg, a)
+        print(f"  events at {eA['t_cpa'] / 60:.1f} and {eB['t_cpa'] / 60:.1f} min: {len(cand)} candidates", flush=True)
     cheap.sort(key=lambda z: -z[0])
     print(f"cheap scores done {time.time() - tic:.0f}s; top: {[round(z[0], 1) for z in cheap[:10]]}", flush=True)
 
@@ -272,7 +284,7 @@ def main():
     other = [r for r in refined[1:] if distinct(r)]
     label, p, gap, lam = verdict(top["score"], [r["score"] for r in other], n_tail=min(20, len(other)))
     summary = dict(best=top, runner_up=other[0] if other else None, margin=gap, verdict=label, p_value=p,
-                   tail_rate=lam, n_candidates=int(len(cand)), runtime_s=time.time() - tic, all=refined)
+                   tail_rate=lam, n_candidates=len(cheap), runtime_s=time.time() - tic, all=refined)
     json.dump(summary, open(f"{a.out}/blind.json", "w"), indent=1)
     print(json.dumps({k: v for k, v in summary.items() if k != "all"}, indent=1))
 
