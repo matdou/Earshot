@@ -52,7 +52,10 @@ def flight_evidence(sp, logpow, seg, O, start, c=343.0, r_max=9000.0, shifts=(-1
                     drifts=(0.0,)):
     """z-score of the brightness along the predicted curve against time-shifted copies, and its range."""
     lr, r = predict_curve(seg, O, start, sp.t, c=c)
-    m = np.isfinite(lr) & (r < r_max)
+    if not np.isfinite(r).any():
+        return np.nan, np.nan
+    r_win = min(r_max, max(1500.0, 2.0 * float(np.nanmin(r))))  # the audible part around closest approach
+    m = np.isfinite(lr) & (r < r_win)
     if m.sum() < 20:
         return np.nan, np.nan
     rng = blade_pass_range(seg.type)
@@ -61,7 +64,7 @@ def flight_evidence(sp, logpow, seg, O, start, c=343.0, r_max=9000.0, shifts=(-1
     null = []
     for s in shifts:
         lr_s, r_s = predict_curve(seg, O, start + s, sp.t, c=c)
-        ms = np.isfinite(lr_s) & (r_s < r_max)
+        ms = np.isfinite(lr_s) & (r_s < r_win)
         if ms.sum() >= 20:
             null.append(_brightness(logpow, sp, sp.t[ms], lr_s[ms], f0_grid, drifts=drifts))
     null = np.array([v for v in null if np.isfinite(v)])
