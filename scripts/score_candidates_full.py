@@ -23,6 +23,7 @@ ap.add_argument("--spec", required=True); ap.add_argument("--loudness", required
 ap.add_argument("--center", nargs=2, type=float, required=True)
 ap.add_argument("--sigma", type=float, default=0.01); ap.add_argument("--p", type=int, default=2)
 ap.add_argument("--rpm-tau", type=float, default=None); ap.add_argument("--c", type=float, default=346.0)
+ap.add_argument("--rpm-tau-phase", nargs=2, type=float, help="rpm prior for cruising and manoeuvring flights")
 ap.add_argument("--truth", nargs=3, type=float)
 a = ap.parse_args()
 LR.SIGMA_FLOOR = a.sigma
@@ -30,7 +31,8 @@ evs = LR.load_events(a.events); dur = max(max(e["t"]) for e in evs) + 60
 ev_t = [e["t_cpa"] for e in evs]
 df = load_day(a.day); lat0, lon0 = a.center
 sp = Spectrogram.load(a.spec); ld = Loudness.load(a.loudness)
-cfg = SearchConfig(p=a.p, rpm_tau=a.rpm_tau, c=a.c, r_max=9000, r_pd=3000)
+cfg = SearchConfig(p=a.p, rpm_tau=a.rpm_tau, c=a.c, r_max=9000, r_pd=3000,
+                   rpm_tau_phase=tuple(a.rpm_tau_phase) if a.rpm_tau_phase else None)
 cands = []
 if a.truth:
     cands.append(dict(label="TRUTH", lat=a.truth[0], lon=a.truth[1], start=a.truth[2]))

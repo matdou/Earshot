@@ -34,6 +34,8 @@ class SearchConfig:
     wind: tuple = (0.0, 0.0)  # uniform horizontal wind (east, north) m/s, recording-level nuisance
     type_penalty: float = 0.0  # LLR penalty when the curve's tone is impossible for the flight's type
     type_tol: float = 0.15  # fractional tolerance on the type's blade-pass range
+    rpm_tau_phase: tuple | None = None  # (cruise, manoeuvre): rpm prior chosen per flight from ADS-B
+    # vertical speed and speed change during the curve; overrides rpm_tau when set
     rpm_tau: float | None = None  # if set: Gaussian prior std on the non-constant rpm coefficients
     # (log f0 drift per half-span of the curve) instead of profiling them freely
 
@@ -86,20 +88,23 @@ def curve_llr(curve, seg, cells, cfg: SearchConfig, temper):
     N(0, rpm_tau^2) on every coefficient but the constant."""
     tq, y = curve.t, curve.y
     lr, valid, r = predict(seg, cells, tq, cfg.c, cfg.wind)
+    tau = cfg.rpm_tau
+    if cfg.rpm_tau_phase is not None:
+        tau = cfg.rpm_tau_phase[1] if manoeuvring(seg, tq.min() - 30, tq.max()) else cfg.rpm_tau_phase[0]
     cover = valid.mean(1)
     sig = np.sqrt(curve.sigma ** 2 + temper ** 2)
     w2 = 1.0 / sig ** 2
     A = _basis(tq, cfg.p)
     res = y[None, :] - lr
-    if cfg.rpm_tau is None:
+    if tau is None:
         P = np.zeros((cfg.p + 1, cfg.p + 1))
         P[0, 0] = 1e-12
         occam = 0.5 * (cfg.p + 1) * np.log(len(tq))
     else:
-        P = np.diag([1e-12] + [1.0 / cfg.rpm_tau ** 2] * cfg.p)
+        P = np.diag([1e-12] + [1.0 / tau ** 2] * cfg.p)
         # Occam factor of a Gaussian prior: 0.5 log det(I + prior cov x data precision), constant offset aside
         H = A.T @ (A * w2[:, None])
-        occam = 0.5 * np.log(len(tq)) + 0.5 * np.linalg.slogdet(np.eye(cfg.p) + H[1:, 1:] * cfg.rpm_tau ** 2)[1]
+        occam = 0.5 * np.log(len(tq)) + 0.5 * np.linalg.slogdet(np.eye(cfg.p) + H[1:, 1:] * tau ** 2)[1]
     M = np.linalg.inv(A.T @ (A * w2[:, None]) + P)
     B = (res * w2[None, :]) @ A
     chi2 = (res ** 2 * w2[None, :]).sum(1) - np.einsum("mk,kl,ml->m", B, M, B)
@@ -116,6 +121,18 @@ def curve_llr(curve, seg, cells, cfg: SearchConfig, temper):
     bad = (cover < cfg.min_cover) | (np.nanmin(np.where(valid, r, np.inf), 1) > cfg.r_max)
     llr[bad] = -np.inf
     return llr
+
+
+def manoeuvring(seg, t0, t1, vs_max=2.5, dv_max=0.08):
+    """True if the flight climbs/descends faster than vs_max (m/s) or changes speed by more than
+    dv_max (fraction) between t0 and t1, according to its ADS-B track."""
+    m = (seg.t >= t0) & (seg.t <= t1)
+    if m.sum() < 5:
+        return False
+    xyz, t = seg.xyz[m], seg.t[m]
+    vs = np.abs(np.diff(xyz[:, 2])) / np.maximum(np.diff(t), 1e-3)
+    sp = np.linalg.norm(np.diff(xyz[:, :2], axis=0), axis=1) / np.maximum(np.diff(t), 1e-3)
+    return bool(np.median(vs) > vs_max or (np.percentile(sp, 90) - np.percentile(sp, 10)) > dv_max * np.median(sp))
 
 
 def _cells_near(seg, tq, grid_xy, r_max):

@@ -247,6 +247,36 @@ refinement of 40 candidates 7 min. Tightening the join tolerance to ±12 s was t
 it dropped the true candidate, because the 1 km / 10 s closest-approach table adds several seconds
 of timing error on top of the events' 4–6 s.
 
+**Ground-truth tailoring** (`scripts/gt_tailor.py`, `earshot/terrain.py`).
+
+Other open ground truth. AeroSonicDB has 642 labelled clips (ICAO address, time, site), but no open
+tracks exist for its dates. adsb.lol's 2023 archive starts in April and has no feeders near Adelaide
+(Australia present, zero points within 1° of the sites on 2023-04-06). ADSBExchange's free 1st-of-month
+samples cover 9 clips on 2023-03-01, but its server refuses scripted (Python) downloads; working around
+that was not attempted. OpenSky's research access (account needed) is the clean route.
+
+Height map. AWS Terrain Tiles (open, ~30 m) are now wired in: Denver 1,597 m (actual ~1,609), Mount
+Lofty 692 m (~710). The Centre Island point is at 1.4 m, not the 10 m assumed before.
+
+Residual of predicted vs measured ridge at the true point (log f, best over wind):
+
+| Aircraft | constant rpm | rpm drift (degree 2) | effect of terrain 1.4 vs 10 m, GNSS vs baro, ±60 m pressure error |
+|---|---|---|---|
+| PC-12, cruising, 6.1 km | 0.22 % | 0.16 % | ≤ 0.03 % |
+| King Air 350, descending, 3.6 km | 1.8 % | 0.66 % | ≤ 0.01 % |
+
+At these ranges height details do not matter. The King Air misfit is a power change during descent,
+not geometry or weather. Choosing the rpm allowance per flight from ADS-B (cruise: tight;
+climbing, descending or decelerating: loose; `SearchConfig.rpm_tau_phase`) classifies both aircraft
+correctly. It does not improve the blind ranking on the union of all candidates, though: margins
+of 9.9 (τ 0.001 / 0.02) and 5.0 (τ 0.002 / 0.05), against 10.3 with free degree-2 drift (truth 169.7,
+best impostor 159.4, 54 km away, 9.3 h earlier, no jets nearby). Free drift stays the default.
+
+**Day type** (same 10 US areas, 15 min, 3 km hearing range): Saturday 2025-07-12 against Tuesday
+2025-07-15. >= 1 usable flyby 31 % against 27 %; >= 2 usable 14 % against 8 %; located < 1 km 25 %
+against 18 %. Saturday has fewer aircraft below 15,000 ft overall (39.5k against 45.5k) but more usable
+flybys.
+
 Which aircraft are audible (`scripts/audit_flights.py`, true point and start supplied): 62 aircraft
 passed within 12 km during the hour, 54 of them jets. Ridges near each aircraft's predicted heard
 closest approach were matched against its predicted curve in 40–450 Hz and 200–3500 Hz bands. A
