@@ -351,6 +351,48 @@ Exposure by day type (10 US areas, 15 min recordings, 120 per run):
 Day type and season change the 3 km numbers by a few points and barely move the 6 km numbers.
 Hearing range (site quietness) dominates.
 
+**Blind tests on synthetic recordings (E5)** (`scripts/synth_recording.py`, `scripts/e5_blind_synthetic.py`).
+For each of the 10 US areas, one random point and daytime start on 2025-07-15. A 30 min recording is
+rendered from that day's real tracks:
+- props and helicopters as tones with harmonics, exact Doppler, rpm drift and 1/r amplitude;
+- jets as broadband bursts;
+- a continuous background (pink noise plus crossfaded real outdoor clips);
+- about 6 close road-vehicle passes.
+
+The full pipeline then runs blind: date known, start within ±1 h, 60 km box centred on the area,
+top 6 events, all 15 pairs.
+
+| Area | tonal flybys (< 2 km) | jets | verdict | best guess |
+|---|---|---|---|---|
+| Centre Island NY | 2 (0) | 23 | no match | 32 km off |
+| Los Angeles | 16 (5) | 2 | no match | 32 km |
+| Dallas | 1 (1) | 15 | no match | 14 km |
+| Atlanta | 5 (0) | 0 | no match | 25 km |
+| Chicago | 6 (1) | 17 | ambiguous (0.40) | 19 km |
+| Denver | 2 (1) | 1 | no match | 6 km |
+| Phoenix | 3 (0) | 11 | no match | 13 km |
+| Seattle | 13 (5) | 2 | no match | 19 km |
+| Wichita | 8 (5) | 2 | ambiguous (0.26) | 13 km |
+| Ames | 3 (1) | 0 | ambiguous (0.30) | 27 km |
+
+None of the 10 was located, and none was wrongly called located. The three cases with five close
+flybys should have been solvable. In each, the failure is event selection. Close road vehicles fit a
+straight-pass model as "aircraft ~300 m away at ~80 m/s" and outrank real flybys. A close helicopter
+(265 m) was first rejected by a 300 m distance gate, now lowered to 100 m. Overlapping passes push real
+flybys out of the top 6.
+
+So far the pipeline has worked only on the recording it was developed on. Choosing which sweeps to
+trust is the weak link. The next step that removes it is to search without detecting events (plan,
+idea 11). Candidates (place, start) would come from the traffic itself, and each would be scored by
+the brightness along every predicted curve, as `earshot/trackscore.py` already does for single flights.
+
+Detector changes made on the way (re-checked on the real recording, which is now located with
+p = 0.004 on the ±30 min window with 6 events, 459 m, start −4 s):
+- minimum fitted distance 300 m → 100 m;
+- Viterbi jump 3 → 4 bins per frame;
+- the blind search joins every pair among the top K events in one run, using all events as curves;
+- the join tolerance follows each event's fitted timing uncertainty.
+
 **Day type** (same 10 US areas, 15 min, 3 km hearing range): Saturday 2025-07-12 against Tuesday
 2025-07-15. >= 1 usable flyby 31 % against 27 %; >= 2 usable 14 % against 8 %; located < 1 km 25 %
 against 18 %. Saturday has fewer aircraft below 15,000 ft overall (39.5k against 45.5k) but more usable
