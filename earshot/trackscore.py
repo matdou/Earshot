@@ -14,7 +14,17 @@ from .adsb import blade_pass_range
 from .score import predict_curve
 
 
-def _brightness(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2)):
+def _brightness(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2), drifts=(0.0,)):
+    """Best mean log power along the curve over f0 and linear tone drifts (fraction over the pass)."""
+    best = -np.inf
+    tn = (t_rec - t_rec.mean()) / max(1.0, np.ptp(t_rec) / 2)
+    for d in drifts:
+        b = _brightness_fixed(logpow, sp, t_rec, lr + d * tn, f0_grid, harmonics)
+        best = max(best, b)
+    return best
+
+
+def _brightness_fixed(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2)):
     df = sp.f[1] - sp.f[0]
     ti = np.clip(np.round((t_rec - sp.t[0]) / (sp.t[1] - sp.t[0])).astype(int), 0, len(sp.t) - 1)
     ratio = np.exp(lr)
@@ -38,7 +48,8 @@ def _brightness(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2)):
     return best
 
 
-def flight_evidence(sp, logpow, seg, O, start, c=343.0, r_max=9000.0, shifts=(-120, -90, -60, -40, 40, 60, 90, 120)):
+def flight_evidence(sp, logpow, seg, O, start, c=343.0, r_max=9000.0, shifts=(-120, -90, -60, -40, 40, 60, 90, 120),
+                    drifts=(0.0,)):
     """z-score of the brightness along the predicted curve against time-shifted copies, and its range."""
     lr, r = predict_curve(seg, O, start, sp.t, c=c)
     m = np.isfinite(lr) & (r < r_max)
@@ -46,13 +57,13 @@ def flight_evidence(sp, logpow, seg, O, start, c=343.0, r_max=9000.0, shifts=(-1
         return np.nan, np.nan
     rng = blade_pass_range(seg.type)
     f0_grid = np.arange(rng[0] * 0.85, rng[1] * 1.15, 0.5) if rng else np.arange(50.0, 300.0, 0.5)
-    b = _brightness(logpow, sp, sp.t[m], lr[m], f0_grid)
+    b = _brightness(logpow, sp, sp.t[m], lr[m], f0_grid, drifts=drifts)
     null = []
     for s in shifts:
         lr_s, r_s = predict_curve(seg, O, start + s, sp.t, c=c)
         ms = np.isfinite(lr_s) & (r_s < r_max)
         if ms.sum() >= 20:
-            null.append(_brightness(logpow, sp, sp.t[ms], lr_s[ms], f0_grid))
+            null.append(_brightness(logpow, sp, sp.t[ms], lr_s[ms], f0_grid, drifts=drifts))
     null = np.array([v for v in null if np.isfinite(v)])
     if len(null) < 4:
         return np.nan, float(np.nanmin(r))

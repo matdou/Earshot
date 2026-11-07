@@ -1,0 +1,76 @@
+"""E5: blind tests of the whole pipeline on synthetic recordings rendered from real US traffic.
+
+Each case: random point within `--radius-km` of a region centre, random local-daytime start, a
+`--dur` s recording rendered by synth_recording.py, then run_pipeline.py with the date known and the
+start searched within +-`--window-h` hours over a box centred on the region (not on the answer).
+Outputs one JSON line per case: truth, result, error, verdict.
+
+Usage: python scripts/e5_blind_synthetic.py DAY.parquet OUTDIR --cases 12 [--regions dallas,...]
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from e2_real_traffic import REGIONS  # noqa: E402
+
+US = ["centre_island_ny", "los_angeles", "dallas", "atlanta", "chicago", "denver", "phoenix", "seattle",
+      "wichita_ks", "ames_ia"]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("day")
+    ap.add_argument("out")
+    ap.add_argument("--cases", type=int, default=12)
+    ap.add_argument("--first", type=int, default=0)
+    ap.add_argument("--regions", default=",".join(US))
+    ap.add_argument("--radius-km", type=float, default=15.0)
+    ap.add_argument("--dur", type=float, default=1800.0)
+    ap.add_argument("--window-h", type=float, default=1.0)
+    ap.add_argument("--half-km", type=float, default=30.0)
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    regions = a.regions.split(",")
+    import pandas as pd
+    day_t0 = float(np.floor(pd.read_parquet(a.day, columns=["t"]).t.median() / 86400) * 86400)
+    for k in range(a.first, a.first + a.cases):
+        rng = np.random.default_rng(1000 + k)
+        reg = regions[k % len(regions)]
+        lat0, lon0, _ = REGIONS[reg]
+        r, th = a.radius_km * np.sqrt(rng.uniform()), rng.uniform(0, 2 * np.pi)
+        lat = lat0 + r * np.cos(th) / 111.0
+        lon = lon0 + r * np.sin(th) / (111.0 * np.cos(np.deg2rad(lat0)))
+        utc_off = -round(lon0 / 15.0) + 1
+        start = day_t0 + (9 + utc_off) * 3600 + rng.uniform(0, 7 * 3600)
+        case = f"{a.out}/case{k:03d}_{reg}"
+        wav = f"{case}.wav"
+        if not os.path.exists(wav):
+            subprocess.run([sys.executable, f"{HERE}/synth_recording.py", a.day, str(lat), str(lon), str(start),
+                            str(a.dur), wav, "--seed", str(k)], check=True, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL)
+        truth = json.load(open(f"{case}.json"))
+        proc = subprocess.run([sys.executable, "-u", f"{HERE}/run_pipeline.py", wav, a.day, "--center", str(lat0),
+                               str(lon0), "--half-km", str(a.half_km), "--t-from", str(start - a.window_h * 3600),
+                               "--t-to", str(start + a.window_h * 3600), "--truth", str(lat), str(lon),
+                               "--true-start", str(start), "--out", case], capture_output=True, text=True)
+        row = dict(case=k, region=reg, lat=lat, lon=lon, start=start, n_tonal=truth["n_tonal"], n_jets=truth["n_jets"],
+                   tonal_within_2km=sum(1 for x in truth["rendered"] if x["cls"] != "jet" and x["rmin"] < 2000))
+        if os.path.exists(f"{case}/result.json"):
+            res = json.load(open(f"{case}/result.json"))
+            b = res["best"]
+            row.update(verdict=res["verdict"], p=res["p_value"], err_m=b.get("err_m"), start_err_s=b.get("start_err_s"))
+        else:
+            row.update(verdict="error", detail=proc.stderr[-300:])
+        with open(f"{a.out}/cases.jsonl", "a") as f:
+            f.write(json.dumps(row) + "\n")
+        print(json.dumps(row), flush=True)
+
+
+if __name__ == "__main__":
+    main()
