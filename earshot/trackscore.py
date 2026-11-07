@@ -24,28 +24,39 @@ def _brightness(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2), drifts=(0.0,))
     return best
 
 
+_MAX3 = {}  # id(logpow) -> (logpow, max over +-1 frequency bin, padded by one -inf row each side)
+
+
+def _max3(logpow):
+    hit = _MAX3.get(id(logpow))
+    if hit is None or hit[0] is not logpow:
+        p = np.full((logpow.shape[0] + 4, logpow.shape[1]), -np.inf)
+        p[2:-2] = logpow
+        hit = (logpow, np.maximum(np.maximum(p[:-2], p[1:-1]), p[2:]))  # row j <-> bin j - 1
+        _MAX3.clear()
+        _MAX3[id(logpow)] = hit
+    return hit[1]
+
+
 def _brightness_fixed(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2)):
+    """Vectorised over f0: for each f0, mean over the curve of the harmonic-averaged power (max over
+    +-1 bin); points where a harmonic falls outside the band are dropped; needs >= 10 points."""
     df = sp.f[1] - sp.f[0]
     ti = np.clip(np.round((t_rec - sp.t[0]) / (sp.t[1] - sp.t[0])).astype(int), 0, len(sp.t) - 1)
     ratio = np.exp(lr)
-    best = -np.inf
-    for f0 in f0_grid:
-        vals = []
-        for h in harmonics:
-            fc = np.round((f0 * h * ratio - sp.f[0]) / df).astype(int)
-            v = np.full(len(fc), -np.inf)
-            for o in (-1, 0, 1):
-                fi = fc + o
-                ok = (fi >= 0) & (fi < len(sp.f))
-                cand = np.full(len(fc), -np.inf)
-                cand[ok] = logpow[fi[ok], ti[ok]]
-                v = np.maximum(v, cand)
-            vals.append(v)
-        v = np.mean(vals, 0)
-        v = v[np.isfinite(v)]
-        if len(v) >= 10:
-            best = max(best, float(v.mean()))
-    return best
+    m3 = _max3(logpow)
+    f0 = np.asarray(f0_grid, float)[:, None]
+    acc = 0.0
+    for h in harmonics:
+        fi = np.round((f0 * h * ratio[None, :] - sp.f[0]) / df).astype(int) + 1  # row in m3
+        ok = (fi >= 0) & (fi < m3.shape[0])
+        acc = acc + np.where(ok, m3[np.clip(fi, 0, m3.shape[0] - 1), ti[None, :]], -np.inf)
+    v = acc / len(harmonics)
+    fin = np.isfinite(v)
+    n = fin.sum(1)
+    mean = np.where(fin, v, 0.0).sum(1) / np.maximum(n, 1)
+    mean = np.where(n >= 10, mean, -np.inf)
+    return float(mean.max()) if len(mean) else -np.inf
 
 
 def flight_evidence(sp, logpow, seg, O, start, c=343.0, r_max=9000.0, shifts=(-120, -90, -60, -40, 40, 60, 90, 120),
