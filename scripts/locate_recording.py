@@ -25,7 +25,7 @@ from earshot.traffic import Segment, project  # noqa: E402
 SIGMA_FLOOR = 0.003  # log-frequency noise per ridge point (AeroSonicDB fit residual ~0.004)
 
 
-def load_events(path, min_points=30):
+def load_events(path, min_points=25):  # same minimum as earshot.events.detect
     evs = json.load(open(path))
     return [e for e in evs if len(e["t"]) >= min_points]
 
