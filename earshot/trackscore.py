@@ -45,18 +45,28 @@ def _brightness_fixed(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2)):
     ti = np.clip(np.round((t_rec - sp.t[0]) / (sp.t[1] - sp.t[0])).astype(int), 0, len(sp.t) - 1)
     ratio = np.exp(lr)
     m3 = _max3(logpow)
-    f0 = np.asarray(f0_grid, float)[:, None]
-    acc = 0.0
-    for h in harmonics:
-        fi = np.round((f0 * h * ratio[None, :] - sp.f[0]) / df).astype(int) + 1  # row in m3
-        ok = (fi >= 0) & (fi < m3.shape[0])
-        acc = acc + np.where(ok, m3[np.clip(fi, 0, m3.shape[0] - 1), ti[None, :]], -np.inf)
-    v = acc / len(harmonics)
-    fin = np.isfinite(v)
-    n = fin.sum(1)
-    mean = np.where(fin, v, 0.0).sum(1) / np.maximum(n, 1)
-    mean = np.where(n >= 10, mean, -np.inf)
-    return float(mean.max()) if len(mean) else -np.inf
+    best = -np.inf
+    # Batch frequencies to remove the Python loop without building an unbounded
+    # frequency x time matrix for long recordings. Preserve the original rule:
+    # a frame counts only if every harmonic has a finite neighbourhood sample.
+    f0_grid = np.asarray(f0_grid)
+    batch = max(1, min(64, 262144 // max(1, len(t_rec))))
+    for first in range(0, len(f0_grid), batch):
+        f0 = f0_grid[first:first + batch, None]
+        vals = []
+        for h in harmonics:
+            fc = np.round((f0 * h * ratio[None, :] - sp.f[0]) / df).astype(int)
+            fi = fc + 1
+            ok = (fi >= 0) & (fi < m3.shape[0])
+            v = np.where(ok, m3[np.clip(fi, 0, m3.shape[0] - 1), ti[None, :]], -np.inf)
+            vals.append(v)
+        v = np.mean(vals, 0)
+        finite = np.isfinite(v)
+        count = finite.sum(axis=1)
+        scores = np.where(finite, v, 0.0).sum(axis=1) / np.maximum(1, count)
+        if np.any(count >= 10):
+            best = max(best, float(scores[count >= 10].max()))
+    return best
 
 
 def flight_evidence(sp, logpow, seg, O, start, c=343.0, r_max=9000.0, shifts=(-120, -90, -60, -40, 40, 60, 90, 120),
