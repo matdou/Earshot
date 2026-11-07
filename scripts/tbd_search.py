@@ -259,6 +259,35 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
     return s + ls, dict(found=found, missed=len(tested) - len(found), jets=f"{hits}/{hits + misses}", loudness=ls), bases
 
 
+# Distinct shortlist picks are up to ~3 km / 60 s from the truth (suppression radius), so refinement must
+# reach that far: 3x3 grids at 1000, 500, 250, 100 m (reach 1.85 km), with shrinking start offsets.
+N_SHORT = 100   # distinct (region, start) candidates fully scored
+N_REFINE = 10   # best of those refined locally
+REFINE_STEPS = ((1000.0, (-30.0, -15.0, 0.0, 15.0, 30.0)), (500.0, (-8.0, 0.0, 8.0)), (250.0, (-4.0, 0.0, 4.0)),
+                (100.0, (-2.0, 0.0, 2.0)))
+
+
+def refine(sp, logpow, ld, props, jets, center, T0, bases=None, p_chance=None, steps=REFINE_STEPS):
+    """Coarse-to-fine local search around (center, T0): a 3x3 grid at each step size with the given start
+    offsets, re-centred on the best point after each step. The spatial baselines (`bases`) are recomputed
+    at each step's centre, so they stay local. Returns (score, O, start, details)."""
+    best = None
+    center = np.asarray(center, float)[:2].copy()
+    for i, (step, dts) in enumerate(steps):
+        bases = bases if i == 0 else None
+        for dx in (-step, 0.0, step):
+            for dy in (-step, 0.0, step):
+                for d in dts:
+                    O = np.array([center[0] + dx, center[1] + dy, 1.5])
+                    sc, det, bases = full_score(sp, logpow, ld, props, jets, O, T0 + d, bases=bases, p_chance=p_chance)
+                    if best is None or sc > best[0]:
+                        best = (sc, O.copy(), T0 + d, det)
+        center, T0 = best[1][:2].copy(), best[2]
+    # final score with baselines at the chosen point itself
+    sc, det, _ = full_score(sp, logpow, ld, props, jets, best[1], best[2], p_chance=p_chance)
+    return (sc, best[1], best[2], det)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("spec")
@@ -271,10 +300,10 @@ def main():
     ap.add_argument("--dur", type=float, required=True, help="recording length (s)")
     ap.add_argument("--grid-m", type=float, default=1000.0)
     ap.add_argument("--t-step", type=float, default=10.0)
-    ap.add_argument("--n-short", type=int, default=30)
+    ap.add_argument("--n-short", type=int, default=N_SHORT)
     ap.add_argument("--map", choices=("curve", "slope"), default="curve",
                     help="shortlist evidence: flyby curve templates (default) or steepness bands")
-    ap.add_argument("--n-refine", type=int, default=5)
+    ap.add_argument("--n-refine", type=int, default=N_REFINE)
     ap.add_argument("--truth", nargs=2, type=float)
     ap.add_argument("--true-start", type=float)
     ap.add_argument("--out", required=True)
@@ -334,16 +363,7 @@ def main():
         center, T0 = grid[c].copy(), starts[k]
         best = (sc0, np.array([center[0], center[1], 1.5]), T0, None)
         if rank < a.n_refine:
-            # coarse-to-fine: 3x3 at 500 m with start +-10 s, then 3x3 at 150 m with start +-4 s
-            for step, dts in ((500.0, (-10.0, 0.0, 10.0)), (150.0, (-4.0, 0.0, 4.0))):
-                for dx in (-step, 0.0, step):
-                    for dy in (-step, 0.0, step):
-                        for d in dts:
-                            O = np.array([center[0] + dx, center[1] + dy, 1.5])
-                            sc, det, bases = full_score(sp, logpow, ld, props, jets, O, T0 + d, bases=bases, p_chance=pc)
-                            if sc > best[0] or best[3] is None:
-                                best = (sc, O.copy(), T0 + d, det)
-                center, T0 = best[1][:2], best[2]
+            best = refine(sp, logpow, ld, props, jets, center, T0, bases, p_chance=pc)
         if best[3] is None:
             _, det, _ = full_score(sp, logpow, ld, props, jets, best[1], best[2], bases=bases, p_chance=pc)
             best = (best[0], best[1], best[2], det)
