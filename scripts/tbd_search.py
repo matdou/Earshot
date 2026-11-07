@@ -1,10 +1,11 @@
 """Blind place + start search without event detection (track-before-detect, plan idea 11).
 
-1. Sweep activity S(t): non-stationary tonal energy over time (stationary lines removed); nothing is
-   thresholded or selected in the audio.
-2. Shortlist: for every grid cell and start time T, the heard closest approaches of nearby prop and
-   rotor flights are read off S (weighted by 1/range), and jets passing within 3 km are matched
-   against loudness peaks. This is a cheap table lookup over all (cell, T).
+1. Slope-tuned sweep map R(steepness, t): how strongly a falling tone of each steepness is present at
+   each moment (stationary lines removed); nothing is selected in the audio.
+2. Shortlist: for every grid cell and start time T, each nearby prop/rotor flight asks R about its own
+   expected steepness at its CPA (speed^2 / (c x range)) at its heard CPA time, and jets passing within
+   3 km are matched against loudness peaks. Both are calibrated likelihood ratios; this is a cheap table
+   lookup over all (cell, T).
 3. Full score for the best distinct (cell, T), with local refinement. Each prop/rotor flight within
    9 km adds its spatial contrast: is its predicted curve brighter from here than from 8 positions
    1.5 km away (clipped z). Jets add loudness-peak timing.
@@ -39,15 +40,30 @@ Z_FOUND = 4.0
 P_CHANCE = 0.019  # P(spatial z > 4 | wrong place): 733 flight tests at 50 wrong candidates (Oyster Bay)
 
 
-def sweep_activity(sp: Spectrogram, stationary_s=20.0, smooth_s=4.0):
-    G = np.log(np.maximum(sp.W, 1e-3))
-    k = int(stationary_s / (sp.t[1] - sp.t[0])) | 1
-    G = G - median_filter(G, size=(1, k), mode="nearest")
-    top = np.sort(G, axis=0)[-3:].mean(0)
-    s = uniform_filter1d(top, max(1, int(smooth_s / (sp.t[1] - sp.t[0]))))
-    med = np.median(s)
-    mad = np.median(np.abs(s - med)) * 1.4826 + 1e-9
-    return np.clip((s - med) / mad, -3, 10)
+SLOPES = np.array([0.002, 0.004, 0.008, 0.016, 0.032])  # fractional frequency fall rate at CPA (1/s)
+
+
+def slope_map(sp: Spectrogram, bpo=96, half_s=8.0, stationary_s=20.0):
+    """R[k, t]: robust z of the strongest falling tone with fall rate SLOPES[k] centred at frame t.
+    A line filter of +-half_s along each slope on the log-frequency, stationary-removed spectrogram."""
+    from earshot import ridges as Rg
+    lf, L = Rg.to_logf(sp.f, sp.W, max(45.0, sp.f[0]), min(440.0, sp.f[-1]), bpo)
+    G = np.log(np.maximum(L, 1e-3))
+    dt = sp.t[1] - sp.t[0]
+    G = G - median_filter(G, size=(1, int(stationary_s / dt) | 1), mode="nearest")
+    G = np.clip(G, -2, 6)
+    n = int(half_s / dt)
+    out = np.zeros((len(SLOPES), G.shape[1]))
+    for k, sl in enumerate(SLOPES):
+        bins_per_frame = sl * dt * bpo / np.log(2)
+        acc = np.zeros_like(G)
+        for u in range(-n, n + 1):
+            sh = int(round(-bins_per_frame * u))  # frequency falls as time increases
+            acc += np.roll(np.roll(G, sh, axis=0), -u, axis=1)
+        r = (acc / (2 * n + 1)).max(0)
+        med = np.median(r)
+        out[k] = (r - med) / (np.median(np.abs(r - med)) * 1.4826 + 1e-9)
+    return out
 
 
 def cpa_rows(segs, grid, r_max, step_s=10):
@@ -62,32 +78,39 @@ def cpa_rows(segs, grid, r_max, step_s=10):
         if len(idx) == 0:
             continue
         cells = np.concatenate([grid[idx], np.full((len(idx), 1), 1.5)], 1)
-        best_r, best_t = np.full(len(idx), np.inf), np.zeros(len(idx))
+        best_r, best_t, best_k = np.full(len(idx), np.inf), np.zeros(len(idx)), np.zeros(len(idx), int)
         for a in range(0, len(P), 200):
             d = np.linalg.norm(cells[:, None, :] - P[None, a:a + 200], axis=-1)
             k = d.argmin(1)
             dm = d[np.arange(len(idx)), k]
             upd = dm < best_r
-            best_r[upd], best_t[upd] = dm[upd], T[a + k[upd]]
+            best_r[upd], best_t[upd], best_k[upd] = dm[upd], T[a + k[upd]], a + k[upd]
         ok = best_r < r_max
-        out.append(np.stack([idx[ok], np.full(ok.sum(), j), best_t[ok] + best_r[ok] / C, best_r[ok]], 1))
-    return np.concatenate(out) if out else np.zeros((0, 4))
+        v = np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1) / np.maximum(np.diff(T), 1e-3)
+        speed = v[np.clip(best_k[ok], 0, len(v) - 1)]
+        out.append(np.stack([idx[ok], np.full(ok.sum(), j), best_t[ok] + best_r[ok] / C, best_r[ok], speed], 1))
+    return np.concatenate(out) if out else np.zeros((0, 5))
 
 
 S_SPIKE = 3.0  # sweep activity (robust z) counted as "a moving tone is present"
+TIME_TOL = 15.0  # s; a 1 km cell centre can be ~700 m from the truth, shifting a CPA by ~10-15 s
 
 
-def shortlist(rows_p, rows_j, starts, S, t_spec, peaks, dur, n_cells):
+def shortlist(rows_p, rows_j, starts, Rmap, t_spec, peaks, dur, n_cells):
     """Proxy score (n_cells x n_starts): likelihood ratios for a sweep spike within +-10 s of each prop's
     heard CPA, and for a loudness peak at each jet's heard CPA. Both are calibrated against how often
     a random time has one, so busy places gain nothing just from having more flights."""
     score = np.zeros((n_cells, len(starts)))
     dt = t_spec[1] - t_spec[0]
-    w = int(10 / dt)
-    spiky = np.zeros(len(S), bool)
+    w = int(TIME_TOL / dt)
+    raw = Rmap > S_SPIKE
+    near_band = raw | np.roll(raw, 1, axis=0) | np.roll(raw, -1, axis=0)  # neighbouring steepness bands too:
+    near_band[0] |= raw[1]                                                # the cell centre misjudges range
+    near_band[-1] |= raw[-2]
+    spiky = np.zeros(Rmap.shape, bool)  # per band: within +-TIME_TOL of a spike in this or a neighbouring band
     for o in range(-w, w + 1):
-        spiky |= np.roll(S > S_SPIKE, o)
-    p_spike = float(np.clip(spiky.mean(), 0.01, 0.9))
+        spiky |= np.roll(near_band, o, axis=1)
+    p_spike = np.clip(spiky.mean(1), 0.01, 0.9)
     for rows, kind in ((rows_p, "prop"), (rows_j, "jet")):
         if len(rows) == 0:
             continue
@@ -96,13 +119,15 @@ def shortlist(rows_p, rows_j, starts, S, t_spec, peaks, dur, n_cells):
             tau = rr[None, :, 2] - starts[:, None]  # recording time of each heard CPA, per start
             inside = (tau > 10) & (tau < dur - 10)
             if kind == "prop":
-                # per flight: is there a sweep spike at its heard CPA? calibrated against how often S spikes
-                ti = np.clip(np.round((tau - t_spec[0]) / dt).astype(int), 0, len(S) - 1)
-                spike = np.zeros(tau.shape, bool)
-                for o in range(-int(10 / dt), int(10 / dt) + 1, max(1, int(2 / dt))):
-                    spike |= S[np.clip(ti + o, 0, len(S) - 1)] > S_SPIKE
+                # per flight: is there a falling tone of its expected steepness (v^2 / (c r)) within
+                # +-10 s of its heard CPA? calibrated per steepness band against how often that band spikes
+                ti = np.clip(np.round((tau - t_spec[0]) / dt).astype(int), 0, Rmap.shape[1] - 1)
+                rate = rr[:, 4] ** 2 / (C * np.maximum(rr[:, 3], 100.0))
+                band = np.abs(np.log(rate[:, None] / SLOPES[None, :])).argmin(1)
+                spike = spiky[band[None, :], ti]
                 ph = np.where(rr[None, :, 3] < 2500.0, 0.8, 0.3)
-                v = np.where(spike, np.log(ph / p_spike), np.log((1 - ph) / (1 - p_spike)))
+                pc = p_spike[band][None, :]
+                v = np.where(spike, np.log(ph / pc), np.log((1 - ph) / (1 - pc)))
                 score[c] += np.where(inside, v, 0.0).sum(1)
             else:
                 near = rr[None, :, 3] < 3000.0
@@ -203,7 +228,7 @@ def main():
     sp = Spectrogram.load(a.spec)
     logpow = np.log(np.maximum(sp.W, 1e-3))
     ld = Loudness.load(a.loudness)
-    S = sweep_activity(sp)
+    Rmap = slope_map(sp)
     df = load_day(a.day)
     segs = flights(df, lat0, lon0, a.half_km, a.t_from - 400, a.t_to + a.dur + 400, ground_m=ground,
                    keep=("prop", "rotor", "unknown", "jet"))
@@ -216,7 +241,7 @@ def main():
     rows_p = cpa_rows(props, grid, 9000.0)
     rows_j = cpa_rows(jets, grid, 3000.0)
     starts = np.arange(a.t_from, a.t_to + 1, a.t_step)
-    proxy = shortlist(rows_p, rows_j, starts, S, sp.t, ld.peaks, a.dur, len(grid))
+    proxy = shortlist(rows_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))
     print(f"{len(props)} props, {len(jets)} jets, {len(grid)} cells x {len(starts)} starts; proxy done {time.time() - tic:.0f}s",
           flush=True)
 

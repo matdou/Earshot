@@ -34,6 +34,7 @@ def main():
     ap.add_argument("--dur", type=float, default=1800.0)
     ap.add_argument("--window-h", type=float, default=1.0)
     ap.add_argument("--half-km", type=float, default=30.0)
+    ap.add_argument("--method", choices=("events", "tbd"), default="tbd")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     regions = a.regions.split(",")
@@ -55,14 +56,31 @@ def main():
                             str(a.dur), wav, "--seed", str(k)], check=True, stdout=subprocess.DEVNULL,
                            stderr=subprocess.DEVNULL)
         truth = json.load(open(f"{case}.json"))
-        proc = subprocess.run([sys.executable, "-u", f"{HERE}/run_pipeline.py", wav, a.day, "--center", str(lat0),
-                               str(lon0), "--half-km", str(a.half_km), "--t-from", str(start - a.window_h * 3600),
-                               "--t-to", str(start + a.window_h * 3600), "--truth", str(lat), str(lon),
-                               "--true-start", str(start), "--out", case], capture_output=True, text=True)
+        window = ["--t-from", str(start - a.window_h * 3600), "--t-to", str(start + a.window_h * 3600)]
+        known = ["--truth", str(lat), str(lon), "--true-start", str(start)]
+        if a.method == "events":
+            proc = subprocess.run([sys.executable, "-u", f"{HERE}/run_pipeline.py", wav, a.day, "--center", str(lat0),
+                                   str(lon0), "--half-km", str(a.half_km), *window, *known, "--out", case],
+                                  capture_output=True, text=True)
+            result_path = f"{case}/result.json"
+        else:  # track-before-detect search: spectrogram + loudness, then tbd_search.py
+            os.makedirs(case, exist_ok=True)
+            sys.path.insert(0, os.path.dirname(HERE))
+            from earshot.audio import decode, from_file
+            from earshot.loudness import Loudness
+            if not os.path.exists(f"{case}/spec.npz"):
+                from_file(wav).save(f"{case}/spec.npz")
+            if not os.path.exists(f"{case}/loudness.npz"):
+                Loudness.from_audio(decode(wav, 8000), 8000).save(f"{case}/loudness.npz")
+            proc = subprocess.run([sys.executable, "-u", f"{HERE}/tbd_search.py", f"{case}/spec.npz", f"{case}/loudness.npz",
+                                   a.day, "--center", str(lat0), str(lon0), "--half-km", str(a.half_km), *window,
+                                   "--dur", str(a.dur), "--grid-m", "500", *known, "--out", f"{case}/tbd"],
+                                  capture_output=True, text=True)
+            result_path = f"{case}/tbd/tbd.json"
         row = dict(case=k, region=reg, lat=lat, lon=lon, start=start, n_tonal=truth["n_tonal"], n_jets=truth["n_jets"],
                    tonal_within_2km=sum(1 for x in truth["rendered"] if x["cls"] != "jet" and x["rmin"] < 2000))
-        if os.path.exists(f"{case}/result.json"):
-            res = json.load(open(f"{case}/result.json"))
+        if os.path.exists(result_path):
+            res = json.load(open(result_path))
             b = res["best"]
             row.update(verdict=res["verdict"], p=res["p_value"], err_m=b.get("err_m"), start_err_s=b.get("start_err_s"))
         else:
