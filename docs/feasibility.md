@@ -287,6 +287,26 @@ correctly. It does not improve the blind ranking on the union of all candidates,
 of 9.9 (τ 0.001 / 0.02) and 5.0 (τ 0.002 / 0.05), against 10.3 with free degree-2 drift (truth 169.7,
 best impostor 159.4, 54 km away, 9.3 h earlier, no jets nearby). Free drift stays the default.
 
+**Calibrated verdict** (`earshot/verdict.py`). All candidates except the winner are treated as wrong.
+Their upper tail is fitted as exponential, and p = exp(−rate × lead) is the chance that a wrong winner
+leads by that much. Located if p < 0.05, ambiguous if p < 0.5. On the earlier blind runs: ±30 min
+window p = 0.36 (ambiguous); full day p = 0.63 (no match). The right answer wins, but not decisively.
+
+**Track-before-detect for faint flybys** (`earshot/trackscore.py`). For a candidate (place, start), each
+prop flight's predicted curve is scanned over its type's blade-pass range, and the brightness along it
+is compared with time-shifted copies (a z-score). No detection threshold is applied, so faint flybys
+count. At the true point: PC-12 z 7.4, **Twin Comanche z 7.0** (the faint flyby the detector missed; it
+turned slightly mid-pass, and the 20 s ADS-B points capture the turn), the other props 1.5–2.8.
+It takes 0.6 s for all flights. Each extra flyby with z > 4 adds +5. Only the truth and its neighbours
+get one.
+
+**Effective sample size.** The Doppler log-likelihood counts every second as independent. Residuals of
+the two real flybys at the truth stay correlated for 2–4 s (effective samples: 29 of 101 and 15 of 67),
+so the Doppler term is overweighted about 4x. With the measured factor of 4, and the loudness, silence
+and extra-flyby terms at full weight, the union of all candidates gives truth first with **p ≈ 0.07
+(ambiguous, close to located)**. Factors 3, 5 and 10 give p = 0.097, 0.055 and 0.032. The factor was
+measured, not tuned for the verdict. It is now the default in the blind search (`--doppler-weight 4`).
+
 **Day type** (same 10 US areas, 15 min, 3 km hearing range): Saturday 2025-07-12 against Tuesday
 2025-07-15. >= 1 usable flyby 31 % against 27 %; >= 2 usable 14 % against 8 %; located < 1 km 25 %
 against 18 %. Saturday has fewer aircraft below 15,000 ft overall (39.5k against 45.5k) but more usable

@@ -26,7 +26,8 @@ from earshot.audio import Spectrogram  # noqa: E402
 from earshot.loudness import Loudness, score as loud_score  # noqa: E402
 import locate_recording as LR  # noqa: E402
 from locate_recording import SIGMA_FLOOR, curves_at, load_events  # noqa: E402
-from rescore_negative import heard  # noqa: E402
+from rescore_negative import _trim, heard  # noqa: E402
+from earshot.trackscore import flight_evidence  # noqa: E402
 
 C = 343.0
 
@@ -103,6 +104,11 @@ def main():
     ap.add_argument("--loudness", help="broadband loudness peaks (.npz, earshot.loudness) for jet timing evidence")
     ap.add_argument("--sigma", type=float, default=0.01, help="log-frequency error floor (measurement + model error)")
     ap.add_argument("--cheap-p", type=int, default=0, help="rpm degree in the cheap stage (0 = constant)")
+    ap.add_argument("--doppler-weight", type=float, default=4.0,
+                    help="divide the Doppler log-likelihood by this effective-sample factor (residuals are "
+                         "correlated over 2-4 s; measured 3.5-4.5x on the Oyster Bay flybys)")
+    ap.add_argument("--tbd-reward", type=float, default=5.0, help="score per extra prop flyby found along its predicted curve")
+    ap.add_argument("--tbd-z", type=float, default=4.0)
     ap.add_argument("--penalty", type=float, default=20.0)
     ap.add_argument("--p", type=int, default=2, help="rpm polynomial degree in refinement")
     ap.add_argument("--c", type=float, default=346.0, help="sound speed (m/s) from season / weather")
@@ -182,6 +188,7 @@ def main():
         if len(picked) >= a.n_screen:
             break
     sp = Spectrogram.load(a.spec) if a.spec else None
+    logpow = np.log(np.maximum(sp.W, 1e-3)) if sp is not None else None
     ev_t = [e["t_cpa"] for e in evs]
 
     def silence_penalty(xy, T):
@@ -234,7 +241,21 @@ def main():
             lscore, lh, lm = loud_score(ld, jets, np.array([best[1][0], best[1][1], 1.5]), best[2], c=a.c)
         R = 6371000.0
         ll = (lat0 + np.rad2deg(best[1][1] / R), lon0 + np.rad2deg(best[1][0] / (R * np.cos(np.deg2rad(lat0)))))
-        row = dict(score=float(best[0] + neg + lscore), fit=float(best[0]), silence=neg, missing=missing[:6],
+        # extra flybys: prop/rotor flights (not the two events) whose predicted curve lights up the audio
+        extra = []
+        if sp is not None and a.tbd_reward > 0:
+            O3 = np.array([best[1][0], best[1][1], 1.5])
+            for s in segs_in(best[2] - 300, best[2] + dur + 300, keep=("prop", "rotor", "unknown")):
+                if np.linalg.norm(s.xyz[:, :2] - O3[:2], axis=1).min() > a.r_max:
+                    continue
+                zf, rmin = flight_evidence(sp, logpow, _trim(s, O3, 400), O3, best[2], c=a.c)
+                k = int(np.argmin(np.linalg.norm(s.xyz - O3, axis=1)))
+                h = s.t[k] + rmin / a.c - best[2] if np.isfinite(rmin) else np.nan
+                if np.isfinite(zf) and zf > a.tbd_z and not any(abs(h - t) < 60 for t in ev_t):
+                    extra.append(f"{s.type}@{rmin:.0f}m z{zf:.1f}")
+        tbd = a.tbd_reward * len(extra)
+        total = best[0] / a.doppler_weight + neg + lscore + tbd
+        row = dict(score=float(total), fit=float(best[0]), silence=neg, missing=missing[:6], extra=extra, tbd=tbd,
                    loudness=float(lscore), jets_on_peak=f"{lh}/{lh + lm}",
                    lat=float(ll[0]), lon=float(ll[1]), start=float(best[2]), cheap=float(z[0]))
         if truth_xy is not None:
