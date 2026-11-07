@@ -50,5 +50,6 @@ def test_real_search_resumes_and_matches_uncached(tmp_path, monkeypatch, module,
     fresh = json.loads((out / result_name).read_text())
     for value in (fresh, resumed):
         value.pop("runtime_s")
+        value.pop("timings", None)
     # JSON comparison also handles matching undetermined p-values (NaN).
     assert json.dumps(fresh, sort_keys=True) == json.dumps(resumed, sort_keys=True)

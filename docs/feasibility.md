@@ -432,6 +432,66 @@ shortlist. Its sweep-activity signal is too crude in dense traffic (16 tonal fly
 build the shortlist from cheap per-flight curve checks, one brightness-versus-time profile per flight
 and a few representative pass distances.
 
+**Diagnostic benchmark: where the truth gets lost** (`scripts/benchmark.py`, event-free search, 10
+recalibrated synthetic US cases plus the real Oyster Bay recording; parallel, one process per case):
+
+| Case | truth score | beats 40 random wrong (place, start)? | shortlist cells above truth | truth − best of top 15 shortlisted | verdict (15 competitors) |
+|---|---|---|---|---|---|
+| Centre Island NY (synthetic) | 1.6 | 97 % | 29 | −13.7 | truth loses |
+| Los Angeles | 29.7 | yes | 7,138 | +31.8 | located |
+| Dallas | 10.8 | yes | 101 | −2.4 | truth loses |
+| Atlanta | 2.9 | yes | 8,875 | −10.3 | truth loses |
+| Chicago | 34.8 | yes | 4 | +11.3 | located |
+| Denver | 7.1 | yes | 8,996 | +10.2 | located |
+| Phoenix | 11.1 | yes | 21 | +2.4 | no match |
+| Seattle | 16.9 | yes | 11,819 | +17.8 | located |
+| Wichita | 9.2 | yes | 1 | +4.1 | ambiguous |
+| Ames | 7.1 | yes | 4,306 | +1.1 | no match |
+| **Oyster Bay (real)** | 18.9 | yes | **0 of 25,921** | +13.6 | located |
+
+Reading:
+- **Scoring works:** the truth beats random wrong candidates in every case.
+- **Verification mostly works:** given the truth, it wins in 8 of 11.
+- **The shortlist is where half the cases are lost** (5 of 11 cases have the truth within the top ~100
+  cells; the other 5 have thousands above it). A perfect shortlist would roughly double the located cases.
+- Verdicts here use only 15 competitors and are not calibrated; the full-pipeline negative runs come next.
+
+**Curve-template shortlist.** The shortlist now matches 15 straight-flyby curve templates (speeds 45, 65
+and 95 m/s × CPA distances 250 m to 7 km, including approach and recede) instead of 5 steepness bands.
+Cells ranked above the truth: Los Angeles 7,138 → 137; Seattle 11,819 → 612; Ames 4,306 → 883;
+Denver 8,996 → 5,796; the others within a few dozen either way. The truth is within the top ~150 cells
+in 7 of 11 cases, against 5 of 11 before. Denver and Atlanta stay hard: few or no close prop passes.
+
+**Negative calibration (12 full-pipeline runs, `scripts/negatives.py`):**
+
+| Negative | Runs | Verdicts | Best wrong score |
+|---|---|---|---|
+| real recording, start window 3–6 h away | 6 | 4 no match, 2 ambiguous | 0–14.8 |
+| real recording, box excluding the truth | 3 | 3 no match | 10.5–10.9 |
+| synthetic, no aircraft (background and road traffic) | 3 | 3 no match | 0 |
+
+No false "located" in 12. But the earlier synthetic Atlanta false positive had a winning score of 18.9,
+the same as the real truth. Wrong and true scores overlap (true answers in the benchmark: 1.6–34.8), so
+neither a score floor nor the 15-competitor p-value is yet a reliable acceptance rule. More negatives
+are needed, and so is stopping several predicted aircraft from claiming the same sound.
+
+**End to end with the curve-template shortlist:** still 0 of 10 synthetic cases located. Closest:
+Chicago 2.0 km with the start exact. No false "located" (the earlier Atlanta one became "ambiguous").
+The truth now survives the shortlist in 7 of 10 synthetic cases, but is lost before the final answer.
+Two budget settings are the likely cause:
+- only the 30 best distinct regions are fully scored;
+- each is first scored at its 500 m cell centre, and an offset of 500 m alone drops the truth's score
+  sharply (LA 10.2 → 7.1, Oyster Bay 26.6 → 7.1); only the top 5 are then refined.
+
+Next: measure the region-level rank and the centre-versus-refined score in the benchmark, then
+raise the scoring budget where it pays.
+
+Checked and reverted: a per-recording chance rate measured at random places. Chance matches there
+are under 0.5 % (both the real and a synthetic recording). The relevant rate is at the search's own
+wrong winners (1.9 %), because the search selects the rare spots where coincidences pile up. So only
+full-pipeline negatives can calibrate the verdict. One-sound-per-aircraft exclusivity was added; it
+had no effect on the cases checked (their matches are separated in time).
+
 **Day type** (same 10 US areas, 15 min, 3 km hearing range): Saturday 2025-07-12 against Tuesday
 2025-07-15. >= 1 usable flyby 31 % against 27 %; >= 2 usable 14 % against 8 %; located < 1 km 25 %
 against 18 %. Saturday has fewer aircraft below 15,000 ft overall (39.5k against 45.5k) but more usable

@@ -1,0 +1,53 @@
+[
+ {
+  "name": "wrong_time_-4h",
+  "verdict": "ambiguous",
+  "p": 0.4187156594910458,
+  "margin": 8.991816557244222,
+  "best_score": 15.804345068279641
+ },
+ {
+  "name": "wrong_time_-3h",
+  "verdict": "error",
+  "detail": "ws_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))\n  File \"/home/user/earshot/scripts/tbd_search.py\", line 172, in shortlist\n    spike = spiky[nb[None, :, 0], ti] | spiky[nb[None, :, 1], ti]\n            ~~~~~^^^^^^^^^^^^^^^^^^^^\nIndexError: index 9 is out of bounds for axis 0 with size 5\n"
+ },
+ {
+  "name": "wrong_time_+3h",
+  "verdict": "error",
+  "detail": "s_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))\n  File \"/home/user/earshot/scripts/tbd_search.py\", line 172, in shortlist\n    spike = spiky[nb[None, :, 0], ti] | spiky[nb[None, :, 1], ti]\n            ~~~~~^^^^^^^^^^^^^^^^^^^^\nIndexError: index 14 is out of bounds for axis 0 with size 5\n"
+ },
+ {
+  "name": "wrong_time_+4h",
+  "verdict": "error",
+  "detail": "s_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))\n  File \"/home/user/earshot/scripts/tbd_search.py\", line 172, in shortlist\n    spike = spiky[nb[None, :, 0], ti] | spiky[nb[None, :, 1], ti]\n            ~~~~~^^^^^^^^^^^^^^^^^^^^\nIndexError: index 14 is out of bounds for axis 0 with size 5\n"
+ },
+ {
+  "name": "wrong_time_+5h",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 0.0,
+  "best_score": 0.0
+ },
+ {
+  "name": "wrong_region_north",
+  "verdict": "error",
+  "detail": "s_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))\n  File \"/home/user/earshot/scripts/tbd_search.py\", line 172, in shortlist\n    spike = spiky[nb[None, :, 0], ti] | spiky[nb[None, :, 1], ti]\n            ~~~~~^^^^^^^^^^^^^^^^^^^^\nIndexError: index 13 is out of bounds for axis 0 with size 5\n"
+ },
+ {
+  "name": "wrong_region_west",
+  "verdict": "error",
+  "detail": "s_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))\n  File \"/home/user/earshot/scripts/tbd_search.py\", line 172, in shortlist\n    spike = spiky[nb[None, :, 0], ti] | spiky[nb[None, :, 1], ti]\n            ~~~~~^^^^^^^^^^^^^^^^^^^^\nIndexError: index 14 is out of bounds for axis 0 with size 5\n"
+ },
+ {
+  "name": "wrong_region_east",
+  "verdict": "error",
+  "detail": "ws_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))\n  File \"/home/user/earshot/scripts/tbd_search.py\", line 172, in shortlist\n    spike = spiky[nb[None, :, 0], ti] | spiky[nb[None, :, 1], ti]\n            ~~~~~^^^^^^^^^^^^^^^^^^^^\nIndexError: index 9 is out of bounds for axis 0 with size 5\n"
+ },
+ {
+  "name": "wrong_time_-6h",
+  "verdict": "ambiguous",
+  "p": 0.15145583428068093,
+  "margin": 13.462774528572638,
+  "best_score": 23.57952381835488
+ }
+]
