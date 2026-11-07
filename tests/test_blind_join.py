@@ -4,6 +4,28 @@ from blind_time_search import cpa_table, join
 from helpers import straight_segment
 
 
+def test_candidate_batches_preserve_scores():
+    from types import SimpleNamespace
+    from blind_time_search import cheap_scores
+    from earshot.search import SearchConfig
+    from earshot.physics import predict_log_freq
+
+    start = 1e9
+    segs = [straight_segment("A", "C172", start, 90, 700, 500, 55.),
+            straight_segment("B", "C172", start + 150, 20, -1500, 900, 80.)]
+    grid = np.array([[0., 0.], [1000., 1000.]])
+    candidates = np.array([[i % 2, 0, 1, start + i] for i in range(7)])
+    events = []
+    for seg, cpa in zip(segs, (200., 350.)):
+        t = np.arange(cpa - 30, cpa + 30)
+        lr = predict_log_freq(seg.xyz, seg.t, np.array([0., 0., 1.5]), start + t)[0]
+        events.append(dict(t=t, y=lr + np.log(80.), rms=.003))
+    args = (events[0], events[1], segs, grid, SearchConfig(), SimpleNamespace(sigma=.01), 20.)
+    whole = cheap_scores(candidates, *args)
+    batched = sum((cheap_scores(candidates[i:i + 2], *args) for i in range(0, len(candidates), 2)), [])
+    np.testing.assert_allclose(whole, batched, atol=1e-12, rtol=0)
+
+
 def test_join_recovers_flight_pair_and_start():
     start = 1e9
     # two flights heard ~400 s apart at the origin, plus a distractor far away

@@ -40,6 +40,52 @@ The result line gives the best location, start time, and a calibrated verdict
 
 All thresholds live in `earshot/config.py` or in script arguments.
 
+## Timings, repeat runs and profiling
+
+`run_pipeline.py`, `blind_time_search.py` and `tbd_search.py` print progress and
+write `OUT/timings.json` after each completed stage. Each entry reports wall
+seconds and whether the stage ran, was cached, or failed. Search progress is
+visible when launched through the pipeline.
+
+Repeat the same command with the same `--out` directory to resume. Search
+checkpoints cover prepared tracks, closest-approach tables, event-pair scores,
+candidate screening and candidate refinement. An interrupted stage runs again;
+completed stages are reused. Add `--no-cache` to recompute for comparison.
+The event-based search checkpoints initial scoring every 10,000 candidates;
+`--score-batch-size` changes that interval without dropping candidates.
+Checkpoints are stored in `OUT/.cache/` and can be removed to reclaim disk space.
+Use a separate output directory for simultaneous runs.
+
+Cache keys include input content hashes, parameters, Python/numerical-library
+versions, and source hashes for `earshot/` and `scripts/`. Changing code
+conservatively invalidates all computation checkpoints. Pipeline audio features
+remain reusable when only the search window changes. Existing output files
+without a matching checkpoint are regenerated; modified output files are detected.
+Local checkpoints use pickle and should only be loaded from directories you control.
+
+The flight fetcher now obtains the actual archive-part list from the GitHub release,
+verifies completed downloads by SHA-256, and caches regional extraction. It writes
+timings under `OUT.parquet.work/timings.json`. Failed transfers are not treated as
+complete archives. Use `--refresh` to fetch the release and archives again.
+Old downloads without completion receipts are fetched once by the new downloader.
+Activate the Python environment first, or set `PYTHON=.venv/bin/python` when using
+the shell wrapper.
+
+For a small repeatable benchmark, requiring no downloads:
+
+```bash
+python scripts/benchmark_search.py --out data/performance/run1 --search
+```
+
+This creates five minutes of synthetic spectral data with two flights, profiles
+seven candidate scores, and runs both search CLIs twice on an 8 km box and a
+20-second start window. Use a new output directory for cold/warm comparisons.
+It writes `benchmark.json`, `profile.txt`, and `score.prof`. These are performance
+and numerical checks, not a real-world accuracy benchmark. No search thresholds
+or shortlist sizes were reduced in the production defaults.
+
+Measured changes and limitations are in [the performance report](results/performance/REPORT.md).
+
 ## Experiments
 
 | Script | Question |
