@@ -29,6 +29,7 @@ import locate_recording as LR  # noqa: E402
 from locate_recording import SIGMA_FLOOR, curves_at, load_events  # noqa: E402
 from rescore_negative import _trim, heard  # noqa: E402
 from earshot.trackscore import extra_flyby_llr  # noqa: E402
+from earshot.runtime import StageCache  # noqa: E402
 
 C = 343.0
 
@@ -150,10 +151,18 @@ def main():
     ap.add_argument("--p", type=int, default=2, help="rpm polynomial degree in refinement")
     ap.add_argument("--c", type=float, default=346.0, help="sound speed (m/s) from season / weather")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--no-cache", action="store_true", help="recompute instead of resuming checkpoints")
+    ap.add_argument("--score-batch-size", type=int, default=10000,
+                    help="candidate count per resumable initial-scoring batch")
     a = ap.parse_args()
+    if a.score_batch_size <= 0:
+        ap.error("--score-batch-size must be positive")
     os.makedirs(a.out, exist_ok=True)
     LR.SIGMA_FLOOR = a.sigma
     tic = time.time()
+    cache = StageCache(a.out, inputs=[a.events, a.day, a.spec, a.loudness],
+                       parameters={k: v for k, v in vars(a).items() if k not in ("out", "no_cache")},
+                       enabled=not a.no_cache)
     lat0, lon0 = a.center
     evs = load_events(a.events)[: a.n_events]  # events file is ordered by quality
     evs.sort(key=lambda e: e["t_cpa"])
@@ -164,10 +173,10 @@ def main():
         print("fewer than two usable events: no search")
         return
     dur = max(max(e["t"]) for e in evs) + 60
-    df = load_day(a.day)
     # build every flight track for the whole window once; later stages select by time and class
-    all_segs = flights(df, lat0, lon0, a.half_km, a.t_from - 400, a.t_to + dur + 400, ground_m=a.elev,
-                       keep=("prop", "rotor", "unknown", "jet"))
+    all_segs = cache.run("prepare flight tracks", lambda: flights(
+        load_day(a.day), lat0, lon0, a.half_km, a.t_from - 400, a.t_to + dur + 400,
+        ground_m=a.elev, keep=("prop", "rotor", "unknown", "jet")))
     seg_cls = [engine_class(s.type) for s in all_segs]
 
     def segs_in(t0, t1, keep=("prop", "rotor", "unknown")):
@@ -178,17 +187,22 @@ def main():
     xs = np.arange(-h, h + 1, a.grid_m)
     X, Y = np.meshgrid(xs, xs)
     grid = np.stack([X.ravel(), Y.ravel()], 1)
-    table = cpa_table(segs, grid, a.r_max)
+    table = cache.run("closest approach table", lambda: cpa_table(segs, grid, a.r_max))
     print(f"flights {len(segs)}, cells {len(grid)}, cpa rows {len(table)}, {len(evs)} events, {len(pairs)} pairs, "
           f"{time.time() - tic:.0f}s", flush=True)
 
     cfg = SearchConfig(p=a.p, c=a.c, r_max=a.r_max, r_pd=a.r_max / 3)
     cheap = []
-    for eA, eB in pairs:
+    for pair_index, (eA, eB) in enumerate(pairs):
         # timing tolerance from the events' own fit uncertainty (short fragments extrapolate CPA poorly)
         tol = float(np.clip(3 * max(eA.get("t_cpa_sd", 0), eB.get("t_cpa_sd", 0)), a.tol_s, 90.0))
-        cand = join(table, eA["t_cpa"], eB["t_cpa"], tol, a.t_from, a.t_to)
-        cheap += cheap_scores(cand, eA, eB, segs, grid, cfg, a, tol)
+        cand = cache.run(f"join pair {pair_index + 1}/{len(pairs)}",
+                         lambda: join(table, eA["t_cpa"], eB["t_cpa"], tol, a.t_from, a.t_to))
+        n_batches = (len(cand) + a.score_batch_size - 1) // a.score_batch_size
+        for batch_index, offset in enumerate(range(0, len(cand), a.score_batch_size)):
+            batch = cand[offset:offset + a.score_batch_size]
+            cheap += cache.run(f"score pair {pair_index + 1}/{len(pairs)} batch {batch_index + 1}/{n_batches}",
+                               lambda: cheap_scores(batch, eA, eB, segs, grid, cfg, a, tol))
         print(f"  events at {eA['t_cpa'] / 60:.1f} and {eB['t_cpa'] / 60:.1f} min: {len(cand)} candidates", flush=True)
     cheap.sort(key=lambda z: -z[0])
     print(f"cheap scores done {time.time() - tic:.0f}s; top: {[round(z[0], 1) for z in cheap[:10]]}", flush=True)
@@ -226,23 +240,24 @@ def main():
                 missing.append(f"{s.type}@{rmin:.0f}m")
         return -a.penalty * len(missing), missing
 
-    screened = []
-    for z in picked:
+    def screen(z):
         neg, _ = silence_penalty(grid[z[1]], z[4])
         ls = 0.0
         if ld is not None:
             O = np.array([grid[z[1]][0], grid[z[1]][1], 1.5])
             jets = segs_in(z[4] - 300, z[4] + dur + 300, keep=("jet",))
             ls = loud_score(ld, jets, O, z[4], c=a.c)[0]
-        screened.append((z[0] + neg + ls, z))
+        return (z[0] + neg + ls, z)
+
+    screened = [cache.run(f"screen candidate {i + 1}/{len(picked)}", lambda z=z: screen(z), key=z)
+                for i, z in enumerate(picked)]
     screened.sort(key=lambda q: -q[0])
     print(f"silence screen of {len(picked)} done {time.time() - tic:.0f}s", flush=True)
     truth_xy = None
     if a.truth:
         tx, ty = project(np.array([a.truth[0]]), np.array([a.truth[1]]), lat0, lon0)
         truth_xy = np.array([tx[0], ty[0]])
-    refined = []
-    for _, z in screened[: a.n_refine]:
+    def refine(z):
         xy = grid[z[1]]
         best = None
         for d in np.arange(-8, 9, 4.0):
@@ -274,6 +289,12 @@ def main():
             row["err_m"] = float(np.linalg.norm(np.array(best[1]) - truth_xy))
         if a.true_start:
             row["start_err_s"] = float(best[2] - a.true_start)
+        return row
+
+    refined = []
+    for i, (_, z) in enumerate(screened[: a.n_refine]):
+        row = cache.run(f"refine candidate {i + 1}/{min(a.n_refine, len(screened))}",
+                        lambda z=z: refine(z), key=z)
         refined.append(row)
         print(json.dumps(row), flush=True)
     refined.sort(key=lambda r: -r["score"])
