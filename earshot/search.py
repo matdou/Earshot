@@ -50,13 +50,14 @@ def predict(seg, cells, tq, c=C_MODEL, wind=(0.0, 0.0)):
     Wind enters as an effective sound speed c + n.W along the wave normal n (source -> mic).
     Returns (m, n) array and a validity mask."""
     W = np.array([wind[0], wind[1], 0.0])
-    te = np.broadcast_to(tq, (len(cells), len(tq))).astype(float)
+    tqm = np.broadcast_to(tq, (len(cells), np.shape(tq)[-1])).astype(float)  # (n,) or per-cell (m, n)
+    te = tqm.copy()
     for _ in range(3):
         S, _ = _interp_xyz(seg, te)
         D = cells[:, None, :] - S
         r = np.linalg.norm(D, axis=-1)
         ceff = c + (D @ W) / np.maximum(r, 1.0)
-        te = tq[None, :] - r / ceff
+        te = tqm - r / ceff
     S, V = _interp_xyz(seg, te)
     D = cells[:, None, :] - S
     r = np.linalg.norm(D, axis=-1)
