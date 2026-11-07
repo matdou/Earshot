@@ -1,0 +1,5 @@
+[skip] spectrogram (40-450 Hz, whitened): results/centre_island/half2/spec.npz
+[skip] flyby events: results/centre_island/half2/events.json
+[skip] top 2 events: results/centre_island/half2/events_top2.json
+[skip] broadband loudness peaks: results/centre_island/half2/loudness.npz
+[run]  blind place + time search ...
