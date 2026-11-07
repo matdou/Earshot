@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from earshot.adsb import engine_class, flights, load_day  # noqa: E402
 from earshot.search import SearchConfig, locate, predict  # noqa: E402
 from earshot.traffic import project  # noqa: E402
+from earshot.verdict import verdict  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
 from earshot.loudness import Loudness, score as loud_score  # noqa: E402
 import locate_recording as LR  # noqa: E402
@@ -244,10 +245,15 @@ def main():
         print(json.dumps(row), flush=True)
     refined.sort(key=lambda r: -r["score"])
     top = refined[0]
-    other = [r for r in refined[1:] if np.hypot((r["lat"] - top["lat"]) * 111e3, (r["lon"] - top["lon"]) * 84e3) > 2000]
-    summary = dict(best=top, runner_up=other[0] if other else None,
-                   margin=top["score"] - other[0]["score"] if other else None,
-                   n_candidates=int(len(cand)), runtime_s=time.time() - tic, all=refined)
+
+    def distinct(r):
+        far = np.hypot((r["lat"] - top["lat"]) * 111e3, (r["lon"] - top["lon"]) * 84e3) > 2000
+        return far or abs(r["start"] - top["start"]) > 60
+
+    other = [r for r in refined[1:] if distinct(r)]
+    label, p, gap, lam = verdict(top["score"], [r["score"] for r in other], n_tail=min(20, len(other)))
+    summary = dict(best=top, runner_up=other[0] if other else None, margin=gap, verdict=label, p_value=p,
+                   tail_rate=lam, n_candidates=int(len(cand)), runtime_s=time.time() - tic, all=refined)
     json.dump(summary, open(f"{a.out}/blind.json", "w"), indent=1)
     print(json.dumps({k: v for k, v in summary.items() if k != "all"}, indent=1))
 
