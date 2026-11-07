@@ -18,3 +18,5 @@ python scripts/benchmark_search.py --out data/performance/new-run --search
 ```
 
 Validation: 40 tests pass, including scalar/batched numerical equivalence, candidate-batch equivalence, interruption/resume in both search CLIs, cached/uncached outputs, input/parameter/code invalidation, corrupt caches, pipeline cache reuse, failed downloads, and split archive extraction. The GitHub release manifest format was checked against 2025-07-15; no multi-GB archive was downloaded for this pilot.
+
+After these measurements the target branch independently added vectorized scoring and a new shortlist. The merge retains its frequency-neighborhood cache and shortlist, adding bounded frequency batches and resumable stages. The 5.1x comparison is against starting commit 472b5c3, not the subsequently advanced target branch.
