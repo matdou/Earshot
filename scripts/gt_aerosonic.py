@@ -111,7 +111,8 @@ def main():
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    loc = json.load(open(f"{ROOT}/locations.json"))[str(a.site)]
+    txt = open(f"{ROOT}/locations.json").read().strip()
+    loc = json.loads(txt if txt.endswith("}\n}") or txt.count("{") == txt.count("}") else txt + "\n}")[str(a.site)]
     lat0, lon0 = loc["lattitude"], loc["longitude"]
     ground = float(elevation(lat0, lon0))
     meta = pd.read_csv(f"{ROOT}/sample_meta.csv")
