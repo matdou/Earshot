@@ -340,9 +340,16 @@ found log(0.7/0.94) = −0.3. This replaces the hand-set +5 (`earshot/trackscore
 The verdict never claimed a wrong answer. With calibrated terms, the full-hour recording sits just
 past the "located" line (p = 0.064).
 
-Winter (Wednesday 2025-01-15), 3 km, 15 min: >= 1 usable flyby 24 %, >= 2 usable 9 %, located < 1 km
-14 % (July: 27 % / 8 % / 18 % on a Tuesday, 31 % / 14 % / 25 % on a Saturday). At 6 km, Saturday and Tuesday
-are nearly equal (>= 1 usable 54 % against 50 %).
+Exposure by day type (10 US areas, 15 min recordings, 120 per run):
+
+| Day | 3 km: >= 1 usable | >= 2 | located < 1 km | 6 km: >= 1 usable | >= 2 | located < 1 km |
+|---|---|---|---|---|---|---|
+| Tue 2025-07-15 | 27 % | 8 % | 18 % | 50 % | 30 % | 36 % |
+| Sat 2025-07-12 | 31 % | 14 % | 25 % | 54 % | 32 % | 38 % |
+| Wed 2025-01-15 | 24 % | 9 % | 14 % | 57 % | 28 % | 39 % |
+
+Day type and season change the 3 km numbers by a few points and barely move the 6 km numbers.
+Hearing range (site quietness) dominates.
 
 **Day type** (same 10 US areas, 15 min, 3 km hearing range): Saturday 2025-07-12 against Tuesday
 2025-07-15. >= 1 usable flyby 31 % against 27 %; >= 2 usable 14 % against 8 %; located < 1 km 25 %
