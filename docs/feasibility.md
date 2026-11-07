@@ -475,6 +475,23 @@ the same as the real truth. Wrong and true scores overlap (true answers in the b
 neither a score floor nor the 15-competitor p-value is yet a reliable acceptance rule. More negatives
 are needed, and so is stopping several predicted aircraft from claiming the same sound.
 
+**End to end with the curve-template shortlist:** still 0 of 10 synthetic cases located. Closest:
+Chicago 2.0 km with the start exact. No false "located" (the earlier Atlanta one became "ambiguous").
+The truth now survives the shortlist in 7 of 10 synthetic cases, but is lost before the final answer.
+Two budget settings are the likely cause:
+- only the 30 best distinct regions are fully scored;
+- each is first scored at its 500 m cell centre, and an offset of 500 m alone drops the truth's score
+  sharply (LA 10.2 → 7.1, Oyster Bay 26.6 → 7.1); only the top 5 are then refined.
+
+Next: measure the region-level rank and the centre-versus-refined score in the benchmark, then
+raise the scoring budget where it pays.
+
+Checked and reverted: a per-recording chance rate measured at random places. Chance matches there
+are under 0.5 % (both the real and a synthetic recording). The relevant rate is at the search's own
+wrong winners (1.9 %), because the search selects the rare spots where coincidences pile up. So only
+full-pipeline negatives can calibrate the verdict. One-sound-per-aircraft exclusivity was added; it
+had no effect on the cases checked (their matches are separated in time).
+
 **Day type** (same 10 US areas, 15 min, 3 km hearing range): Saturday 2025-07-12 against Tuesday
 2025-07-15. >= 1 usable flyby 31 % against 27 %; >= 2 usable 14 % against 8 %; located < 1 km 25 %
 against 18 %. Saturday has fewer aircraft below 15,000 ft overall (39.5k against 45.5k) but more usable

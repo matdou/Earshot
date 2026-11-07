@@ -223,11 +223,13 @@ def p_heard(r):
     return 0.8 if r < 2500.0 else 0.3
 
 
-def full_score(sp, logpow, ld, props, jets, O, start, bases=None):
+def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20.0, p_chance=None):
     """Sum of per-flight likelihood ratios (found / not found, by range) for props within 9 km, plus
-    jet loudness timing. P_CHANCE is P(z > Z_FOUND | wrong place)."""
+    jet loudness timing. P_CHANCE is P(z > Z_FOUND | wrong place).
+    One sound per aircraft: found flights whose heard closest approaches fall within `exclusive_s` of
+    each other are likely claiming the same sweep, so only the strongest keeps the credit."""
     bases = {} if bases is None else bases
-    s, found, missed = 0.0, [], 0
+    tested = []  # (heard time, z, range, label)
     for seg in props:
         if np.linalg.norm(seg.xyz[:, :2] - O[:2], axis=1).min() > 9000:
             continue
@@ -237,15 +239,24 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None):
         z, r, bases[seg.hex] = flight_z(sp, logpow, tseg, O, start, bases.get(seg.hex))
         if not np.isfinite(z):
             continue
+        k = int(np.argmin(np.linalg.norm(tseg.xyz - O, axis=1)))
+        tested.append((tseg.t[k] + r / C - start, z, r, f"{seg.type}@{r:.0f}m z{z:.1f}"))
+    credited = set()
+    for i in sorted(range(len(tested)), key=lambda i: -tested[i][1]):
+        h, z, r, _ = tested[i]
+        if z > Z_FOUND and all(abs(h - tested[j][0]) > exclusive_s for j in credited):
+            credited.add(i)
+    pc = P_CHANCE if p_chance is None else p_chance
+    s, found = 0.0, []
+    for i, (h, z, r, label) in enumerate(tested):
         ph = p_heard(r)
-        if z > Z_FOUND:
-            s += np.log(ph / P_CHANCE)
-            found.append(f"{seg.type}@{r:.0f}m z{z:.1f}")
+        if i in credited:
+            s += np.log(ph / pc)
+            found.append(label)
         else:
-            s += np.log((1 - ph) / (1 - P_CHANCE))
-            missed += 1
+            s += np.log((1 - ph) / (1 - pc))
     ls, hits, misses = loud_score(ld, jets, O, start, c=C)
-    return s + ls, dict(found=found, missed=missed, jets=f"{hits}/{hits + misses}", loudness=ls), bases
+    return s + ls, dict(found=found, missed=len(tested) - len(found), jets=f"{hits}/{hits + misses}", loudness=ls), bases
 
 
 def main():
@@ -307,11 +318,14 @@ def main():
     if a.truth:
         tx, ty = project(np.array([a.truth[0]]), np.array([a.truth[1]]), lat0, lon0)
         truth_xy = np.array([tx[0], ty[0]])
+    # P(z > 4) at the search's own wrong winners (1.9 %, Oyster Bay) is the relevant chance rate; at random
+    # places it is far lower (< 0.5 %), because the search keeps the rare spots where coincidences pile up.
+    pc = P_CHANCE
     # score every shortlisted candidate once, then refine the best few locally
     first = []
     for c, k in picked:
         O = np.array([grid[c][0], grid[c][1], 1.5])
-        sc, det, bases = full_score(sp, logpow, ld, props, jets, O, starts[k])
+        sc, det, bases = full_score(sp, logpow, ld, props, jets, O, starts[k], p_chance=pc)
         first.append((sc, c, k, bases))
     first.sort(key=lambda z: -z[0])
     print(f"shortlist scored {time.time() - tic:.0f}s; top {[round(z[0], 1) for z in first[:8]]}", flush=True)
@@ -326,12 +340,12 @@ def main():
                     for dy in (-step, 0.0, step):
                         for d in dts:
                             O = np.array([center[0] + dx, center[1] + dy, 1.5])
-                            sc, det, bases = full_score(sp, logpow, ld, props, jets, O, T0 + d, bases=bases)
+                            sc, det, bases = full_score(sp, logpow, ld, props, jets, O, T0 + d, bases=bases, p_chance=pc)
                             if sc > best[0] or best[3] is None:
                                 best = (sc, O.copy(), T0 + d, det)
                 center, T0 = best[1][:2], best[2]
         if best[3] is None:
-            _, det, _ = full_score(sp, logpow, ld, props, jets, best[1], best[2], bases=bases)
+            _, det, _ = full_score(sp, logpow, ld, props, jets, best[1], best[2], bases=bases, p_chance=pc)
             best = (best[0], best[1], best[2], det)
         sc, O, T, det = best
         R = 6371000.0
@@ -349,7 +363,7 @@ def main():
     other = [r for r in results[1:] if np.hypot((r["lat"] - top["lat"]) * 111e3, (r["lon"] - top["lon"]) * 84e3) > 2000
              or abs(r["start"] - top["start"]) > 60]
     label, p, gap, lam = verdict(top["score"], [r["score"] for r in other], n_tail=min(20, len(other)))
-    summary = dict(best=top, verdict=label, p_value=p, margin=gap, tail_rate=lam, runtime_s=time.time() - tic,
+    summary = dict(best=top, verdict=label, p_value=p, margin=gap, tail_rate=lam, p_chance=pc, runtime_s=time.time() - tic,
                    all=results)
     json.dump(summary, open(f"{a.out}/tbd.json", "w"), indent=1)
     extra = f"  err {top['err_m']:.0f} m, start err {top['start_err_s']:+.0f} s" if "err_m" in top else ""
