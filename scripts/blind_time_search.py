@@ -118,6 +118,11 @@ def main():
     tic = time.time()
     lat0, lon0 = a.center
     evs = sorted(load_events(a.events), key=lambda e: e["t_cpa"])[:2]
+    if len(evs) < 2:
+        json.dump(dict(best=None, verdict="insufficient events", p_value=float("nan"), margin=float("nan"), all=[]),
+                  open(f"{a.out}/blind.json", "w"), indent=1)
+        print("fewer than two usable events: no search")
+        return
     tA, tB = evs[0]["t_cpa"], evs[1]["t_cpa"]
     dur = max(max(e["t"]) for e in evs) + 60
     df = load_day(a.day)

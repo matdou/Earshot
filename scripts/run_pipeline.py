@@ -43,7 +43,7 @@ def main():
     ap.add_argument("--t-to", type=float, required=True)
     ap.add_argument("--truth", nargs=2, type=float)
     ap.add_argument("--true-start", type=float)
-    ap.add_argument("--n-events", type=int, default=2, help="strongest detected events used for the join")
+    ap.add_argument("--n-events", type=int, default=4, help="strongest detected events; every pair is searched")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -71,18 +71,45 @@ def main():
 
     stage(loud, lambda: Loudness.from_audio(decode(a.audio, 8000), 8000).save(loud), "broadband loudness peaks")
 
-    cmd = [sys.executable, "-u", f"{HERE}/blind_time_search.py", top, a.day, "--center", *map(str, a.center),
-           "--half-km", str(a.half_km), "--t-from", str(a.t_from), "--t-to", str(a.t_to),
-           "--spec", spec, "--loudness", loud, "--out", f"{a.out}/blind"]
-    if a.truth:
-        cmd += ["--truth", *map(str, a.truth)]
-    if a.true_start:
-        cmd += ["--true-start", str(a.true_start)]
-    print("[run]  blind place + time search ...", flush=True)
-    subprocess.run(cmd, check=True)
-    res = json.load(open(f"{a.out}/blind/blind.json"))
-    b = res["best"]
-    print(f"\nRESULT {b['lat']:.5f}, {b['lon']:.5f}  start {b['start']:.0f}  verdict {res['verdict']} (p = {res['p_value']:.3f})")
+    # blind search for every pair among the top events; pool candidates and judge once
+    from itertools import combinations
+    from earshot.verdict import verdict
+    ev = json.load(open(top))
+    pooled = []
+    for i, j in combinations(range(len(ev)), 2):
+        pair = f"{a.out}/pair_{i}{j}.json"
+        json.dump([ev[i], ev[j]], open(pair, "w"))
+        out = f"{a.out}/blind_{i}{j}"
+        cmd = [sys.executable, "-u", f"{HERE}/blind_time_search.py", pair, a.day, "--center", *map(str, a.center),
+               "--half-km", str(a.half_km), "--t-from", str(a.t_from), "--t-to", str(a.t_to),
+               "--spec", spec, "--loudness", loud, "--out", out]
+        if a.truth:
+            cmd += ["--truth", *map(str, a.truth)]
+        if a.true_start:
+            cmd += ["--true-start", str(a.true_start)]
+        if not os.path.exists(f"{out}/blind.json"):
+            print(f"[run]  blind place + time search, events {i} and {j} ...", flush=True)
+            subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+        res = json.load(open(f"{out}/blind.json"))
+        for r in res.get("all", []):
+            pooled.append(dict(r, pair=f"{i}{j}"))
+    if not pooled:
+        print("\nRESULT none  verdict insufficient events")
+        return
+    pooled.sort(key=lambda r: -r["score"])
+    best = pooled[0]
+
+    def distinct(r):
+        return (np.hypot((r["lat"] - best["lat"]) * 111e3, (r["lon"] - best["lon"]) * 84e3) > 2000
+                or abs(r["start"] - best["start"]) > 60)
+
+    null = [r["score"] for r in pooled[1:] if distinct(r)]
+    label, p, gap, lam = verdict(best["score"], null, n_tail=min(20, len(null)))
+    summary = dict(best=best, verdict=label, p_value=p, margin=gap, n_pooled=len(pooled))
+    json.dump(dict(summary, all=pooled), open(f"{a.out}/result.json", "w"), indent=1)
+    extra = f"  err {best['err_m']:.0f} m, start err {best['start_err_s']:+.0f} s" if "err_m" in best else ""
+    print(f"\nRESULT {best['lat']:.5f}, {best['lon']:.5f}  start {best['start']:.0f}  verdict {label} (p = {p:.3f}, "
+          f"lead {gap:.1f}, pair {best['pair']}){extra}")
 
 
 if __name__ == "__main__":
