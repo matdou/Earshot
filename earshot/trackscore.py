@@ -24,10 +24,27 @@ def _brightness(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2), drifts=(0.0,))
     return best
 
 
+_MAX3 = {}  # id(logpow) -> (logpow, max over +-1 frequency bin, padded by one -inf row each side)
+
+
+def _max3(logpow):
+    hit = _MAX3.get(id(logpow))
+    if hit is None or hit[0] is not logpow:
+        p = np.full((logpow.shape[0] + 4, logpow.shape[1]), -np.inf)
+        p[2:-2] = logpow
+        hit = (logpow, np.maximum(np.maximum(p[:-2], p[1:-1]), p[2:]))  # row j <-> bin j - 1
+        _MAX3.clear()
+        _MAX3[id(logpow)] = hit
+    return hit[1]
+
+
 def _brightness_fixed(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2)):
+    """Vectorised over f0: for each f0, mean over the curve of the harmonic-averaged power (max over
+    +-1 bin); points where a harmonic falls outside the band are dropped; needs >= 10 points."""
     df = sp.f[1] - sp.f[0]
     ti = np.clip(np.round((t_rec - sp.t[0]) / (sp.t[1] - sp.t[0])).astype(int), 0, len(sp.t) - 1)
     ratio = np.exp(lr)
+    m3 = _max3(logpow)
     best = -np.inf
     # Batch frequencies to remove the Python loop without building an unbounded
     # frequency x time matrix for long recordings. Preserve the original rule:
@@ -39,12 +56,9 @@ def _brightness_fixed(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2)):
         vals = []
         for h in harmonics:
             fc = np.round((f0 * h * ratio[None, :] - sp.f[0]) / df).astype(int)
-            v = np.full(fc.shape, -np.inf)
-            for o in (-1, 0, 1):
-                fi = fc + o
-                ok = (fi >= 0) & (fi < len(sp.f))
-                cand = np.where(ok, logpow[np.clip(fi, 0, len(sp.f) - 1), ti[None, :]], -np.inf)
-                v = np.maximum(v, cand)
+            fi = fc + 1
+            ok = (fi >= 0) & (fi < m3.shape[0])
+            v = np.where(ok, m3[np.clip(fi, 0, m3.shape[0] - 1), ti[None, :]], -np.inf)
             vals.append(v)
         v = np.mean(vals, 0)
         finite = np.isfinite(v)

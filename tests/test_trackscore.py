@@ -69,3 +69,40 @@ def test_faint_flyby_lights_up_and_wrong_time_does_not():
     assert z > 4
     z_wrong, _ = flight_evidence(sp, logpow, seg, O, start + 200)
     assert z_wrong < z - 2
+
+
+def _naive_brightness(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2)):
+    df = sp.f[1] - sp.f[0]
+    ti = np.clip(np.round((t_rec - sp.t[0]) / (sp.t[1] - sp.t[0])).astype(int), 0, len(sp.t) - 1)
+    best = -np.inf
+    for f0 in f0_grid:
+        vals = []
+        for h in harmonics:
+            fc = np.round((f0 * h * np.exp(lr) - sp.f[0]) / df).astype(int)
+            v = np.full(len(fc), -np.inf)
+            for o in (-1, 0, 1):
+                fi = fc + o
+                ok = (fi >= 0) & (fi < len(sp.f))
+                cand = np.full(len(fc), -np.inf)
+                cand[ok] = logpow[fi[ok], ti[ok]]
+                v = np.maximum(v, cand)
+            vals.append(v)
+        v = np.mean(vals, 0)
+        v = v[np.isfinite(v)]
+        if len(v) >= 10:
+            best = max(best, float(v.mean()))
+    return best
+
+
+def test_vectorised_brightness_matches_naive():
+    from types import SimpleNamespace
+    from earshot.trackscore import _brightness_fixed
+    rng = np.random.default_rng(0)
+    sp = SimpleNamespace(f=np.arange(40.0, 450.0, 0.5), t=np.arange(0.0, 600.0, 0.5))
+    logpow = rng.normal(size=(len(sp.f), len(sp.t)))
+    for _ in range(30):
+        n = int(rng.integers(5, 200))
+        t = rng.uniform(-20, 600) + 0.5 * np.arange(n)
+        lr = np.linspace(0.1, -0.1, n) * rng.uniform(0, 2)
+        f0 = np.arange(rng.uniform(30, 150), rng.uniform(150, 460), 0.5)
+        assert np.isclose(_brightness_fixed(logpow, sp, t, lr, f0), _naive_brightness(logpow, sp, t, lr, f0))

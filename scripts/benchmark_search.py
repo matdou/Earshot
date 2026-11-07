@@ -132,6 +132,7 @@ def main():
                 seconds = time.perf_counter() - tic
                 summary = json.loads((target / output).read_text())
                 summary.pop("runtime_s")
+                summary.pop("timings", None)
                 runs.append(dict(seconds=seconds, result=summary,
                                  timings=json.loads((target / "timings.json").read_text())))
             assert json.dumps(runs[0]["result"], sort_keys=True) == json.dumps(runs[1]["result"], sort_keys=True)
