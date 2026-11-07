@@ -18,7 +18,7 @@ import time
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from earshot.adsb import flights, load_day  # noqa: E402
+from earshot.adsb import engine_class, flights, load_day  # noqa: E402
 from earshot.search import SearchConfig, locate, predict  # noqa: E402
 from earshot.traffic import project  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
@@ -93,7 +93,8 @@ def main():
     ap.add_argument("--elev", type=float, default=10.0)
     ap.add_argument("--r-max", type=float, default=9000.0)
     ap.add_argument("--grid-m", type=float, default=1000.0)
-    ap.add_argument("--tol-s", type=float, default=20.0)
+    ap.add_argument("--tol-s", type=float, default=20.0,
+                    help="heard-CPA timing tolerance of the join (s); covers event timing error plus the 1 km / 10 s CPA table")
     ap.add_argument("--n-refine", type=int, default=25)
     ap.add_argument("--n-screen", type=int, default=300, help="distinct cheap candidates checked for silence")
     ap.add_argument("--spec", help="low-band spectrogram (.npz) for the silence (negative evidence) check")
@@ -114,7 +115,15 @@ def main():
     tA, tB = evs[0]["t_cpa"], evs[1]["t_cpa"]
     dur = max(max(e["t"]) for e in evs) + 60
     df = load_day(a.day)
-    segs = flights(df, lat0, lon0, a.half_km, a.t_from - 120, a.t_to + dur, ground_m=a.elev)
+    # build every flight track for the whole window once; later stages select by time and class
+    all_segs = flights(df, lat0, lon0, a.half_km, a.t_from - 400, a.t_to + dur + 400, ground_m=a.elev,
+                       keep=("prop", "rotor", "unknown", "jet"))
+    seg_cls = [engine_class(s.type) for s in all_segs]
+
+    def segs_in(t0, t1, keep=("prop", "rotor", "unknown")):
+        return [s for s, k in zip(all_segs, seg_cls) if k in keep and s.t[-1] >= t0 and s.t[0] <= t1]
+
+    segs = segs_in(a.t_from - 120, a.t_to + dur)
     h = a.half_km * 1000
     xs = np.arange(-h, h + 1, a.grid_m)
     X, Y = np.meshgrid(xs, xs)
@@ -179,7 +188,7 @@ def main():
         if sp is None:
             return 0.0, []
         O = np.array([xy[0], xy[1], 1.5])
-        loud = flights(df, lat0, lon0, a.half_km, T - 120, T + dur + 60, ground_m=a.elev, keep=("prop", "rotor"))
+        loud = segs_in(T - 120, T + dur + 60, keep=("prop", "rotor"))
         missing = []
         for s in loud:
             if np.linalg.norm(s.xyz[:, :2] - O[:2], axis=1).min() > a.r_loud:
@@ -197,7 +206,7 @@ def main():
         ls = 0.0
         if ld is not None:
             O = np.array([grid[z[1]][0], grid[z[1]][1], 1.5])
-            jets = flights(df, lat0, lon0, a.half_km, z[4] - 300, z[4] + dur + 300, ground_m=a.elev, keep=("jet",))
+            jets = segs_in(z[4] - 300, z[4] + dur + 300, keep=("jet",))
             ls = loud_score(ld, jets, O, z[4], c=a.c)[0]
         screened.append((z[0] + neg + ls, z))
     screened.sort(key=lambda q: -q[0])
@@ -213,14 +222,14 @@ def main():
         for d in np.arange(-8, 9, 4.0):
             T = z[4] + d
             cur = curves_at(evs, T)
-            loc = flights(df, lat0, lon0, a.half_km, T - 120, T + dur, ground_m=a.elev)
+            loc = segs_in(T - 120, T + dur)
             r = locate(cur, loc, T, T + dur, 1500.0, cfg, center=(xy[0], xy[1]))
             if best is None or r["score"] > best[0]:
                 best = (r["score"], r["xy"], T)
         neg, missing = silence_penalty(best[1], best[2])
         lscore, lh, lm = (0.0, 0, 0)
         if ld is not None:
-            jets = flights(df, lat0, lon0, a.half_km, best[2] - 300, best[2] + dur + 300, ground_m=a.elev, keep=("jet",))
+            jets = segs_in(best[2] - 300, best[2] + dur + 300, keep=("jet",))
             lscore, lh, lm = loud_score(ld, jets, np.array([best[1][0], best[1][1], 1.5]), best[2], c=a.c)
         R = 6371000.0
         ll = (lat0 + np.rad2deg(best[1][1] / R), lon0 + np.rad2deg(best[1][0] / (R * np.cos(np.deg2rad(lat0)))))

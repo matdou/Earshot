@@ -240,6 +240,13 @@ in places with no jets nearby (loudness then gives 0, so it can neither confirm 
 13 h window the true answer still wins, but with a thin margin and on one recording: a calibrated null
 over the screened candidates (as in dopplertrack) is needed before calling it "located".
 
+Speed: 37 min down to 18 min with the same result (flight tracks built once; the silence check only
+predicts ±5 min around each closest approach and caches ridge tracing per window). The stages now
+take: join 45 s, cheap scoring 10 min, silence and loudness screening of 800 candidates 70 s,
+refinement of 40 candidates 7 min. Tightening the join tolerance to ±12 s was tried and reverted:
+it dropped the true candidate, because the 1 km / 10 s closest-approach table adds several seconds
+of timing error on top of the events' 4–6 s.
+
 Which aircraft are audible (`scripts/audit_flights.py`, true point and start supplied): 62 aircraft
 passed within 12 km during the hour, 54 of them jets. Ridges near each aircraft's predicted heard
 closest approach were matched against its predicted curve in 40–450 Hz and 200–3500 Hz bands. A
