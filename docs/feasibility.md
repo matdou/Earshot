@@ -187,6 +187,27 @@ Caveats:
 - The time window was ±30 min. A full-day search needs the cheap-score stage vectorised (currently
   about 5 min per hour of window).
 
+**Integrated blind pipeline, v3** (vectorised cheap score: 62k candidates in 40 s; silence check on
+the top 300 distinct candidates in 5 min; 25 refined; 12 min total for a 1 h window). With constant
+rpm and c = 346 m/s throughout, a cluster of impostors 17–27 km away at +25 min wins (213–219). They
+have no loud props nearby, so the silence check cannot remove them. The truth scores 185 under the
+same model (best refined near-truth candidate: 1.7 km, −12 s, 191).
+
+Why: the King Air was descending and changing power, so its tone really drifts. Constant rpm
+penalises the true answer (its residual at the truth is 2.3 % with constant rpm against 0.7 % with
+drift), while allowing drift lets impostors bend onto the data. The faint Twin Comanche at 23 min
+adds nothing at the truth: its ADS-B track has gaps (4 pieces), and the interpolated trajectory
+probably misplaces it.
+
+Status: with two events, the blind place + time result depends on modelling choices tuned on this
+recording. It is not yet a robust capability. What would make it one:
+
+- an rpm prior learned from labelled flybys, allowing drift in proportion to flight phase (climb and
+  descent versus cruise) instead of a fixed degree;
+- trajectory uncertainty across ADS-B gaps (plan, idea 20), so the faint third flyby can count;
+- a calibrated audibility model for the silence term;
+- more independent flybys (longer recordings, quieter sites).
+
 Which aircraft are audible (`scripts/audit_flights.py`, true point and start supplied): 62 aircraft
 passed within 12 km during the hour, 54 of them jets. Ridges near each aircraft's predicted heard
 closest approach were matched against its predicted curve in 40–450 Hz and 200–3500 Hz bands. A

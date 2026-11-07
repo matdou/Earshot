@@ -19,9 +19,11 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from earshot.adsb import flights, load_day  # noqa: E402
-from earshot.search import SearchConfig, curve_llr, locate  # noqa: E402
+from earshot.search import SearchConfig, locate, predict  # noqa: E402
 from earshot.traffic import project  # noqa: E402
-from locate_recording import curves_at, load_events  # noqa: E402
+from earshot.audio import Spectrogram  # noqa: E402
+from locate_recording import SIGMA_FLOOR, curves_at, load_events  # noqa: E402
+from rescore_negative import heard  # noqa: E402
 
 C = 343.0
 
@@ -91,6 +93,12 @@ def main():
     ap.add_argument("--grid-m", type=float, default=1000.0)
     ap.add_argument("--tol-s", type=float, default=20.0)
     ap.add_argument("--n-refine", type=int, default=25)
+    ap.add_argument("--n-screen", type=int, default=300, help="distinct cheap candidates checked for silence")
+    ap.add_argument("--spec", help="low-band spectrogram (.npz) for the silence (negative evidence) check")
+    ap.add_argument("--r-loud", type=float, default=2500.0)
+    ap.add_argument("--penalty", type=float, default=20.0)
+    ap.add_argument("--p", type=int, default=0, help="rpm polynomial degree in refinement (0 = constant)")
+    ap.add_argument("--c", type=float, default=346.0, help="sound speed (m/s) from season / weather")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -109,24 +117,43 @@ def main():
     cand = join(table, tA, tB, a.tol_s, a.t_from, a.t_to)
     print(f"flights {len(segs)}, cells {len(grid)}, cpa rows {len(table)}, candidates {len(cand)}, {time.time() - tic:.0f}s", flush=True)
 
-    # cheap score: each event against its own flight at the cell, start time swept +-tol in 2 s steps
-    cfg = SearchConfig(r_max=a.r_max, r_pd=a.r_max / 3)
-    cheap = []
-    for c, j, l, T in cand:
-        cell = np.array([[grid[int(c), 0], grid[int(c), 1], 1.5]])
-        best = -np.inf
-        bestT = T
-        for d in np.arange(-a.tol_s, a.tol_s + 1, 4.0):
-            cur = curves_at(evs, T + d)
-            s = max(0.0, curve_llr(cur[0], segs[int(j)], cell, cfg, 0.02)[0]) + \
-                max(0.0, curve_llr(cur[1], segs[int(l)], cell, cfg, 0.02)[0])
-            if s > best:
-                best, bestT = s, T + d
-        cheap.append((best, int(c), int(j), int(l), bestT))
+    # cheap score, vectorised: each event against its own flight at the cell, constant rpm,
+    # start swept +-tol in 4 s steps. Rows = candidates x offsets, grouped by flight.
+    cfg = SearchConfig(p=a.p, c=a.c, r_max=a.r_max, r_pd=a.r_max / 3)
+    offs = np.arange(-a.tol_s, a.tol_s + 1, 4.0)
+    nC, nO = len(cand), len(offs)
+    starts = (cand[:, 3][:, None] + offs[None, :]).ravel()
+    cells_all = np.concatenate([grid[cand[:, 0].astype(int)], np.full((nC, 1), 1.5)], 1)
+    cells_all = np.repeat(cells_all, nO, axis=0)
+    total = np.zeros(nC * nO)
+    for e_i, col in ((0, 1), (1, 2)):
+        e = evs[e_i]
+        tau = np.asarray(e["t"])
+        _, ix = np.unique(np.round(tau), return_index=True)
+        tau, y = np.round(tau[ix]), np.asarray(e["y"])[ix]
+        sig = np.sqrt(max(SIGMA_FLOOR, e.get("rms", 0)) ** 2 + 0.02 ** 2)
+        gain = len(tau) * np.log(cfg.sigma_c / sig)
+        fl = np.repeat(cand[:, col].astype(int), nO)
+        for j in np.unique(fl):
+            rows = np.where(fl == j)[0]
+            for a0 in range(0, len(rows), 20000):
+                rr = rows[a0:a0 + 20000]
+                tq = starts[rr][:, None] + tau[None, :]
+                lr, valid, rng = predict(segs[j], cells_all[rr], tq, cfg.c)
+                res = y[None, :] - lr
+                res = res - res.mean(1, keepdims=True)  # constant rpm: profile f0 only
+                llr = gain - 0.5 * (res ** 2).sum(1) / sig ** 2 - 0.5 * np.log(len(tau))
+                bad = (valid.mean(1) < cfg.min_cover) | (np.where(valid, rng, np.inf).min(1) > cfg.r_max)
+                llr[bad] = -np.inf
+                total[rr] += np.maximum(0.0, llr)
+    total = total.reshape(nC, nO)
+    k = total.argmax(1)
+    cheap = [(float(total[i, k[i]]), int(cand[i, 0]), int(cand[i, 1]), int(cand[i, 2]), float(cand[i, 3] + offs[k[i]]))
+             for i in range(nC)]
     cheap.sort(key=lambda z: -z[0])
     print(f"cheap scores done {time.time() - tic:.0f}s; top: {[round(z[0], 1) for z in cheap[:10]]}", flush=True)
 
-    # keep distinct (cell neighbourhood, start) candidates, refine with the full catalog
+    # keep distinct (cell neighbourhood, start) candidates
     picked = []
     for z in cheap:
         if z[0] <= 0:
@@ -135,26 +162,54 @@ def main():
         if any(np.linalg.norm(xy - grid[p[1]]) < 2000 and abs(z[4] - p[4]) < 30 for p in picked):
             continue
         picked.append(z)
-        if len(picked) >= a.n_refine:
+        if len(picked) >= a.n_screen:
             break
+    sp = Spectrogram.load(a.spec) if a.spec else None
+    ev_t = [e["t_cpa"] for e in evs]
+
+    def silence_penalty(xy, T):
+        """-penalty per loud prop/rotor within r_loud whose curve is absent from the audio."""
+        if sp is None:
+            return 0.0, []
+        O = np.array([xy[0], xy[1], 1.5])
+        loud = flights(df, lat0, lon0, a.half_km, T - 120, T + dur + 60, ground_m=a.elev, keep=("prop", "rotor"))
+        missing = []
+        for s in loud:
+            if np.linalg.norm(s.xyz[:, :2] - O[:2], axis=1).min() > a.r_loud:
+                continue
+            ok, rmin, h = heard(sp, s, O, T, a.c)
+            if ok is None or rmin > a.r_loud or any(abs(h - t) < 60 for t in ev_t):
+                continue
+            if not ok:
+                missing.append(f"{s.type}@{rmin:.0f}m")
+        return -a.penalty * len(missing), missing
+
+    screened = []
+    for z in picked:
+        neg, _ = silence_penalty(grid[z[1]], z[4])
+        screened.append((z[0] + neg, z))
+    screened.sort(key=lambda q: -q[0])
+    print(f"silence screen of {len(picked)} done {time.time() - tic:.0f}s", flush=True)
     truth_xy = None
     if a.truth:
         tx, ty = project(np.array([a.truth[0]]), np.array([a.truth[1]]), lat0, lon0)
         truth_xy = np.array([tx[0], ty[0]])
     refined = []
-    for z in picked:
+    for _, z in screened[: a.n_refine]:
         xy = grid[z[1]]
         best = None
-        for d in np.arange(-10, 11, 2.0):
+        for d in np.arange(-8, 9, 4.0):
             T = z[4] + d
             cur = curves_at(evs, T)
             loc = flights(df, lat0, lon0, a.half_km, T - 120, T + dur, ground_m=a.elev)
-            r = locate(cur, loc, T, T + dur, 2500.0, cfg, center=(xy[0], xy[1]))
+            r = locate(cur, loc, T, T + dur, 1500.0, cfg, center=(xy[0], xy[1]))
             if best is None or r["score"] > best[0]:
                 best = (r["score"], r["xy"], T)
+        neg, missing = silence_penalty(best[1], best[2])
         R = 6371000.0
         ll = (lat0 + np.rad2deg(best[1][1] / R), lon0 + np.rad2deg(best[1][0] / (R * np.cos(np.deg2rad(lat0)))))
-        row = dict(score=float(best[0]), lat=float(ll[0]), lon=float(ll[1]), start=float(best[2]), cheap=float(z[0]))
+        row = dict(score=float(best[0] + neg), fit=float(best[0]), silence=neg, missing=missing[:6],
+                   lat=float(ll[0]), lon=float(ll[1]), start=float(best[2]), cheap=float(z[0]))
         if truth_xy is not None:
             row["err_m"] = float(np.linalg.norm(np.array(best[1]) - truth_xy))
         if a.true_start:
