@@ -27,7 +27,7 @@ from earshot.loudness import Loudness, score as loud_score  # noqa: E402
 import locate_recording as LR  # noqa: E402
 from locate_recording import SIGMA_FLOOR, curves_at, load_events  # noqa: E402
 from rescore_negative import _trim, heard  # noqa: E402
-from earshot.trackscore import flight_evidence  # noqa: E402
+from earshot.trackscore import extra_flyby_llr  # noqa: E402
 
 C = 343.0
 
@@ -107,7 +107,6 @@ def main():
     ap.add_argument("--doppler-weight", type=float, default=4.0,
                     help="divide the Doppler log-likelihood by this effective-sample factor (residuals are "
                          "correlated over 2-4 s; measured 3.5-4.5x on the Oyster Bay flybys)")
-    ap.add_argument("--tbd-reward", type=float, default=5.0, help="score per extra prop flyby found along its predicted curve")
     ap.add_argument("--tbd-z", type=float, default=4.0)
     ap.add_argument("--penalty", type=float, default=20.0)
     ap.add_argument("--p", type=int, default=2, help="rpm polynomial degree in refinement")
@@ -242,18 +241,12 @@ def main():
         R = 6371000.0
         ll = (lat0 + np.rad2deg(best[1][1] / R), lon0 + np.rad2deg(best[1][0] / (R * np.cos(np.deg2rad(lat0)))))
         # extra flybys: prop/rotor flights (not the two events) whose predicted curve lights up the audio
-        extra = []
-        if sp is not None and a.tbd_reward > 0:
+        tbd, extra = 0.0, []
+        if sp is not None:
             O3 = np.array([best[1][0], best[1][1], 1.5])
-            for s in segs_in(best[2] - 300, best[2] + dur + 300, keep=("prop", "rotor", "unknown")):
-                if np.linalg.norm(s.xyz[:, :2] - O3[:2], axis=1).min() > a.r_max:
-                    continue
-                zf, rmin = flight_evidence(sp, logpow, _trim(s, O3, 400), O3, best[2], c=a.c)
-                k = int(np.argmin(np.linalg.norm(s.xyz - O3, axis=1)))
-                h = s.t[k] + rmin / a.c - best[2] if np.isfinite(rmin) else np.nan
-                if np.isfinite(zf) and zf > a.tbd_z and not any(abs(h - t) < 60 for t in ev_t):
-                    extra.append(f"{s.type}@{rmin:.0f}m z{zf:.1f}")
-        tbd = a.tbd_reward * len(extra)
+            tbd, extra, _ = extra_flyby_llr(sp, logpow, segs_in(best[2] - 300, best[2] + dur + 300,
+                                            keep=("prop", "rotor", "unknown")), O3, best[2], ev_t, c=a.c,
+                                            r_max=a.r_max, z_thr=a.tbd_z, trim=lambda s, O: _trim(s, O, 400))
         total = best[0] / a.doppler_weight + neg + lscore + tbd
         row = dict(score=float(total), fit=float(best[0]), silence=neg, missing=missing[:6], extra=extra, tbd=tbd,
                    loudness=float(lscore), jets_on_peak=f"{lh}/{lh + lm}",

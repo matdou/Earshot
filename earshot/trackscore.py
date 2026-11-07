@@ -57,3 +57,35 @@ def flight_evidence(sp, logpow, seg, O, start, c=343.0, r_max=9000.0, shifts=(-1
     if len(null) < 4:
         return np.nan, float(np.nanmin(r))
     return float((b - null.mean()) / (null.std() + 1e-6)), float(np.nanmin(r))
+
+
+def extra_flyby_llr(sp, logpow, segs, O, start, event_times, c=343.0, r_max=9000.0, z_thr=4.0,
+                    p_hit=0.3, p_chance=0.06, trim=None):
+    """Log-likelihood ratio from prop/rotor flights other than the detected events.
+
+    Each flight passing within r_max (and not heard within 60 s of a detected event) is tested with
+    flight_evidence. Found (z > z_thr): log(p_hit / p_chance); not found: log((1-p_hit)/(1-p_chance)).
+    Defaults: p_chance = 0.06 measured over 1,090 flight tests at 68 wrong candidates on the Oyster
+    Bay recording; p_hit = 0.3 is a rough rate for non-event props within 9 km at the truth (1 of 4).
+    `trim(seg, O)` optionally shortens a track to its closest-approach window (for speed).
+    Returns (llr, found, n_tested).
+    """
+    llr, found, n = 0.0, [], 0
+    for s in segs:
+        if np.linalg.norm(s.xyz[:, :2] - O[:2], axis=1).min() > r_max:
+            continue
+        seg = trim(s, O) if trim else s
+        z, rmin = flight_evidence(sp, logpow, seg, O, start, c=c, r_max=r_max)
+        if not np.isfinite(z):
+            continue
+        k = int(np.argmin(np.linalg.norm(seg.xyz - O, axis=1)))
+        heard = seg.t[k] + rmin / c - start
+        if any(abs(heard - t) < 60 for t in event_times):
+            continue
+        n += 1
+        if z > z_thr:
+            llr += np.log(p_hit / p_chance)
+            found.append(f"{s.type}@{rmin:.0f}m z{z:.1f}")
+        else:
+            llr += np.log((1 - p_hit) / (1 - p_chance))
+    return float(llr), found, n
