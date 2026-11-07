@@ -32,7 +32,7 @@ GRID_M = 500.0
 
 
 def run_case(case):
-    from tbd_search import cpa_rows, full_score, shortlist, slope_map
+    from tbd_search import cpa_rows, curve_map, full_score, shortlist, slope_map
     from earshot.adsb import engine_class, flights, load_day
     from earshot.audio import Spectrogram
     from earshot.loudness import Loudness
@@ -55,6 +55,20 @@ def run_case(case):
     tx, ty = project(np.array([case["truth"][0]]), np.array([case["truth"][1]]), lat0, lon0)
     truth = np.array([tx[0], ty[0], 1.5])
 
+    if case.get("shortlist_only"):
+        R = curve_map(sp) if case["map"] == "curve" else slope_map(sp)
+        xs = np.arange(-half * 1000, half * 1000 + 1, GRID_M)
+        X, Y = np.meshgrid(xs, xs)
+        grid = np.stack([X.ravel(), Y.ravel()], 1)
+        starts = np.arange(T - win, T + win + 1, 10.0)
+        P = shortlist(cpa_rows(props, grid, 9000.0), cpa_rows(jets, grid, 3000.0), starts, R, sp.t, ld.peaks, dur,
+                      len(grid), map_kind=case["map"])
+        near = np.where(np.hypot(grid[:, 0] - truth[0], grid[:, 1] - truth[1]) < 1500)[0]
+        k = int(np.argmin(np.abs(starts - T)))
+        p_true = max(P[c, kk] for c in near for kk in range(max(0, k - 2), min(len(starts), k + 3)))
+        return dict(name=case["name"], map=case["map"], shortlist_cells_above_truth=int((P.max(1) > p_true).sum()),
+                    shortlist_n_cells=len(grid), runtime_s=time.time() - tic)
+
     # 1. scoring
     s_true, det_true, _ = full_score(sp, logpow, ld, props, jets, truth, T)
     wrong = []
@@ -66,13 +80,14 @@ def run_case(case):
         wrong.append(full_score(sp, logpow, ld, props, jets, np.array([xy[0], xy[1], 1.5]), t)[0])
     pct = float((np.array(wrong) < s_true).mean())
 
-    # 2. shortlist
-    R = slope_map(sp)
+    # 2. shortlist (flyby curve templates)
+    R = curve_map(sp)
     xs = np.arange(-half * 1000, half * 1000 + 1, GRID_M)
     X, Y = np.meshgrid(xs, xs)
     grid = np.stack([X.ravel(), Y.ravel()], 1)
     starts = np.arange(T - win, T + win + 1, 10.0)
-    P = shortlist(cpa_rows(props, grid, 9000.0), cpa_rows(jets, grid, 3000.0), starts, R, sp.t, ld.peaks, dur, len(grid))
+    P = shortlist(cpa_rows(props, grid, 9000.0), cpa_rows(jets, grid, 3000.0), starts, R, sp.t, ld.peaks, dur, len(grid),
+                  map_kind="curve")
     near = np.where(np.hypot(grid[:, 0] - truth[0], grid[:, 1] - truth[1]) < 1500)[0]
     k = int(np.argmin(np.abs(starts - T)))
     p_true = max(P[c, kk] for c in near for kk in range(max(0, k - 2), min(len(starts), k + 3)))
@@ -130,8 +145,11 @@ def main():
     ap.add_argument("--synthetic-dir", default="results/e5c")
     ap.add_argument("--real", action="store_true")
     ap.add_argument("--resume", action="store_true", help="skip cases already in OUT (e.g. after a crash)")
+    ap.add_argument("--shortlist-only", choices=("slope", "curve"), help="only measure shortlist survival with this map")
     a = ap.parse_args()
     todo = cases(a.synthetic_dir, a.real)
+    if a.shortlist_only:
+        todo = [dict(c, shortlist_only=True, map=a.shortlist_only) for c in todo]
     done = json.load(open(a.out)) if a.resume and os.path.exists(a.out) else []
     todo = [c for c in todo if c["name"] not in {r["name"] for r in done}]
     print(f"{len(todo)} cases on {a.procs} processes", flush=True)
@@ -142,6 +160,10 @@ def main():
             rows.append(r)
             print(json.dumps(r), flush=True)
             json.dump(rows, open(a.out, "w"), indent=1)
+    if a.shortlist_only:
+        for r in sorted(rows, key=lambda r: r["name"]):
+            print(f"{r['name']:28s} cells above truth {r['shortlist_cells_above_truth']:6d}/{r['shortlist_n_cells']}")
+        return
     print(f"\n{'case':28s} {'truth':>6s} {'pct':>5s} {'cells>truth':>12s} {'margin':>7s} verdict")
     for r in sorted(rows, key=lambda r: r["name"]):
         print(f"{r['name']:28s} {r['truth_score']:6.1f} {r['truth_percentile_vs_random']:5.2f} "

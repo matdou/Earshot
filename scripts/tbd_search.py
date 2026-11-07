@@ -66,6 +66,43 @@ def slope_map(sp: Spectrogram, bpo=96, half_s=8.0, stationary_s=20.0):
     return out
 
 
+TEMPLATE_V = (45.0, 65.0, 95.0)  # m/s
+TEMPLATE_D = (250.0, 600.0, 1500.0, 3500.0, 7000.0)  # m, closest-approach distance
+TEMPLATES = [(v, d) for v in TEMPLATE_V for d in TEMPLATE_D]
+
+
+def curve_map(sp: Spectrogram, bpo=96, stationary_s=20.0, step_s=1.0):
+    """R[k, t]: robust z of how strongly the straight-flyby curve TEMPLATES[k] (speed, CPA distance) is
+    present with its closest approach heard at frame t, at any source frequency. Keeps the Doppler shape
+    (approach, drop, recede) rather than only the slope at CPA."""
+    from earshot import ridges as Rg
+    lf, L = Rg.to_logf(sp.f, sp.W, max(45.0, sp.f[0]), min(440.0, sp.f[-1]), bpo)
+    G = np.log(np.maximum(L, 1e-3))
+    dt = sp.t[1] - sp.t[0]
+    G = np.clip(G - median_filter(G, size=(1, int(stationary_s / dt) | 1), mode="nearest"), -2, 6)
+    out = np.zeros((len(TEMPLATES), G.shape[1]))
+    for k, (v, d) in enumerate(TEMPLATES):
+        half = min(60.0, max(15.0, 1.5 * d / v))
+        us = np.arange(-half, half + 1e-9, step_s)
+        sv = v * us
+        lr = -np.log1p(-(v / C) * (-sv) / np.sqrt(d * d + sv * sv))  # log Doppler factor, CPA at u = 0
+        acc = np.zeros_like(G)
+        for u, l in zip(us, lr):
+            acc += np.roll(np.roll(G, -int(round(l * bpo / np.log(2))), axis=0), -int(round(u / dt)), axis=1)
+        r = (acc / len(us)).max(0)
+        med = np.median(r)
+        out[k] = (r - med) / (np.median(np.abs(r - med)) * 1.4826 + 1e-9)
+    return out
+
+
+def nearest_templates(r, v, n=2):
+    """Indices of the n templates closest to (speed v, CPA distance r) in log space."""
+    tv = np.log(np.array([t[0] for t in TEMPLATES]))
+    td = np.log(np.array([t[1] for t in TEMPLATES]))
+    dist = (np.log(np.maximum(v, 20.0))[:, None] - tv[None, :]) ** 2 + (np.log(np.maximum(r, 100.0))[:, None] - td[None, :]) ** 2
+    return np.argsort(dist, axis=1)[:, :n]
+
+
 def cpa_rows(segs, grid, r_max, step_s=10):
     """(cell, flight, heard time, range) for every flight passing within r_max of a cell."""
     out = []
@@ -96,7 +133,7 @@ S_SPIKE = 3.0  # sweep activity (robust z) counted as "a moving tone is present"
 TIME_TOL = 15.0  # s; a 1 km cell centre can be ~700 m from the truth, shifting a CPA by ~10-15 s
 
 
-def shortlist(rows_p, rows_j, starts, Rmap, t_spec, peaks, dur, n_cells):
+def shortlist(rows_p, rows_j, starts, Rmap, t_spec, peaks, dur, n_cells, map_kind="slope"):
     """Proxy score (n_cells x n_starts): likelihood ratios for a sweep spike within +-10 s of each prop's
     heard CPA, and for a loudness peak at each jet's heard CPA. Both are calibrated against how often
     a random time has one, so busy places gain nothing just from having more flights."""
@@ -104,10 +141,13 @@ def shortlist(rows_p, rows_j, starts, Rmap, t_spec, peaks, dur, n_cells):
     dt = t_spec[1] - t_spec[0]
     w = int(TIME_TOL / dt)
     raw = Rmap > S_SPIKE
-    near_band = raw | np.roll(raw, 1, axis=0) | np.roll(raw, -1, axis=0)  # neighbouring steepness bands too:
-    near_band[0] |= raw[1]                                                # the cell centre misjudges range
-    near_band[-1] |= raw[-2]
-    spiky = np.zeros(Rmap.shape, bool)  # per band: within +-TIME_TOL of a spike in this or a neighbouring band
+    if map_kind == "slope":  # neighbouring steepness bands too: the cell centre misjudges range
+        near_band = raw | np.roll(raw, 1, axis=0) | np.roll(raw, -1, axis=0)
+        near_band[0] |= raw[1]
+        near_band[-1] |= raw[-2]
+    else:  # curve templates: each row looks at its two nearest templates (see below)
+        near_band = raw
+    spiky = np.zeros(Rmap.shape, bool)  # per band: within +-TIME_TOL of a spike
     for o in range(-w, w + 1):
         spiky |= np.roll(near_band, o, axis=1)
     p_spike = np.clip(spiky.mean(1), 0.01, 0.9)
@@ -122,11 +162,16 @@ def shortlist(rows_p, rows_j, starts, Rmap, t_spec, peaks, dur, n_cells):
                 # per flight: is there a falling tone of its expected steepness (v^2 / (c r)) within
                 # +-10 s of its heard CPA? calibrated per steepness band against how often that band spikes
                 ti = np.clip(np.round((tau - t_spec[0]) / dt).astype(int), 0, Rmap.shape[1] - 1)
-                rate = rr[:, 4] ** 2 / (C * np.maximum(rr[:, 3], 100.0))
-                band = np.abs(np.log(rate[:, None] / SLOPES[None, :])).argmin(1)
-                spike = spiky[band[None, :], ti]
+                if map_kind == "slope":
+                    rate = rr[:, 4] ** 2 / (C * np.maximum(rr[:, 3], 100.0))
+                    band = np.abs(np.log(rate[:, None] / SLOPES[None, :])).argmin(1)
+                    spike = spiky[band[None, :], ti]
+                    pc = p_spike[band][None, :]
+                else:
+                    nb = nearest_templates(rr[:, 3], rr[:, 4])
+                    spike = spiky[nb[None, :, 0], ti] | spiky[nb[None, :, 1], ti]
+                    pc = np.clip(1 - (1 - p_spike[nb[:, 0]]) * (1 - p_spike[nb[:, 1]]), 0.01, 0.95)[None, :]
                 ph = np.where(rr[None, :, 3] < 2500.0, 0.8, 0.3)
-                pc = p_spike[band][None, :]
                 v = np.where(spike, np.log(ph / pc), np.log((1 - ph) / (1 - pc)))
                 score[c] += np.where(inside, v, 0.0).sum(1)
             else:
@@ -216,6 +261,8 @@ def main():
     ap.add_argument("--grid-m", type=float, default=1000.0)
     ap.add_argument("--t-step", type=float, default=10.0)
     ap.add_argument("--n-short", type=int, default=30)
+    ap.add_argument("--map", choices=("curve", "slope"), default="curve",
+                    help="shortlist evidence: flyby curve templates (default) or steepness bands")
     ap.add_argument("--n-refine", type=int, default=5)
     ap.add_argument("--truth", nargs=2, type=float)
     ap.add_argument("--true-start", type=float)
@@ -228,7 +275,7 @@ def main():
     sp = Spectrogram.load(a.spec)
     logpow = np.log(np.maximum(sp.W, 1e-3))
     ld = Loudness.load(a.loudness)
-    Rmap = slope_map(sp)
+    Rmap = curve_map(sp) if a.map == "curve" else slope_map(sp)
     df = load_day(a.day)
     segs = flights(df, lat0, lon0, a.half_km, a.t_from - 400, a.t_to + a.dur + 400, ground_m=ground,
                    keep=("prop", "rotor", "unknown", "jet"))
@@ -241,7 +288,7 @@ def main():
     rows_p = cpa_rows(props, grid, 9000.0)
     rows_j = cpa_rows(jets, grid, 3000.0)
     starts = np.arange(a.t_from, a.t_to + 1, a.t_step)
-    proxy = shortlist(rows_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid))
+    proxy = shortlist(rows_p, rows_j, starts, Rmap, sp.t, ld.peaks, a.dur, len(grid), map_kind=a.map)
     print(f"{len(props)} props, {len(jets)} jets, {len(grid)} cells x {len(starts)} starts; proxy done {time.time() - tic:.0f}s",
           flush=True)
 
