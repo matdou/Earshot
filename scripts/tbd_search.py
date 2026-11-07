@@ -307,6 +307,18 @@ def local_search(sp, logpow, ld, props, jets, center, T0, bases=None, p_chance=N
     return max(fin, key=lambda z: z[0])
 
 
+def final_verdict(results):
+    """Verdict of the best result against the other distinct candidates that got the same search effort
+    (locally searched ones, when the best was): a hard-searched winner compared with unrefined scores would
+    look far more exceptional than it is. Returns (label, p, gap, tail rate)."""
+    results = sorted(results, key=lambda r: -r["score"])
+    top = results[0]
+    other = [r for r in results[1:] if r.get("refined") == top.get("refined") and
+             (np.hypot((r["lat"] - top["lat"]) * 111e3, (r["lon"] - top["lon"]) * 84e3) > 2000
+              or abs(r["start"] - top["start"]) > 60)]
+    return verdict(top["score"], [r["score"] for r in other], n_tail=min(20, len(other)))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("spec")
@@ -401,9 +413,7 @@ def main():
         print(json.dumps(row), flush=True)
     results.sort(key=lambda r: -r["score"])
     top = results[0]
-    other = [r for r in results[1:] if np.hypot((r["lat"] - top["lat"]) * 111e3, (r["lon"] - top["lon"]) * 84e3) > 2000
-             or abs(r["start"] - top["start"]) > 60]
-    label, p, gap, lam = verdict(top["score"], [r["score"] for r in other], n_tail=min(20, len(other)))
+    label, p, gap, lam = final_verdict(results)
     timings = dict(load_and_proxy=t_proxy, score_shortlist=t_score, local_search=time.time() - tic - t_proxy - t_score)
     summary = dict(best=top, verdict=label, p_value=p, margin=gap, tail_rate=lam, p_chance=pc, runtime_s=time.time() - tic,
                    timings=timings,
