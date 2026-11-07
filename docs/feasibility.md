@@ -307,6 +307,23 @@ and extra-flyby terms at full weight, the union of all candidates gives truth fi
 (ambiguous, close to located)**. Factors 3, 5 and 10 give p = 0.097, 0.055 and 0.032. The factor was
 measured, not tuned for the verdict. It is now the default in the blind search (`--doppler-weight 4`).
 
+**Full-day blind search with all evidence (v5).** Start time anywhere from 10:00 to 23:00 UTC, date known,
+150 km box; Doppler weight 1/4, jet loudness, silence, extra flybys; 17.6 min:
+
+| Rank | Candidate | Total | Doppler / 4 | Loudness (jets on peak) | Silence | Extra flybys |
+|---|---|---|---|---|---|---|
+| 1 | **177 m, start +0.1 s** | **54.7** | 39.0 | +10.7 (9/12) | 0 | +5 (PA30, z 4.7) |
+| 2 | 82 km, −8.3 h | 39.5 | 39.5 | 0 (no jets near) | 0 | 0 |
+| 3 | 53 km, −9.3 h | 39.1 | 39.1 | 0 | 0 | 0 |
+
+**Verdict: located, p = 0.037** (lead 15.2; wrong-candidate tail scale 4.6).
+
+Caveat: the jet hit rate (80 % against 15 %), the silence penalty (−20), the extra-flyby reward (+5) and
+the Doppler weight (measured from residual correlation at the winner, which is the truth here) were
+all derived on this recording. This shows the evidence can reach a decisive verdict. Whether the
+settings generalise needs a second known-answer recording: a field recording, or a public webcam
+archive with audio.
+
 **Day type** (same 10 US areas, 15 min, 3 km hearing range): Saturday 2025-07-12 against Tuesday
 2025-07-15. >= 1 usable flyby 31 % against 27 %; >= 2 usable 14 % against 8 %; located < 1 km 25 %
 against 18 %. Saturday has fewer aircraft below 15,000 ft overall (39.5k against 45.5k) but more usable
