@@ -393,6 +393,45 @@ p = 0.004 on the ±30 min window with 6 events, 459 m, start −4 s):
 - the blind search joins every pair among the top K events in one run, using all events as curves;
 - the join tolerance follows each event's fitted timing uncertainty.
 
+**Search without event detection (track-before-detect)** (`scripts/tbd_search.py`). Candidates
+(place, start) come from the traffic, not from detected sweeps:
+1. a shortlist is built by table lookup over every 1 km cell and every 10 s start;
+2. each shortlisted candidate gets a full score: every prop/rotor flight within 9 km adds a calibrated
+   likelihood ratio. Is its predicted curve brighter from here than from 8 positions 1.5 km away (z > 4)?
+   P(z > 4 | wrong place) = 1.9 %, measured over 733 tests at 50 wrong candidates. Jets add loudness timing.
+
+Fixes found while building it:
+- score only the audible part of each curve (slant range < max(1.5 km, 2 × CPA)); scoring the whole
+  track dilutes close passes;
+- the baseline is the same flight seen from nearby positions, not time-shifted copies, which land on
+  other aircraft in dense traffic;
+- a floor on the baseline spread (very close passes otherwise give z of 15–27 anywhere);
+- found / not-found likelihood ratios instead of summed z, so busy airfields gain nothing from having
+  more flights.
+
+**The synthetic generator was 20–30 dB too quiet.** Ridge levels converted to 1 km equivalent:
+
+| Source | dB at 1 km |
+|---|---|
+| real PC-12 | 44 |
+| real King Air | 29 |
+| synthetic, as first rendered | 0–12 |
+
+The default is now recalibrated to about 25 dB, still conservative. The E5 batch above used the quiet
+generator, so its 0/10 understates the method.
+
+Results so far:
+
+| Case | Full score at truth | Winner | Truth in shortlist? | Outcome |
+|---|---|---|---|---|
+| Oyster Bay (real), ±30 min | — | 1.6 km, start +10 s | yes (rank 4) | ambiguous (p 0.20), right area |
+| LA synthetic (recalibrated), ±1 h | **29.7** (9 of 12 nearby flights found) | 4.7 (29 km away) | no (rank ~300k) | ambiguous (p 0.23), wrong area |
+
+Once the truth is a candidate, the full score separates it clearly. The remaining weak link is the
+shortlist. Its sweep-activity signal is too crude in dense traffic (16 tonal flybys in 30 min). Next:
+build the shortlist from cheap per-flight curve checks, one brightness-versus-time profile per flight
+and a few representative pass distances.
+
 **Day type** (same 10 US areas, 15 min, 3 km hearing range): Saturday 2025-07-12 against Tuesday
 2025-07-15. >= 1 usable flyby 31 % against 27 %; >= 2 usable 14 % against 8 %; located < 1 km 25 %
 against 18 %. Saturday has fewer aircraft below 15,000 ft overall (39.5k against 45.5k) but more usable

@@ -80,7 +80,9 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--r-tone", type=float, default=6000.0)
     ap.add_argument("--r-jet", type=float, default=4000.0)
-    ap.add_argument("--tone-snr-db", type=float, default=12.0, help="tone power over background in a 1 Hz band at 1 km")
+    ap.add_argument("--tone-snr-db", type=float, default=32.0,
+                    help="tone level setting; 32 gives roughly 30 dB ridge over the whitened median at 1 km, the low "
+                         "end of real flybys on the Oyster Bay recording (King Air 29 dB, PC-12 44 dB at 1 km)")
     a = ap.parse_args()
     rng = np.random.default_rng(a.seed)
     n = int(a.dur * FS)
