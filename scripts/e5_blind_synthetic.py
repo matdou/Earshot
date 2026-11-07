@@ -65,6 +65,8 @@ def main():
             result_path = f"{case}/result.json"
         else:  # track-before-detect search: spectrogram + loudness, then tbd_search.py
             os.makedirs(case, exist_ok=True)
+            if os.path.exists(f"{case}/tbd/tbd.json"):  # never report a stale result if this run fails
+                os.remove(f"{case}/tbd/tbd.json")
             sys.path.insert(0, os.path.dirname(HERE))
             from earshot.audio import decode, from_file
             from earshot.loudness import Loudness
