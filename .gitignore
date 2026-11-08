@@ -9,3 +9,5 @@ results/**/.cache/
 results/**/*.prof
 results/**/run.log
 !results/**/*_plot.npz
+results/reports/*.png
+results/reports/*_plot.npz

@@ -22,13 +22,13 @@ def test_resolve_case_inputs_positive():
 
 def test_resolve_case_inputs_negative():
     """Verify input resolution for a negative / null calibration run."""
-    case_path = "results/negatives/synth_day0712_case005_denver"
+    case_path = "results/negatives/synth_wrong_time_case002_dallas"
     info = resolve_case_inputs(case_path)
-    assert info["case_name"] == "synth_day0712_case005_denver"
+    assert info["case_name"] == "synth_wrong_time_case002_dallas"
     assert info["is_negative"]
     assert info["truth"] is None
     assert info["spec_path"].exists()
-    assert info["day_parquet"].name == "adsb_20250712_conus_low.parquet"
+    assert info["day_parquet"].name == "adsb_20250715_conus_low.parquet"
     assert info["tbd_path"].exists()
     assert "best" in info["tbd"]
 
