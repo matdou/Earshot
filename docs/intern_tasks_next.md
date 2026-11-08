@@ -152,3 +152,65 @@ before rerunning. Details: `docs/data_science.md` section 2.1.
   reruns the benchmark on the fixed scoring.
 - General: keep doing what worked this round (every number traced to a CSV, tests that recompute the
   summary's figures, provenance statement).
+
+## Next tasks (2026-11-08, after the baseline fix)
+
+Rebase on `claude/focused-pasteur-t7yn72` first (commit 5a69dc0 or later). Same rules as above: every number
+traced to a committed CSV, a test that recomputes the summary's figures, a provenance line (automated vs human).
+
+### T9. Hit rate of our own detector at the true place (calibrates `p_heard`)
+
+Why: `p_heard(r)` (0.8 under 2.5 km, 0.3 beyond, `scripts/tbd_search.py`) is the probability that **our**
+detector finds a flight at the right place: `flight_z(...) > Z_FOUND` (4). T5 measured an automated
+ADS-B-guided detector, not this one. Now that the baseline bug is fixed, measure ours.
+
+Sample: (a) every pass in `results/eclipse_pilot/passes.csv` (126 passes, 14 sites, true site position, recorder
+clock offset from `recorder_offsets.csv` applied to the start time); (b) every prop/rotor/unknown aircraft within
+9 km of the truth in the 10 synthetic cases (`results/e5c/case*.json`, `rendered`; use `full_score`'s own track
+pieces: `flights(...)` + `trim`, one evidence per sound source as in `full_score`).
+
+Method: for each pass, z = `flight_z` at the true (place, start); found = z > 4. Fit P(found | slant range) (logistic
+on log range, site/case bootstrap), separately for real (a) and synthetic (b). Report the step values that would
+replace 0.8 / 0.3 and the 2.5 km cut, and how (a) compares with (b) (is the synthetic audio easier?).
+
+Deliverable: `scripts/detector_hit_rate.py`, `results/detector_hit_rate/` (per-pass CSV, fit, plot with its plot
+data, SUMMARY.md).
+
+### T10. How many strong sounds have no ADS-B aircraft? (prior for an "unexplained sound" term)
+
+Why: the score never penalises a candidate place for leaving a strong sweep in the recording unexplained
+(`docs/data_science.md` sections 1 and 5; at Denver's wrong winner the strongest sweep, z 26, was unexplained).
+A penalty needs the base rate: at the **true** place, what share of strong sweeps come from aircraft that ADS-B
+does not show (no transponder, outside coverage, or not aircraft at all)?
+
+Sample: the 14 Eclipse sites of T5 (1 h each) and the 10 synthetic cases. Strong sweeps: `curve_map(sp)` maxima
+with z > 10, at least 20 s apart (as `strong_sweeps` in `scripts/explain.py`).
+
+Method: for each strong sweep, is there an ADS-B prop/rotor whose heard closest approach at the true place (with
+the recorder offset) is within 10 s, and is it found by `flight_z` > 4? Classify: explained-and-found, explained-
+not-found, unexplained. For unexplained ones, look at the spectrogram (save the panel images, label by eye:
+aircraft-like / road vehicle / other) and say who looked. Report the unexplained share per site with a site
+bootstrap, and by sweep strength (z 10-20, 20+).
+
+Deliverable: `scripts/unexplained_sweeps.py`, `results/unexplained_sweeps/` (per-sweep CSV with labels, panels,
+SUMMARY.md).
+
+### T11. First blind runs on real recordings (Eclipse)
+
+Why: everything so far is synthetic audio. The 6 T4 sites with a matched prop flyby are our first real test.
+
+Setup: for each of the 6 sites (`results/eclipse_pilot/labels.csv`, source `spectrogram`), a 30 min excerpt that
+contains the matched flyby; spectrogram and loudness as in `scripts/e5_blind_synthetic.py`; ADS-B of the day for a
+box of 30 km half-width centred on a point **15 km from the site in a random direction** (so the box centre is
+not the answer); start window +-1 h around the file's nominal time. Run `scripts/tbd_search.py` with `--truth`
+and `--true-start` only for the error columns.
+
+Report per site: verdict, p, position error, start error (compare with the recorder offset), and the explain
+figure (`python scripts/explain.py SPEC LOUD DAY --center ... --point truth ... --point winner ...`, which saves
+its plot data). Do not tune anything on these 6: they are a test set. At most 2 parallel runs.
+
+Deliverable: `scripts/eclipse_blind.py`, `results/eclipse_blind/` (per-site JSON lines, explain figures + data,
+SUMMARY.md).
+
+Order: T9 and T10 first (they feed the scoring), T11 after (wait for Claude's message that the code is frozen
+for the test, since the shortlist may still change).
