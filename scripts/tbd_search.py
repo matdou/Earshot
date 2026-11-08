@@ -429,11 +429,12 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--elev", type=float, help="ground elevation in metres; otherwise fetch terrain")
     ap.add_argument("--no-cache", action="store_true", help="recompute instead of resuming checkpoints")
+    ap.add_argument("--keep-cache", action="store_true", help="keep the checkpoints after a successful run")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     tic = time.time()
     cache = StageCache(a.out, inputs=[a.spec, a.loudness, a.day],
-                       parameters={k: v for k, v in vars(a).items() if k not in ("out", "no_cache")},
+                       parameters={k: v for k, v in vars(a).items() if k not in ("out", "no_cache", "keep_cache")},
                        enabled=not a.no_cache)
     lat0, lon0 = a.center
     ground = cache.run("ground elevation", lambda: float(elevation(lat0, lon0)) if a.elev is None else a.elev)
@@ -527,6 +528,8 @@ def main():
                    timings=timings,
                    all=results)
     json.dump(summary, open(f"{a.out}/tbd.json", "w"), indent=1)
+    if not a.keep_cache:
+        cache.clear()
     extra = f"  err {top['err_m']:.0f} m, start err {top['start_err_s']:+.0f} s" if "err_m" in top else ""
     print(f"\nRESULT {top['lat']:.5f}, {top['lon']:.5f}  start {top['start']:.0f}  verdict {label} (p = {p:.3f}, "
           f"lead {gap:.1f}){extra}  [{time.time() - tic:.0f}s]")
