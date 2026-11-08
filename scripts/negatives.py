@@ -40,7 +40,9 @@ def jobs():
     return out
 
 
-def synth_jobs(e5_dir="results/e5c", shift_h=-4.0):
+def synth_jobs(e5_dir="results/e5c", shift_h=-4.0, day="data/adsb_20250715_conus_low.parquet", tag="wrong_time"):
+    """Each e5 case searched as in e5 but with every answer wrong: window shifted by `shift_h`, or the
+    traffic of another `day` at the same clock time (shift_h=0)."""
     import glob
     sys.path.insert(0, HERE)
     from e2_real_traffic import REGIONS
@@ -50,9 +52,11 @@ def synth_jobs(e5_dir="results/e5c", shift_h=-4.0):
         t = json.load(open(js))
         reg = os.path.basename(d).split("_", 1)[1]
         lat0, lon0, _ = REGIONS[reg]
-        t0 = t["start"] + shift_h * 3600
-        out.append(dict(name=f"synth_wrong_time_{os.path.basename(d)}", spec=f"{d}/spec.npz", loud=f"{d}/loudness.npz",
-                        day="data/adsb_20250715_conus_low.parquet", center=(lat0, lon0), half=30,
+        import pandas as pd
+        d0 = float(pd.read_parquet(day, columns=["t"]).t.median() // 86400 * 86400) if shift_h == 0 else None
+        t0 = (d0 + t["start"] % 86400) if d0 is not None else t["start"] + shift_h * 3600
+        out.append(dict(name=f"synth_{tag}_{os.path.basename(d)}", spec=f"{d}/spec.npz", loud=f"{d}/loudness.npz",
+                        day=day, center=(lat0, lon0), half=30,
                         t_from=t0 - 3600, t_to=t0 + 3600, dur=t["dur"]))
     return out
 
@@ -100,6 +104,9 @@ def main():
     kinds = a.kinds.split(",")
     todo = [j for j in jobs() if ("synth" in j and "noair" in kinds) or ("synth" not in j and "real" in kinds)]
     todo += synth_jobs() if "synth" in kinds else []
+    if "synth_day" in kinds:  # same recordings against other days' traffic
+        for day, tag in (("data/adsb_20250712_conus_low.parquet", "day0712"), ("data/adsb_20250115_conus_low.parquet", "day0115")):
+            todo += synth_jobs(shift_h=0.0, day=day, tag=tag)
     os.makedirs("results/negatives", exist_ok=True)
     rows = json.load(open(a.out)) if a.resume and os.path.exists(a.out) else []
     todo = [j for j in todo if j["name"] not in {r["name"] for r in rows if r["verdict"] != "error"}]
