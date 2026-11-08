@@ -99,6 +99,11 @@ Peak width at the Seattle truth (score 23.7; mean over 8 directions): 19.2 at 12
 0-10 s shift of the start grid per case (commit after v5). To do: the same in `benchmark.py`; a search that
 does not need to land within 5 s (finer start steps where it matters, and a smoothed score for the coarse
 stages, e.g. each flight allowed a few seconds of slack, then the exact score at the end).
+Slack test at the Seattle truth (each flight's curve may shift +-S s, brightness = max over shifts, baselines
+the same): S = 0: 250 m 12.4, 500 m -2.8, 10 s -9.6; S = 12 s: 250 m 7.0, 500 m -0.1, 10 s 22.2. Wrong places
+unchanged (-4.0, -3.5, -10.7). Slack removes the time sensitivity, not the spatial one: 500 m changes each
+flight's closest-approach distance and so its Doppler shape. The spatial peak (~300 m) needs the shortlist
+point to land closer (sweep features, T16) or a denser probe (375 m: ~3x cost).
 
 ## 3. Measured distributions and rates
 
