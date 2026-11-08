@@ -264,7 +264,7 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
             found.append(label)
         else:
             s += np.log((1 - ph) / (1 - pc))
-    ls, hits, misses = loud_score(ld, jets, O, start, c=C)
+    ls, hits, misses = loud_score(ld, jets, O, start, c=C, classes=None)
     return s + ls, dict(found=found, missed=len(tested) - len(found), jets=f"{hits}/{hits + misses}", loudness=ls), bases
 
 
@@ -299,9 +299,20 @@ def refine(sp, logpow, ld, props, jets, center, T0, bases=None, p_chance=None, s
     return (sc, best[1], best[2], det)
 
 
+def near(segs, center, r):
+    """Flights whose horizontal track comes within r of center (order kept)."""
+    c = np.asarray(center, float)[:2]
+    return [s for s in segs if np.linalg.norm(s.xyz[:, :2] - c, axis=1).min() <= r]
+
+
 def local_search(sp, logpow, ld, props, jets, center, T0, bases=None, p_chance=None, n_seeds=3):
     """Dense grid around (center, T0) with the pick's spatial baselines (cheap), then `refine` from the
     best `n_seeds` points with fresh baselines. Returns (score, O, start, details)."""
+    # exact pre-filter: a flight farther than (reach + scoring radius) from the region centre can never be
+    # scored at any point this search visits (props: 9 km horizontal; jets: 3 km slant for loudness)
+    reach = float(np.hypot(DENSE_HALF, DENSE_HALF)) + 1000.0  # grid corner + fine steps (< 500 m)
+    props = near(props, center, reach + 9000.0)
+    jets = near(jets, center, reach + 3000.0)
     if bases is None:
         _, _, bases = full_score(sp, logpow, ld, props, jets, np.r_[center[0], center[1], 1.5], T0, p_chance=p_chance)
     offs = np.arange(-DENSE_HALF, DENSE_HALF + 1, DENSE_STEP)
