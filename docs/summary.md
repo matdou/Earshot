@@ -1,0 +1,50 @@
+# Feasibility Summary: Aircraft-Doppler Audio Geolocation
+
+Concise summary of `docs/feasibility.md` and `results/` artifacts.
+
+---
+
+## 1. What Works (with Numbers)
+
+- **Local physical precision (Cramér–Rao bound):** With 1 Hz log-frequency ridge samples at $\sigma(\log f) = 0.001$ within 3 km slant range ($h = 300\text{ m}$), 1-$\sigma$ position error for one straight pass is **2–6 m** (constant tone, $p=0$), **2–27 m** (quadratic drift, $p=2$), and **2–4 m** for two crossing passes (`docs/feasibility.md`, `results/e1_identifiability.json`). With an unknown clock, one pass degrades to **165–840 m** along track, while two passes stay under **11 m** (`docs/feasibility.md`).
+- **Tonal vs. broadband aircraft signatures:** On AeroSonicDB (642 aircraft clips, 1,248 no-aircraft clips), recall at a 5 % false-alarm rate is **100 %** (piston), **98 %** (turboprop), **100 %** (turboshaft), and **10 %** (turbofan), with overall detection AUC **0.89** and median straight-pass residual $\sigma(\log f)$ of **0.0037–0.0044** (`docs/feasibility.md`, `results/e3_summary.json`).
+- **Codec robustness:** Re-encoding synthetic flybys in suburban noise with MP3 (64k/128k), AAC (64k/128k), and Opus (24k VoIP/96k) leaves tracked frame fractions unchanged (**0.67–0.69** vs. **0.68** WAV at +10 dB SNR in a 1 Hz band; **0.06–0.13** vs. **0.09** WAV at +5 dB) (`docs/feasibility.md`, `results/e4_codecs.json`).
+- **Known-answer real recording (Centre Island / Oyster Bay, 59:37 audio, 2026-09-08):**
+  - *Known start time, 150 × 150 km box:* Located **144 m** from the published coordinates (score **261.7** vs. best of 4 decoys **209.4–227.0**) (`docs/feasibility.md`).
+  - *Blind place + time (event-pair v5/v6, 13 h window, 4,873 flights, 787,873 candidates, 17.6 min):* Rank 1 is **177 m** and **0–0.1 s** from truth, matching **9 of 12** nearby jets on loudness peaks ($p = 0.037$ with hand-set +5 extra-flyby reward; $p = 0.064$ with calibrated LLR) (`docs/feasibility.md`).
+  - *Event-free diagnostic benchmark:* Oyster Bay truth scores **18.9**, beats **100 %** of random wrong candidates, and ranks **1st of 25,921** cells (**0** cells above truth) with a verification margin of **+13.6** (`docs/feasibility.md`, `results/benchmark_v1.json`).
+- **Event-free scoring and verification (`scripts/tbd_search.py`):**
+  - Across 10 recalibrated synthetic US cases + 1 real recording, the full score at the truth beats 40 random wrong `(place, start)` pairs in **11 of 11** cases (**97–100 %** percentile) and wins verification in **8 of 11** (`docs/feasibility.md`, `results/benchmark_v1.json`, `results/benchmark_v2.json`).
+  - Curve-template shortlisting (15 templates: speeds 45, 65, 95 m/s × CPA distances 250 m–7 km) places the truth within the top ~150 cells in **7 of 11** cases (vs. **5 of 11** with 5 slope bands), cutting cells above truth in Los Angeles (**7,138 → 137**), Seattle (**11,819 → 612**), and Ames (**4,306 → 883**) (`docs/feasibility.md`, `results/benchmark_shortlist_curve.json`).
+- **End-to-end synthetic blind search with dense local refinement & one-evidence-per-aircraft:**
+  - Across 10 US metropolitan areas (±1 h window, 60 × 60 km box, 30 min audio), **3 of 10** cases recover the true position and exact start time (0.0 s error): **Chicago (93 m, $p = 0.011$, `located`)**, **Phoenix (73 m, $p = 0.543$, `no match`)**, and **Wichita (146 m, $p = 0.084$, `ambiguous`)**, with Dallas at **2,315 m** (-10 s) (`docs/feasibility.md`, `results/e5c_runs/cases_dense_v2_one_per_aircraft.jsonl`).
+  - Deduplicating circling aircraft to one track piece per hex ID eliminated all **3** false `located` verdicts from `results/e5c_runs/cases_dense_v1.jsonl` (NY $p = 0.011 \to 0.861$, Atlanta $p = 0.005 \to 0.922$, Seattle $p = 0.046 \to 0.891$), leaving **0 false `located`** across the 10 E5 cases (`results/e5c_runs/cases_dense_v2_one_per_aircraft.jsonl`), **0 false `located` in 12** real/no-aircraft negative runs (`docs/feasibility.md`, `results/negatives_v1.json`, `results/negatives_v2.json`), and **0 false `located` in 10** synthetic wrong-time negative runs (best wrong scores **-1.6 to 18.9**) (`results/negatives_v3_synth.log`).
+
+---
+
+## 2. What Does Not Work, and Why
+
+- **Exposure is the primary physical bottleneck:** In real US traffic (E2, 360 simulated recordings across 10 areas), an ADS-B-tracked propeller/rotor aircraft passes within a 3 km hearing range in only **9 %** (1 min), **17 %** (5 min), and **27 %** (15 min) of random daytime recordings (rising to **45 %** at 5 min and **53 %** at 15 min for a quiet 6 km site) (`docs/feasibility.md`, `results/e2_city.log`, `results/e2_city_r6km.log`). When $\ge 2$ usable flybys occur, localization within 1 km succeeds in **90–100 %** of 5–15 min recordings (median error **36–78 m**), but most short recordings hear none (`docs/feasibility.md`).
+- **Standalone event detection fails in clutter (`earshot/events.py`):** On the 10 E5 synthetic cases, the event-based pipeline located **0 of 10** (`docs/feasibility.md`, `results/e5_a.log`, `results/e5_b.log`). Close road vehicles fit straight-line passes (~300 m at ~80 m/s) and outrank aircraft sweeps, while overlapping passes push real flybys out of the top 6 events (`docs/feasibility.md`).
+- **Jets cannot be tracked tonally:** Turbofan tonal recall is **10 %** on AeroSonicDB (`docs/feasibility.md`, `results/e3_summary.json`), and **0 of 54** jets within 12 km of Oyster Bay produced usable Doppler ridges (`docs/feasibility.md`). Jets only contribute coarse broadband loudness timing (300 Hz–3 kHz, ±10 s peak hits: **11 of 14** jets within 3 km at Oyster Bay vs. **15 %** random rate) (`docs/feasibility.md`).
+- **Shortlist survival and cell-centre drop:** In `results/benchmark_v2.json`, the true region enters the top 100 distinct shortlist picks in **5 of 10** synthetic cases (missing Los Angeles at 137 cells above truth, Seattle at 612, Ames at 883, Denver at 5,796, Atlanta at 10,657) (`docs/feasibility.md`, `results/benchmark_v2.json`). Furthermore, shortlist picks sit up to **2–3 km** from truth (3 km suppression radius), where the narrow score peak drops sharply (e.g., Oyster Bay **26.6 → 7.1** at a 500 m offset; Chicago **34.8 → 21.9**), causing greedy 3×3 refinement to miss the peak (`docs/feasibility.md`, `results/benchmark_v2.json`).
+- **Search-induced multiple testing inflates chance match rates:** While random points match flights at $z > 4$ under **0.5 %** of the time, unrefined shortlist winners match **1.9 %** (119/6,405) and dense local search winners (~1,450 grid evaluations/region) match **19.6 %** (101/515) (`docs/feasibility.md`). Consequently, wrong-time negative winners reach scores up to **18.9** (`results/negatives_v3_synth.log`), overlapping weak true scores (**1.6–34.8** in `results/benchmark_v2.json`) and making tail-fit verdicts conservative (Phoenix 73 m and Wichita 146 m are not yet called `located` in `results/e5c_runs/cases_dense_v2_one_per_aircraft.jsonl`).
+
+---
+
+## 3. Current Main Path
+
+1. **Audio features (`earshot/audio.py`, `earshot/loudness.py`):** Decode audio via `ffmpeg`, compute a whitened 40–450 Hz STFT spectrogram (2 s window, 0.5 s hop, `spec.npz`) and 300 Hz–3 kHz smoothed broadband loudness peaks (`loudness.npz`).
+2. **Traffic & terrain (`earshot/adsb.py`, `earshot/traffic.py`, `earshot/terrain.py`):** Load regional ADS-B tracks (`scripts/fetch_adsblol_day.py`), query AWS Terrain Tiles ground elevation, and project trajectories into local East–North–Up coordinates by engine class (`prop`, `rotor`, `unknown`, `jet`).
+3. **Curve-template shortlist (`scripts/tbd_search.py`):** Compute `curve_map` across 15 straight-flyby Doppler templates and score all `(cell, start)` pairs via fast CPA table lookups (`cpa_rows`, `shortlist`), selecting the top `N_SHORT = 100` distinct regions (3 km / 60 s suppression).
+4. **Spatial-contrast scoring & dense local search (`scripts/tbd_search.py`, `earshot/trackscore.py`):** Score the 100 region centres with `full_score` (vectorised curve brightness at $O$ vs. 8 ring points at 1.5 km, best track piece per aircraft hex, 20 s exclusivity, plus jet loudness LLR). Locally refine the top `N_REFINE = 10` regions (`local_search`: dense 250 m grid over ±2.25 km and ±20 s, then 250 m / 100 m `refine` steps on top 3 seeds).
+5. **Verdict & evaluation (`earshot/verdict.py`, `scripts/benchmark.py`, `scripts/negatives.py`, `scripts/e5_blind_synthetic.py`):** Compare the winner against other locally refined candidates via exponential tail fitting (`final_verdict`), evaluated with the 4-stage benchmark, negative suite, and E5 synthetic batch.
+
+---
+
+## 4. Open Problems (in Priority Order)
+
+1. **Speed up `local_search` without losing accuracy (T1):** Dense local search evaluates ~1,450 `full_score` calls per region and takes ~13 of 15 min per synthetic case (`docs/feasibility.md`, `docs/intern_tasks.md`). A two-stage coarse-to-fine local grid is needed to cut `full_score` calls by $\ge 2\times$ while preserving refinement accuracy on shortlisted truths.
+2. **Calibrate the acceptance rule / verdict under dense local search:** Wrong-winner scores (**-1.6 to 18.9** in `results/negatives_v3_synth.log`) overlap low-exposure true scores (**1.6–11.1** in `results/benchmark_v2.json`), and only 1 of 3 accurately located E5 cases (Chicago) passes $p < 0.05$ (`results/e5c_runs/cases_dense_v2_one_per_aircraft.jsonl`).
+3. **Improve shortlist recall in dense traffic:** Half of synthetic truths with strong full scores (e.g., Los Angeles **26.6**, Seattle **16.9** in `results/benchmark_v2.json`) still fall outside the top 100 distinct shortlist regions due to 3 km suppression and template crowding (`docs/feasibility.md`).
+4. **Build independent real-audio ground truth (T4):** Beyond Oyster Bay, independent multi-site field recordings with known coordinates and UTC timestamps (e.g., Townsville A2O in `results/a2o/townsville138_2000Z.log` and NASA Eclipse Soundscapes in `docs/intern_eclipse_pilot.md`) are required to test generalization blind.
