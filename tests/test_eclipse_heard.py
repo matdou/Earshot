@@ -38,6 +38,7 @@ def test_eclipse_heard_rebuild(tmp_path):
     }
     assert required_cols.issubset(set(df.columns))
     assert set(df["source"].unique()).issubset({"spectrogram", "adsb_only"})
+    assert float(df["offset_s"].dropna().abs().max()) <= 30.0
 
     res = subprocess.run(
         [
