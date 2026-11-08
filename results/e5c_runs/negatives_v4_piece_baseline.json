@@ -72,5 +72,29 @@
    "score_shortlist": 41.514750719070435,
    "local_search": 812.2675368785858
   }
+ },
+ {
+  "name": "synth_wrong_time_case004_chicago",
+  "verdict": "ambiguous",
+  "p": 0.3684230135263843,
+  "margin": 3.120895416507995,
+  "best_score": 18.867855670559074,
+  "best": {
+   "score": 18.867855670559074,
+   "proxy": 16.239375658216897,
+   "refined": true,
+   "lat": 41.98791859271025,
+   "lon": -87.49894486666314,
+   "start": 1752581919.6296055,
+   "found": [],
+   "missed": 0,
+   "jets": "13/15",
+   "loudness": 18.867855670559074
+  },
+  "timings": {
+   "load_and_proxy": 67.91323494911194,
+   "score_shortlist": 8.850035905838013,
+   "local_search": 271.5644483566284
+  }
  }
 ]
