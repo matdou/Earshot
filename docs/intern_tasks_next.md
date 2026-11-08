@@ -79,6 +79,54 @@ flybys per 30 min, and the summer / winter difference.
 Acceptance: the script reruns from the parquet files; part A table covers all 10 cases; the summary states
 the sample and the coverage caveat.
 
+## T7. Are close-flyby counts Poisson? (exposure, follows T6)
+
+Why: T6 turns a mean rate into "share of CONUS with at least 1 / 2 / 4 close prop flybys per 30 min". That
+step assumes Poisson counts. Traffic is bursty (training circuits, peaks, weekends, weather), so counts are
+probably overdispersed. See `docs/data_science.md` section 5.
+
+First fix T6's altitude: slant range needs height above ground (`earshot.terrain.elevation`), not above sea
+level.
+
+Sample: 200 grid cells drawn at random among cells with mean rate >= 0.5 close props per 30 min (stratify by
+region), on the three days; for each cell, the count of distinct props within 2.5 km slant range in every
+30 min window from 08:00 to 18:00 local (20 windows per day).
+
+Method: per cell, variance / mean (dispersion index) with an interval; Poisson vs negative binomial by
+likelihood ratio, with the windows of one cell treated as one cluster. Report how P(>= 2 per 30 min) changes
+between the two at the same mean. Check whether hour of day explains the overdispersion (fit with an hourly
+mean).
+
+Deliverable: `scripts/flyby_dispersion.py`, `results/exposure/dispersion_SUMMARY.md` with the dispersion
+distribution, the model comparison and corrected shares for T6's table.
+
+Acceptance: reruns from the parquet files; every number traced to a CSV in `results/exposure/`.
+
+## T8. Are chance hits independent? (diagnostic of the score)
+
+Why: at a wrong place each flight test should be an independent chance hit (z > 4) with probability
+`P_CHANCE` = 0.019, so hits per candidate ~ Binomial(n flights, 0.019). Four of the five false "located" so far
+came from the same sound counted several times (circling aircraft, a formation; also ADS-B / TIS-B
+duplicates). We need to know whether more such correlation remains. See `docs/data_science.md` sections 1-2.
+
+Sample: the 10 synthetic recordings (`results/e5c/case*/spec.npz`, `loudness.npz`) against their own day
+(`data/adsb_20250715_conus_low.parquet`); per recording 200 random wrong (place, start) pairs at least 5 km and
+5 min from the truth, inside the search box and window. Use `full_score` from `scripts/tbd_search.py` as it is
+(do not change it); its details give the found flights and the tested count.
+
+Method:
+- per candidate: n tested, k found. Compare the distribution of k with Binomial(n, p) at the pooled p:
+  dispersion index, and a goodness-of-fit test with candidates clustered by recording;
+- clustering: do hits concentrate on a few aircraft (the same hex found at many wrong places), on certain
+  times, or on certain areas? List the aircraft found at the most wrong places with their track type
+  (circling, straight, formation, duplicate id);
+- the pooled p per recording, and its spread across recordings (is 0.019 from one real recording typical?).
+
+Deliverable: `scripts/chance_hits.py`, `results/chance_hits/SUMMARY.md` with the table per recording, the
+dispersion result, the top repeat aircraft and what makes them repeat.
+
+Acceptance: at least 1,500 candidates in total; at most 2 CONUS processes; numbers traced to a CSV.
+
 ## Not for the intern
 
 Verdict calibration, the negative runs and the scoring rules (in progress by Claude). T1 (two-stage dense
