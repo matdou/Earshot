@@ -12,20 +12,30 @@ We selected **20 sites** across **8 US states** (`IL`, `MA`, `ME`, `MO`, `NY`, `
 1. **`DEFAULT` vs. `CUSTOM` switch mismatch (continuous 12.43 h files):** Every site with `upload_issue` empty has `CONFIG.TXT` specifying a 55 s recording / 5 s sleep duty cycle at **48,000 Hz** (`Medium` gain), yet the physical AudioMoth switch was left in `DEFAULT`. As a result, each unit recorded continuous uncompressed 16-bit WAV files up to the FAT32 4 GiB limit (`4,294,944,488` bytes, **44,739 s / 12.43 h**), including a 488-byte WAV header (`LIST`/`INFO` metadata chunk with `data` starting at offset 480).
 2. **Zero-byte trailing WAVs:** Once the SD card filled up with continuous 4 GiB WAVs, 14 of the 20 recorders continued creating **1 to 1,015 zero-byte `.WAV` entries** in the ZIP archive.
 3. **`1970*` timestamps:** 4 of the 20 sites (`ESID#175`, `426`, `755`, `756`) contain 1–2 initial files named `19700101_000000.WAV` written before the real-time clock was set.
-4. **AudioMoth RTC drift:** Comparing spectrogram CPA against ADS-B CPA on `ESID#377` shows an ~55 s clock offset (`t ≈ 1210 s` acoustic vs. `1150.5 s` nominal filename clock), confirming why blind local search needs a start-time window around the nominal WAV filename timestamp.
 
 ---
 
-## 2. Spectrogram & ADS-B Match Results (`results/eclipse_pilot/labels.csv`)
+## 2. Spectrogram Labels, ADS-B Matching & Clock Offsets (`results/eclipse_pilot/labels.csv`)
 
-We extracted 5–21 minute daytime WAV excerpts (`data/eclipse_pilot/ESID_<id>/`, gitignored) via HTTP Range requests, computed 60–450 Hz whitened spectrograms (`data/eclipse_pilot/spectrograms/`), and fetched `2024.04.08` ADS-B tracks (`data/eclipse_pilot/adsb/esid_<id>_20240408.parquet`, ±30 km box).
+Running `python scripts/eclipse_pilot.py` rebuilds `results/eclipse_pilot/labels.csv` end-to-end. Each row records:
+- `t_in_file`: acoustic closest-approach time (s) fitted directly to the spectrogram ridge (`_fit` in `earshot/events.py`) when `source == "spectrogram"` (`NaN` when `source == "adsb_only"`).
+- `source`: `spectrogram` (backed by a spectrogram Doppler sweep) vs. `adsb_only` (ADS-B pass within 6 km with no clear spectrogram ridge).
+- `adsb_cpa_s` & `clock_offset_s`: predicted received CPA time from ADS-B (`t_em + r/343 - t0`) and measured recorder clock offset (`t_in_file - adsb_cpa_s`, s) on every matched flyby.
 
-- **6 of 20 sites (30 %)** have at least one **clearly visible/audible propeller Doppler sweep** in the extracted excerpt that matches an ADS-B-tracked propeller aircraft passing within 6 km (**8 matched prop flybys** + **1 unmatched visible prop sweep**):
-  1. **`ESID#917` (NY, 18.7 km from `K20N`):** `20240408_170233.WAV` at `t = 526.0 s` — Beechcraft Bonanza (`BE33`, hex `ac6f64`, CPA **1,627 m**, **60** ridge inliers, $f_0 = 122.2\text{ Hz}$); textbook 10-harmonic sweep across 75–440 Hz.
-  2. **`ESID#912` (MA, 6.2 km from `K1B6`):** `20240408_150603.WAV` — three matched prop flybys: Vans RV-7 (`RV7`, hex `a4efca`, CPA **1,108 m** at `t = 226.5 s`, **41** ridge inliers, $f_0 = 170.3\text{ Hz}$) plus two Piper Cherokees (`P28A`, hex `a2ba3f`, CPA **1,178 m** at `t = 335.5 s`, **25** inliers; hex `a46abc`, CPA **5,411 m** at `t = 461.5 s`, **20** inliers).
-  3. **`ESID#910` (NY, 17.4 km from `K0G7`):** `20240408_124049.WAV` at `t = 369.0 s` — Cessna 172 (`C172`, hex `a4023d`, CPA **4,921 m**, **32** ridge inliers, $f_0 = 73.5\text{ Hz}$).
-  4. **`ESID#786` (OH, 18.3 km from `KCGF`):** `20240408_174126.WAV` at `t = 605.0 s` — Cessna 152 (`C152`, hex `a5ac16`, CPA **2,078 m**, **16** ridge inliers, $f_0 = 321.4\text{ Hz}$); clear 6-harmonic sweep across `t = 560–635 s`.
-  5. **`ESID#756` (TX, 6.6 km from `KHQZ`):** `20240408_182138.WAV` at `t = 278.0 s` — Piper Cherokee (`P28A`, hex `a3ca22`, CPA **5,923 m**, **17** ridge inliers, $f_0 = 74.3\text{ Hz}$), plus an earlier visible 4-harmonic prop sweep at `t = 225.0 s` without an ADS-B track (`matched_hex` empty).
-  6. **`ESID#377` (OH, 5.4 km from `KSGH`):** `20240408_154747.WAV` at `t = 1210.0 s` — Diamond DA40 (`DA40`, hex `a519b3`, CPA **1,415 m**, **11** ridge inliers, $f_0 = 422.3\text{ Hz}$); strong 6-harmonic sweep at `t = 1190–1240 s` (~55 s after ADS-B CPA due to AudioMoth clock offset).
-- **2 additional sites (`ESID#755`, `ESID#757`)** have 7 close business/commercial jet passes (`B38M` at 1,599 m, `H25B` at 2,851 m, `A319`/`C68A`/`BE40` at 4.2–5.8 km) logged as `jet` windows in `labels.csv`, and **5 more sites (`ESID#175`, `281`, `426`, `762`, `921`)** have ADS-B prop flybys later in their 12.4-hour recordings (`t = 1,057–3,495 s`).
-- **3 rural border/northern sites (`ESID#333`, `341` in Maine; `ESID#792` in SW Texas)** had zero `adsb.lol` receiver coverage in their 30 km bounding box on `2024-04-08`.
+### Matched Propeller Flybys (`source == "spectrogram"`) & Clock Offsets
+
+| Site | File | Aircraft (`hex`) | CPA (m) | Heard `t_in_file` (s) | `adsb_cpa_s` (s) | `clock_offset_s` (s) | Inliers | $f_0$ (Hz) |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| `ESID_0377` (OH) | `20240408_154747.WAV` | `DA40` (`a519b3`) | 1,415.0 | **1,202.2** | 1,150.5 | **+51.7** | 21 | 73.7 |
+| `ESID_0756` (TX) | `20240408_182138.WAV` | `P28A` (`a3ca22`) | 5,923.0 | **253.9** | 278.0 | **-24.1** | 18 | 76.0 |
+| `ESID_0786` (OH) | `20240408_174126.WAV` | `C152` (`a5ac16`) | 2,077.8 | **607.0** | 605.0 | **+2.0** | 27 | 157.1 |
+| `ESID_0910` (NY) | `20240408_124049.WAV` | `C172` (`a4023d`) | 4,921.3 | **369.0** | 369.0 | **+0.0** | 32 | 73.5 |
+| `ESID_0912` (MA) | `20240408_150603.WAV` | `RV7` (`a4efca`) | 1,108.0 | **227.0** | 226.5 | **+0.5** | 44 | 167.3 |
+| `ESID_0912` (MA) | `20240408_150603.WAV` | `P28A` (`a2ba3f`) | 1,178.0 | **336.0** | 335.5 | **+0.5** | 33 | 74.3 |
+| `ESID_0912` (MA) | `20240408_150603.WAV` | `P28A` (`a46abc`) | 5,410.5 | **475.5** | 461.5 | **+14.0** | 23 | 72.6 |
+| `ESID_0917` (NY) | `20240408_170233.WAV` | `BE33` (`ac6f64`) | 1,626.6 | **522.9** | 526.0 | **-3.1** | 60 | 122.2 |
+
+### Findings on Clock Offsets & Audibility
+- **6 of 20 sites (30 %)** have at least one clear propeller Doppler sweep in the spectrogram matched to an ADS-B aircraft within 6 km (**8 matched prop sweeps**).
+- **Clock offset consistency:** At 4 of the 6 sites (`ESID#910`, `ESID#912`, `ESID#917`, `ESID#786`), the AudioMoth filename clock agrees with ADS-B UTC within **-3.1 s to +2.0 s** on all close passes (including both 1.1 km passes on `ESID#912`, which both measure **+0.5 s**, and `ESID#910` at **0.0 s**; the distant 5.4 km pass `a46abc` on `ESID#912` has shallow CPA uncertainty at **+14.0 s**). Larger offsets occur on `ESID#377` (**+51.7 s** on a 1.4 km DA40 pass, indicating ~1 min RTC drift) and on the distant 5.9 km pass at `ESID#756` (**-24.1 s**).
+- **`adsb_only` passes:** 9 additional passes within 6 km (`ESID#426` BE9L at 5.56 km and 8 jet passes on `ESID#755`, `756`, `757`) have no clear tonal spectrogram ridge and are flagged with `source = "adsb_only"` and `t_in_file = NaN`.
