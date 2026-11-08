@@ -40,3 +40,10 @@ def test_exposure_outputs():
     hr_df = pd.read_csv(hr_path)
     assert len(hr_df) >= 24
     assert {"day", "local_hour", "share_all_ge1_per_30m", "share_cov_ge1_per_30m"}.issubset(set(hr_df.columns))
+
+    coarse_df = pd.read_csv(coarse_path)
+    assert "elev_m" in coarse_df.columns
+    denver = coarse_df[(coarse_df["lat"].between(39.5, 40.1)) & (coarse_df["lon"].between(-105.3, -104.6))]
+    assert len(denver) >= 1
+    assert float(denver["elev_m"].mean()) > 1400.0
+    assert float(denver["daytime_mean_props_per_hr"].max()) > 0.5
