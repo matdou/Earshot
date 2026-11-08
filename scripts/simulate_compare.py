@@ -94,7 +94,7 @@ def main():
     ap.add_argument("--winner-from", help="git revision to read the case's tbd.json from (if the file was rerun)")
     ap.add_argument("--point", nargs=4, action="append", metavar=("NAME", "LAT", "LON", "START"), default=[])
     ap.add_argument("--out")
-    ap.add_argument("--seed", type=int, default=12345, help="renderer seed (not the test case's own seed)")
+    ap.add_argument("--seed", type=int, help="renderer seed (default: the test case's own seed with --case, else 12345)")
     ap.add_argument("--redraw")
     ap.add_argument("--cmap", default="magma")
     ap.add_argument("--width", type=float, default=16.0)
@@ -113,6 +113,9 @@ def main():
         w = tbd["best"]
         a.point = [("truth", t["lat"], t["lon"], t["start"]), ("answer", w["lat"], w["lon"], w["start"])] + a.point
         a.out = a.out or f"results/simulate/{os.path.basename(d)}"
+        if a.seed is None:  # e5_blind_synthetic.py renders case k with --seed k
+            a.seed = int(os.path.basename(d)[4:7])
+    a.seed = 12345 if a.seed is None else a.seed
     pts = [(n, float(la), float(lo), float(s)) for n, la, lo, s in a.point]
     real = Spectrogram.load(a.spec)
     dur = float(real.t[-1])
