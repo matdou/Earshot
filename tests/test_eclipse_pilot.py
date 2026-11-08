@@ -35,6 +35,14 @@ def test_eclipse_pilot_sites_and_labels_csv():
     assert sites["state"].nunique() >= 6
 
     labels = pd.read_csv(labels_path)
-    required_cols = {"site", "file", "t_in_file", "type", "matched_hex", "closest_distance_m"}
+    required_cols = {
+        "site", "file", "t_in_file", "source", "type",
+        "matched_hex", "closest_distance_m", "adsb_cpa_s", "clock_offset_s",
+    }
     assert required_cols.issubset(set(labels.columns))
-    assert len(labels) >= 5
+    assert set(labels["source"].unique()).issubset({"spectrogram", "adsb_only"})
+    spec_rows = labels[labels["source"] == "spectrogram"]
+    adsb_rows = labels[labels["source"] == "adsb_only"]
+    assert len(spec_rows) >= 8
+    assert spec_rows["t_in_file"].notna().all()
+    assert adsb_rows["t_in_file"].isna().all()
