@@ -131,7 +131,8 @@ def cpa_rows(segs, grid, r_max, step_s=10):
 
 
 S_SPIKE = 3.0  # sweep activity (robust z) counted as "a moving tone is present"
-TIME_TOL = 15.0  # s; a 1 km cell centre can be ~700 m from the truth, shifting a CPA by ~10-15 s
+TIME_TOL = 5.0  # s; on the 500 m grid a cell centre is <= 350 m from the truth (CPA shift ~5 s); +-15 s let
+#                too many chance tones in (true-area shortlist rank, 15 s -> 5 s: Seattle 106 -> 19, Ames 205 -> 57, LA 44 -> 4)
 
 
 def shortlist(rows_p, rows_j, starts, Rmap, t_spec, peaks, dur, n_cells, map_kind="slope"):
@@ -276,6 +277,9 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
 # dense grid first (250 m over +-2.25 km, start +-20 s), then fine steps from the best few points.
 N_SHORT = 100   # distinct (region, start) candidates fully scored
 N_REFINE = 10   # best of those searched locally (~1 min each)
+# two-stage variant of the dense grid: 500 m coarse points at odd multiples of 250 m (+-250 ... +-2250, so the
+# coarse pass covers the full +-2.25 km reach and stays on the 250 m dense lattice), then 250 m around the best
+COARSE_HALF, COARSE_STEP, COARSE_DTS, N_COARSE = 2250.0, 500.0, (-10.0, 0.0, 10.0), 6
 DENSE_HALF, DENSE_STEP, DENSE_DTS = 2250.0, 250.0, (-20.0, -10.0, 0.0, 10.0, 20.0)
 FINE_STEPS = ((250.0, (-5.0, 0.0, 5.0)), (100.0, (-2.0, 0.0, 2.0)))
 REFINE_STEPS = FINE_STEPS
@@ -309,8 +313,10 @@ def near(segs, center, r):
 
 
 def local_search(sp, logpow, ld, props, jets, center, T0, bases=None, p_chance=None, n_seeds=3):
-    """Dense grid around (center, T0) with the pick's spatial baselines (cheap), then `refine` from the
-    best `n_seeds` points with fresh baselines. Returns (score, O, start, details)."""
+    """Two-stage coarse-to-fine grid around (center, T0) with the pick's spatial baselines (cheap):
+    first a 500 m coarse pass over +-2.25 km with start offsets -10/0/+10 s, then a 250 m pass around the
+    best coarse areas across +-20 s, followed by `refine` from the best `n_seeds` points with fresh
+    baselines. Returns (score, O, start, details)."""
     # exact pre-filter: a flight farther than (reach + scoring radius) from the region centre can never be
     # scored at any point this search visits (props: 9 km horizontal; jets: 3 km slant for loudness)
     reach = float(np.hypot(DENSE_HALF, DENSE_HALF)) + 1000.0  # grid corner + fine steps (< 500 m)
@@ -318,16 +324,76 @@ def local_search(sp, logpow, ld, props, jets, center, T0, bases=None, p_chance=N
     jets = near(jets, center, reach + 3000.0)
     if bases is None:
         _, _, bases = full_score(sp, logpow, ld, props, jets, np.r_[center[0], center[1], 1.5], T0, p_chance=p_chance)
-    offs = np.arange(-DENSE_HALF, DENSE_HALF + 1, DENSE_STEP)
-    pts = []
-    for dx in offs:
-        for dy in offs:
-            for d in DENSE_DTS:
-                O = np.array([center[0] + dx, center[1] + dy, 1.5])
-                pts.append((full_score(sp, logpow, ld, props, jets, O, T0 + d, bases=bases, p_chance=p_chance)[0], O, T0 + d))
-    pts.sort(key=lambda z: -z[0])
-    fin = [refine(sp, logpow, ld, props, jets, O, t, p_chance=p_chance) for _, O, t in pts[:n_seeds]]
+    seen = {}
+
+    def eval_pt(dx, dy, d):
+        key = (float(dx), float(dy), float(d))
+        if key not in seen:
+            O = np.array([center[0] + dx, center[1] + dy, 1.5])
+            sc = full_score(sp, logpow, ld, props, jets, O, T0 + d, bases=bases, p_chance=p_chance)[0]
+            seen[key] = (sc, O, T0 + d)
+        return seen[key][0]
+
+    # Stage 1: coarse 500 m grid over [-2250, 2250] with start offsets (-10, 0, +10 s)
+    offs_c = np.arange(-COARSE_HALF, COARSE_HALF + 1, COARSE_STEP)
+    coarse_cells = []
+    for cx in offs_c:
+        for cy in offs_c:
+            best_c = max(eval_pt(cx, cy, d) for d in COARSE_DTS)
+            coarse_cells.append((best_c, cx, cy))
+    coarse_cells.sort(key=lambda z: -z[0])
+    areas = []
+    for _, cx, cy in coarse_cells:
+        if all(np.hypot(cx - ax, cy - ay) >= COARSE_STEP for ax, ay in areas):
+            areas.append((cx, cy))
+            if len(areas) >= N_COARSE:
+                break
+
+    # Stage 2: 250 m pass around the top coarse areas across all DENSE_DTS (-20..+20 s)
+    for rank, (cx, cy) in enumerate(areas):
+        rad = 500.0 if rank < 2 else DENSE_STEP
+        sub = np.arange(-rad, rad + 1, DENSE_STEP)
+        for ox in sub:
+            dx = cx + ox
+            if abs(dx) > DENSE_HALF:
+                continue
+            for oy in sub:
+                dy = cy + oy
+                if abs(dy) > DENSE_HALF:
+                    continue
+                for d in DENSE_DTS:
+                    eval_pt(dx, dy, d)
+
+    pts = sorted(seen.values(), key=lambda z: -z[0])
+    seeds = []
+    for item in pts:
+        if all(np.hypot(*(item[1][:2] - s[1][:2])) >= DENSE_STEP for s in seeds):
+            seeds.append(item)
+            if len(seeds) >= n_seeds:
+                break
+    if len(seeds) < n_seeds:
+        seeds = pts[:n_seeds]
+    fin = [refine(sp, logpow, ld, props, jets, O, t, p_chance=p_chance) for _, O, t in seeds]
     return max(fin, key=lambda z: z[0])
+
+
+PROBE_OFFS, PROBE_DTS = (-1500.0, -750.0, 0.0, 750.0, 1500.0), (-10.0, 0.0, 10.0)
+
+
+def probe(sp, logpow, ld, props, jets, center, T0, bases, p_chance=None):
+    """Best score on a coarse grid (5 x 5 at 750 m, start -10/0/+10 s) around a shortlisted point, with the
+    point's own baselines. The score peak is a few hundred metres wide and a shortlist cell centre can be 1-1.5 km
+    from the truth, so the centre score alone ranks the true area badly (Wichita: 67th of 100 by centre score,
+    first by probe). Used to choose which candidates get the local search."""
+    reach = float(np.hypot(PROBE_OFFS[-1], PROBE_OFFS[-1]))
+    props, jets = near(props, center, reach + 9000.0), near(jets, center, reach + 3000.0)
+    best = -np.inf
+    for dx in PROBE_OFFS:
+        for dy in PROBE_OFFS:
+            for d in PROBE_DTS:
+                O = np.array([center[0] + dx, center[1] + dy, 1.5])
+                best = max(best, full_score(sp, logpow, ld, props, jets, O, T0 + d, bases=bases, p_chance=p_chance)[0])
+    return best
 
 
 def final_verdict(results):
@@ -418,9 +484,16 @@ def main():
                                    lambda: full_score(sp, logpow, ld, props, jets, O, starts[k]),
                                    key=[int(c), int(k), ground])
         first.append((sc, c, k, bases))
-    first.sort(key=lambda z: -z[0])
+    # choose the candidates for the local search by a cheap probe around each, not by the centre score alone
+    probes = {}
+    for i, (sc, c, k, bases) in enumerate(first):
+        probes[(c, k)] = cache.run(f"probe candidate {i + 1}/{len(first)}",
+                                   lambda: probe(sp, logpow, ld, props, jets, grid[c], starts[k], bases, p_chance=pc),
+                                   key=[int(c), int(k), ground])
+    first.sort(key=lambda z: -probes[(z[1], z[2])])
     t_score = time.time() - tic - t_proxy
-    print(f"shortlist scored {time.time() - tic:.0f}s; top {[round(z[0], 1) for z in first[:8]]}", flush=True)
+    print(f"shortlist scored and probed {time.time() - tic:.0f}s; top probes "
+          f"{[round(probes[(z[1], z[2])], 1) for z in first[:8]]}", flush=True)
     def search_candidate(rank, sc0, c, k, bases):
         center, T0 = grid[c].copy(), starts[k]
         best = (sc0, np.array([center[0], center[1], 1.5]), T0, None)
@@ -431,7 +504,7 @@ def main():
             best = (best[0], best[1], best[2], det)
         sc, O, T, det = best
         R = 6371000.0
-        row = dict(score=float(sc), proxy=float(proxy[c, k]), refined=rank < a.n_refine,
+        row = dict(score=float(sc), proxy=float(proxy[c, k]), probe=float(probes[(c, k)]), refined=rank < a.n_refine,
                    lat=float(lat0 + np.rad2deg(O[1] / R)),
                    lon=float(lon0 + np.rad2deg(O[0] / (R * np.cos(np.deg2rad(lat0))))), start=float(T), **det)
         if truth_xy is not None:
@@ -449,7 +522,7 @@ def main():
     results.sort(key=lambda r: -r["score"])
     top = results[0]
     label, p, gap, lam = final_verdict(results)
-    timings = dict(load_and_proxy=t_proxy, score_shortlist=t_score, local_search=time.time() - tic - t_proxy - t_score)
+    timings = dict(load_and_proxy=t_proxy, score_and_probe_shortlist=t_score, local_search=time.time() - tic - t_proxy - t_score)
     summary = dict(best=top, verdict=label, p_value=p, margin=gap, tail_rate=lam, p_chance=pc, runtime_s=time.time() - tic,
                    timings=timings,
                    all=results)
