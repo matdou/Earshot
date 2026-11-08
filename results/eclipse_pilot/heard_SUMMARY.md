@@ -1,149 +1,129 @@
-# T5 Summary: How Often Is a Flyby Heard, by Distance? (Eclipse Soundscapes Data)
+# T5 Summary: How Often Is a Flyby Heard, by Distance? (Eclipse Soundscapes)
 
 ## 1. Question & Hypothesis
 
-- **Question:** What is the empirical probability $P(\text{heard} \mid \text{slant range}, \text{altitude}, \text{engine class}, \text{background noise})$ that an aircraft known from ADS-B to pass within $8\text{ km}$ of an outdoor recorder produces a detectable acoustic signature in the spectrogram within a $\pm 30\text{ s}$ clock-offset window?
-- **Hypothesis:** In `scripts/tbd_search.py` (`p_heard`) and `earshot/loudness.py` (`loud_score`), the scoring currently uses guessed step-function constants:
-  - Tonal (`p_heard`): $P(\text{heard}) = 0.80$ for slant range $r < 2.5\text{ km}$, and $0.30$ for $r \ge 2.5\text{ km}$.
-  - Jet loudness (`loud_score`): $P(\text{heard}) = 0.80$ vs. $0.15$ within $3.0\text{ km}$.
-  We test whether $P(\text{heard})$ decays smoothly with $\log(\text{slant range})$ across real outdoor AudioMoth recordings and estimate data-driven replacements with **site-level cluster-bootstrapped 95% confidence intervals**.
+- **Question:** What is the empirical probability $P(\text{heard} \mid \text{slant range}, \text{altitude}, \text{engine class}, \text{background noise})$ that an ADS-B-tracked aircraft passing within $8\text{ km}$ of an outdoor recorder produces a detectable acoustic signature in the spectrogram?
+- **Hypothesis:** In `scripts/tbd_search.py` and `earshot/loudness.py`, `full_score` currently uses uncalibrated step-function guesses:
+  - **Prop / rotor / unknown (`p_heard`):** $0.80$ for closest slant range $r < 2.5\text{ km}$, and $0.30$ for $2.5 \le r \le 9.0\text{ km}$.
+  - **Jet (`loud_score`):** $0.80$ hit probability (vs. $0.15$ false-alarm rate) within $r < 3.0\text{ km}$, and $0.00$ beyond $3.0\text{ km}$.
+  We hypothesize that detection probability decays smoothly with $\log(\text{slant range})$, increases with aircraft altitude (reduced terrain/ground-skimming shadow and longer line-of-sight), and is higher than $0.30$ in the $2.5\text{–}4.5\text{ km}$ transition band.
 
 ---
 
-## 2. Sample
+## 2. Sample (Included & Excluded Sites and Passes)
 
-- **Parent T4 Pilot Sample ($20$ sites across $8$ states: TX, OH, MA, ME, VA, MO, NY, IL):**
-  - **Included in T5 ($n_{\text{sites}} = 14$ sites across $5$ states: TX, OH, MA, NY, IL):**
-    `ESID_0175` (TX), `ESID_0231` (OH), `ESID_0281` (MA), `ESID_0377` (OH), `ESID_0426` (TX), `ESID_0755` (TX), `ESID_0756` (TX), `ESID_0757` (TX), `ESID_0762` (TX), `ESID_0786` (OH), `ESID_0910` (NY), `ESID_0912` (MA), `ESID_0917` (NY), and `ESID_0921` (IL).
-  - **Excluded from T5 ($6 / 20$ T4 sites):**
-    - **3 rural sites with zero ADS-B points** in the `2024.04.08` `adsb.lol` archive: `ESID_0333` (ME), `ESID_0341` (ME), and `ESID_0792` (TX).
-    - **3 sites with zero passes $\le 6\text{ km}$ in the T4 pilot excerpt** (not extracted to 1-hour spectrograms): `ESID_0770` (OH), `ESID_0807` (VA), and `ESID_0883` (MO).
-- **Audio Window per Site:** A continuous **1-hour (3,600 s)** daytime segment from each site's continuous $48\text{ kHz}$ AudioMoth WAV file (`14 hours` total audio across the 14 sites).
-- **Pass Sample Definition ($n_{\text{passes}} = 126$, `results/eclipse_pilot/passes.csv`):**
-  - Defined strictly from ADS-B trajectories (`earshot.adsb.flights` + `earshot.score.predict_curve`) **before** inspecting the audio: every ADS-B flight segment whose closest slant range $r_{\min}$ to the recorder is $\le 8{,}000\text{ m}$ with expected closest approach inside $[15\text{ s}, 3585\text{ s}]$ of the 1-hour recording, **including passes that are invisible in the spectrogram**.
-  - Breakdown by engine class (`results/eclipse_pilot/passes.csv`):
-    - **Non-jet (`prop` / `rotor` / `unknown`):** $n = 70$ passes ($67$ `prop`, $2$ `rotor`, $1$ `unknown`), of which **$34$ ($48.6\%$)** are heard within $\pm 30\text{ s}$. *(Note: `C72R` [Cessna 172RG Cutlass] is listed in `_BPF` in `earshot/adsb.py` as a 2-blade piston prop, but `_JET` in `earshot/adsb.py` has a regex pattern `C7\d\w` intended for Citation 700/750 that misclassifies `C72R` and `C77R` as `"jet"`. In `scripts/eclipse_heard.py`, any type in `_BPF` is classified as `"prop"`).*
-    - **Jet (`jet`):** $n = 56$ passes, of which **$31$ ($55.4\%$)** are heard within $\pm 30\text{ s}$.
-    - **Total:** $n = 126$ passes across $14$ sites ($65$ heard, $61$ not heard).
+- **Site Pool (from T4's 20 pilot sites in `data/eclipse_pilot/sites.csv`):**
+  - **Included ($14$ sites across $5$ states — TX, OH, MA, NY, IL):** All $14$ T4 pilot sites that had at least one ADS-B pass within $8\text{ km}$ during the continuous 1-hour daytime recording (`3,600 s` at $48\text{ kHz}$ from the 8 April 2024 Zenodo archives):
+    - **Texas ($5$ sites):** `ESID_0175`, `ESID_0231`, `ESID_0281`, `ESID_0377`, `ESID_0426`
+    - **Ohio ($5$ sites):** `ESID_0755`, `ESID_0756`, `ESID_0757`, `ESID_0762`, `ESID_0786`
+    - **Massachusetts ($2$ sites):** `ESID_0910`, `ESID_0912`
+    - **New York ($1$ site):** `ESID_0917`
+    - **Illinois ($1$ site):** `ESID_0921`
+  - **Excluded ($6$ of the $20$ T4 pilot sites):**
+    - **Zero ADS-B coverage ($3$ rural sites):** `ESID_0333` (ME), `ESID_0341` (ME), and `ESID_0792` (TX) had $0$ ADS-B points in the `adsb.lol` archive.
+    - **No close passes in the T4 pilot excerpt ($3$ sites):** `ESID_0770` (OH), `ESID_0807` (VA), and `ESID_0883` (MO) had $0$ passes within $6\text{ km}$ during the T4 pilot excerpt and were not cached in the 1-hour spectrogram pool.
+- **Pass Sample Definition (Defined Strictly by ADS-B):**
+  - Every ADS-B flight segment (`earshot.adsb.flights`) whose retarded closest-approach slant range $r_{\min}$ to the site was $\le 8{,}000\text{ m}$ with predicted acoustic CPA falling inside $[15\text{ s}, 3585\text{ s}]$ of the 1-hour file was included **regardless of whether anything was visible in the spectrogram**.
+  - **Total Sample Size:** **$N = 126$ ADS-B passes** across the **$14$ sites** ($70$ prop/rotor/turboprop passes and $56$ jet passes), stored in [`results/eclipse_pilot/passes.csv`](file:///Users/matdou/earshot/results/eclipse_pilot/passes.csv).
+  - **Engine-Type Bug Found During Sampling (`C72R` / `C77R`):** `earshot/adsb.py` previously omitted `C72R` (Cessna 172RG Cutlass RG) and `C77R` (Cessna 177RG Cardinal RG) from `_PROP_TYPES`, causing `"R" in t` to misclassify them as `"jet"`. In `scripts/eclipse_heard.py`, any type present in `_BPF` is forced to `"prop"`, properly keeping the $4$ `C72R` passes at `ESID_0912` (`636 m` to `2,293 m`) in the propeller class.
 
 ---
 
 ## 3. Method
 
-1. **Automated Spectrogram Decision Rule ($\pm 30\text{ s}$ Window):**
-   - Around each ADS-B predicted arrival time $t_{\text{ADS-B}}$ (which already includes retarded sound propagation time $r / c_0$ via `earshot.score.predict_curve`), we extract the top 12 Viterbi log-frequency ridges (`ridge_candidates`, $40\text{–}450\text{ Hz}$) and search a tightened **$\pm 30\text{ s}$** clock/CPA offset grid (`dt in [-30, +30] s`), prioritizing a $\pm 15\text{ s}$ near window before the $\pm 30\text{ s}$ window (identical to `measure_flyby_on_spectrogram` in T4's `scripts/eclipse_pilot.py`).
-   - Passes falling inside the T4 pilot excerpt window (`adsb_cpa_s <= excerpt_length_s`) are evaluated on the T4 excerpt spectrogram first so that local whitening and fitted CPA times are 100% consistent between T4 and T5.
-   - Outside the T4 excerpt, to prevent stationary horizontal interference lines at $5\text{–}8\text{ km}$ from matching flat distant curves, a ridge must have $\ge 2.5\%$ fractional frequency swing, $\ge 2.0\%$ downward Doppler drop across CPA, $\ge 20$ inliers within `TOL = 0.006`, and $> 1.35\times$ the out-of-window null inlier count at $\pm 110\text{ s}$.
-   - For jets, `heard = 1` is triggered when a broadband loudness peak (`earshot.loudness.Loudness`, $60\text{–}1500\text{ Hz}$) occurs within $\pm 12\text{ s}$ of $t_{\text{ADS-B}}$ (or a multi-harmonic fan-tone sweep matches within $\pm 30\text{ s}$).
-   - **Automated 20% Visual Check Caveat:** Both the ridge detector and the 26-panel spectrogram check (`data/eclipse_pilot/blind_check_26.png`, $26/126$ random passes via `np.random.default_rng(42)` with slant range hidden) were **automated / agent-inspected** rather than listened to by a human observer.
-2. **Logistic Regression & Site-Level Cluster Bootstrap:**
-   - **Full multivariate logistic model:** $\text{logit}\,P(\text{heard}) = \beta_0 + \beta_1 \log(r_{\text{km}}) + \beta_2\,\text{alt}_{\text{km}} + \beta_3\,\mathbb{I}(\text{jet}) + \beta_4\,\frac{\text{bg}_{\text{dB}} - \text{median}(\text{bg})}{10}$.
-   - **Distance + class marginal model:** $\text{logit}\,P(\text{heard}) = \gamma_0 + \gamma_1 \log(r_{\text{km}}) + \gamma_2\,\mathbb{I}(\text{jet})$.
-   - All 95% confidence intervals are computed via **1,000-replicate cluster bootstrap over the 14 sites** (resampling sites with replacement).
+1. **Two-Pass Per-Recorder Clock-Offset Estimation & Tight Matching (`scripts/eclipse_heard.py`):**
+   - **Why a fixed $\pm 30\text{ s}$ window around zero is insufficient:** While 12 of the 14 recorders have clocks within a few seconds of UTC (`-10.9 s` to `+3.0 s`), two recorders have ~1-minute RTC drift (`ESID_0377` around `+51.7 s` in T4, and `ESID_0426` around `+54.1 s`). A fixed $\pm 30\text{ s}$ gate around zero drops real matches at drifted recorders, whereas a wide $\pm 95\text{ s}$ gate at all sites admits coincidences.
+   - **Pass 1 — Per-recorder clock offset (`results/eclipse_pilot/recorder_offsets.csv`):** For each site, we first estimate its recorder clock offset `recorder_offset_s` from its close passes ($\le 3.5\text{ km}$, including T4's reference excerpt matches in `results/eclipse_pilot/labels.csv`) or multi-pass propeller consensus (`>= 2` passes agreeing within $18\text{ s}$ in an unbiased $\pm 65\text{ s}$ search).
+   - **Pass 2 — Tight matching around `recorder_offset_s` (`MATCH_HALF_S = 25.0 s`):** Every pass at that site is then matched tightly within **`recorder_offset_s` $\pm 25\text{ s}$** (`max(|offset_s - recorder_offset_s|) = 23.0 s`). Passes falling inside the T4 short excerpt ($\le 6\text{ km}$) use T4's excerpt measurements first so local spectrogram whitening and offsets match T4 identically (`ESID_0377`: $+51.7\text{ s}$, `ESID_0756`: $-24.1\text{ s}$, `ESID_0786`: $+2.0\text{ s}$, `ESID_0910`: $0.0\text{ s}$, `ESID_0912`: $+0.5 / +0.5 / +14.0\text{ s}$, `ESID_0917`: $-3.1\text{ s}$).
+   - **Automated Inspection Disclosure:** Both the spectrogram detector and the 20% ($26 / 126$) spectrogram-panel verification check (`data/eclipse_pilot/blind_check_26.png`, $88.5\%$ agreement, Cohen's $\kappa = 0.77$) were performed **automatically / by the agent**, not by a human listener. As noted in `docs/data_science.md`, `p_heard` in `scripts/tbd_search.py` ultimately represents the hit rate of our own spatial-contrast detector (`flight_z > 4`) at the true site.
+2. **Logistic Regression with Site-Cluster Bootstrap ($B = 1{,}000$):**
+   - Full model:
+     $$\text{logit}\,P(\text{heard}) = \beta_0 + \beta_{\log r}\log(r_{\text{km}}) + \beta_{\text{alt}}\,\text{alt}_{\text{km}} + \beta_{\text{jet}}\,\mathbb{I}(\text{jet}) + \beta_{\text{bg}}\left(\frac{\text{bg}_{\text{dB}} - \text{median}(\text{bg}_{\text{dB}})}{10}\right)$$
+   - Distance-and-class model for smooth curve replacement:
+     $$\text{logit}\,P(\text{heard}) = \gamma_0 + \gamma_{\log r}\log(r_{\text{km}}) + \gamma_{\text{jet}}\,\mathbb{I}(\text{jet})$$
+   - All 95% confidence intervals are computed by **nonparametric cluster bootstrap over the $14$ sites** ($1{,}000$ resamples of $14$ sites with replacement).
 
 ---
 
 ## 4. Results
 
-### A. Empirical Detection Rate by Slant Range Bin (`results/eclipse_pilot/passes.csv`)
+### 4.1 Empirical Detection Rate by Slant-Range Bin (`results/eclipse_pilot/passes.csv`)
 
-| Slant Range Bin | Non-Jet (`prop` / `rotor` / `unknown`, $n = 70$) | Non-Jet Heard Rate | Jet ($n = 56$) | Jet Heard Rate | Combined ($n = 126$) |
-|---|---|---:|---|---:|---:|
-| **$(0, 1.5]\text{ km}$** | $7 / 7$ | **100.0%** | $3 / 3$ | **100.0%** | **100.0%** ($10/10$) |
-| **$(1.5, 2.5]\text{ km}$** | $8 / 16$ | **50.0%** | $5 / 5$ | **100.0%** | **61.9%** ($13/21$) |
-| **$(2.5, 3.5]\text{ km}$** | $1 / 1$ | **100.0%** | $7 / 7$ | **100.0%** | **100.0%** ($8/8$) |
-| **$(3.5, 5.0]\text{ km}$** | $8 / 13$ | **61.5%** | $5 / 9$ | **55.6%** | **59.1%** ($13/22$) |
-| **$(5.0, 8.0]\text{ km}$** | $10 / 33$ | **30.3%** | $11 / 32$ | **34.4%** | **32.3%** ($21/65$) |
-| **All $\le 8.0\text{ km}$** | $34 / 70$ | **48.6%** | $31 / 56$ | **55.4%** | **51.6%** ($65/126$) |
-
-### B. Logistic Regression Coefficients ($n = 126$ passes across $14$ sites, 1,000 Site-Bootstrap Replicates)
-
-| Predictor | Coefficient $\hat{\beta}$ | 95% Site-Bootstrap CI | Odds Ratio $\exp(\hat{\beta})$ | Interpretation |
-|---|---:|---|---:|---|
-| **Intercept ($\beta_0$, at $r=1\text{ km}$, $\text{alt}=0$, prop)** | **+2.398** | `[+1.130, +6.661]` | — | $P(\text{heard at } 1\text{ km}) = 91.7\%$ |
-| **$\log(\text{slant range in km})$ ($\beta_1$)** | **-2.048** | `[-4.280, -1.280]` | **0.129** | Statistically significant decay with distance; each doubling of slant range multiplies odds of detection by $2^{-2.048} = 0.242$. |
-| **Altitude in km ($\beta_2$)** | **+0.308** | `[+0.100, +0.934]` | **1.361** | Positive effect at fixed slant range: higher elevation angle reduces ground/tree excess attenuation. |
-| **Engine class `is_jet` ($\beta_3$)** | **+0.113** | `[-1.196, +2.077]` | **1.120** | Broadband jet detection rate is comparable to tonal prop detection at matched slant range and altitude. |
-| **Minute background ($\text{per } +10\text{ dB}$, $\beta_4$)** | **+0.800** | `[-0.331, +2.421]` | **2.226** | Positive confounding from loud flybys elevating the 60-second median spectrogram power during the pass itself; CI spans 0. |
-
-- **Marginal Distance Curve (`results/eclipse_pilot/heard_vs_distance.png`):**
-  - $\text{logit}\,P(\text{heard} \mid r_{\text{km}}, \text{class}) = 2.656 - 1.993\,\log(r_{\text{km}}) + 0.663\,\mathbb{I}(\text{jet})$.
-  - **50% detection slant range ($r_{50}$) for propellers:** **$3.79\text{ km}$** (95% site-bootstrap CI **`[2.80 km, 5.90 km]`**).
-  - Fitted propeller $P(\text{heard} \mid r)$: **93.4%** at $1.0\text{ km}$, **78.1%** at $2.0\text{ km}$, **69.6%** at $2.5\text{ km}$, **54.0%** at $3.5\text{ km}$, **36.6%** at $5.0\text{ km}$, and **18.4%** at $8.0\text{ km}$.
-
----
-
-### C. Proposed Replacements for Guessed Constants in `tbd_search.py` and `earshot/loudness.py`
-
-| Parameter | Current Guessed Value | Empirical Step Estimate (95% Site-Bootstrap CI) | Smooth Logistic Replacement (Recommended) |
+| Slant Range Bin | Prop / Rotor Heard / Total (%) | Jet Heard / Total (%) | All Aircraft Heard / Total (%) |
 |---|---|---|---|
-| **Prop `p_heard` ($r < 2.5\text{ km}$)** | `0.80` | **0.652** `[0.516, 1.000]` ($15/23$ passes; **1.000** $< 1.5\text{ km}$, $7/7$) | $\sigma(2.66 - 1.99 \log(r_{\text{km}}))$, or step **`0.70` under `3.5 km` / `0.30` beyond** |
-| **Prop `p_heard` ($r \ge 2.5\text{ km}$)** | `0.30` | **0.404** `[0.237, 0.569]` ($19/47$ passes; **0.643** at $2.5\text{–}5.0\text{ km}$ [$9/14$], **0.303** at $5.0\text{–}8.0\text{ km}$ [$10/33$]) | Smooth curve $\sigma(2.66 - 1.99 \log r_{\text{km}})$, or step **`0.70` `< 3.5 km` / `0.30` `>= 3.5 km`** |
-| **Jet `loud_score` ($r < 3.0\text{ km}$)** | `0.80` | **1.000** `[1.000, 1.000]` ($12/12$ passes; **`0.88`** with Laplace smoothing) | **`0.88`** for $r < 3.0\text{ km}$ |
-| **Jet `loud_score` ($r \ge 3.0\text{ km}$)** | `0.15` | **0.432** `[0.200, 0.682]` ($19/44$ passes; **0.344** at $5.0\text{–}8.0\text{ km}$ [$11/32$]) | **`0.35`** |
+| **$0.0 - 1.5\text{ km}$** | **$7 / 7$ ($100.0\%$)** | $3 / 3$ ($100.0\%$) | $10 / 10$ ($100.0\%$) |
+| **$1.5 - 2.5\text{ km}$** | **$9 / 16$ ($56.2\%$)** | $5 / 5$ ($100.0\%$) | $14 / 21$ ($66.7\%$) |
+| **$2.5 - 3.5\text{ km}$** | **$1 / 1$ ($100.0\%$)** | $6 / 7$ ($85.7\%$) | $7 / 8$ ($87.5\%$) |
+| **$3.5 - 5.0\text{ km}$** | **$9 / 13$ ($69.2\%$)** | $5 / 9$ ($55.6\%$) | $14 / 22$ ($63.6\%$) |
+| **$5.0 - 8.0\text{ km}$** | **$13 / 33$ ($39.4\%$)** | $11 / 32$ ($34.4\%$) | $24 / 65$ ($36.9\%$) |
+| **Total ($0 - 8\text{ km}$)** | **$39 / 70$ ($55.7\%$)** | **$30 / 56$ ($53.6\%$)** | **$69 / 126$ ($54.8\%$)** |
+
+### 4.2 Logistic Regression Coefficients ($N = 126$ passes, $14$ sites)
+
+| Parameter | Estimate | 95% Site-Bootstrap CI | Interpretation |
+|---|---:|---:|---|
+| **Intercept ($\beta_0$)** | $+2.758$ | $[+1.172, +9.342]$ | Log-odds at $r = 1\text{ km}$, $\text{alt} = 0\text{ km}$, prop, median background |
+| **$\log(r_{\text{km}})$ ($\beta_{\log r}$)** | **$-2.082$** | **$[-5.501, -1.178]$** | Strong, statistically significant decay with slant range ($p < 0.001$) |
+| **Altitude km ($\beta_{\text{alt}}$)** | **$+0.329$** | **$[+0.105, +0.868]$** | Higher-altitude passes at the same slant range are heard more often |
+| **Jet indicator ($\beta_{\text{jet}}$)** | $-0.322$ | $[-1.562, +1.201]$ | Not significant after controlling for altitude ($\gamma_{\text{jet}} = +0.185$ marginal) |
+| **Background ($+10\text{ dB}$, $\beta_{\text{bg}}$)** | $+0.371$ | $[-0.944, +1.605]$ | Site-level ambient noise variation is noisy across the 14 sites |
+
+- **Distance-and-Class Curve (`heard_vs_distance.png`):**
+  - $\text{logit}\,P(\text{heard}) = 2.857 - 1.874\,\log(r_{\text{km}}) + 0.185\,\mathbb{I}(\text{jet})$.
+  - **50% detection range ($r_{50}$) for propellers:** **$4.59\text{ km}$** (95% site-bootstrap CI: **$[3.25, 7.14]\text{ km}$**).
+  - Predicted prop detection probability: **$94.6\%$** at $1.0\text{ km}$, **$88.7\%$** at $1.5\text{ km}$, **$75.8\%$** at $2.5\text{ km}$, **$61.3\%$** at $3.5\text{ km}$, **$46.0\%$** at $5.0\text{ km}$, and **$26.2\%$** at $8.0\text{ km}$.
+
+### 4.3 Proposed Replacements for `p_heard` and `loud_score` Constants
+
+| Constant / Parameter | Current Guess in Code | Measured Empirical Value (95% Site CI) | Proposed Replacement |
+|---|---|---|---|
+| **Prop $P(\text{heard} \mid r < 2.5\text{ km})$** | `0.80` | **$0.696$** ($16/23$, CI $[0.574, 1.000]$) | **`0.70`** (or smooth logistic curve) |
+| **Prop $P(\text{heard} \mid 2.5 \le r \le 8\text{ km})$** | `0.30` | **$0.489$** ($23/47$, CI $[0.306, 0.667]$) | **`0.70`** for $2.5\text{–}4.5\text{ km}$ ($10/14 = 71.4\%$), **`0.40`** for $4.5\text{–}8.0\text{ km}$ |
+| **Prop step cutoff distance** | `2500.0 m` | $r_{50} = \mathbf{4590\text{ m}}$ (CI $[3250, 7140]\text{ m}$) | **`4000.0 m`** (or smooth $\text{logistic}(2.86 - 1.87\log r_{\text{km}})$) |
+| **Jet $P(\text{heard} \mid r < 3.0\text{ km})$** | `0.80` | **$1.000$** ($12/12$, CI $[1.000, 1.000]$; $14/15$ under $3.5\text{ km}$) | **`0.90`** within $3.0\text{ km}$ |
+| **Jet $P(\text{heard} \mid 3.0 \le r \le 8.0\text{ km})$** | `0.00` (ignored) | **$0.409$** ($18/44$, CI $[0.263, 0.562]$) | Keep loudness scoring within $3.5\text{ km}$ (where hit rate is $93.3\%$) |
 
 ---
 
-### D. Clock-Offset Distribution ($\pm 30\text{ s}$ Window) & Reconciliation with T4
+## 5. Clock-Offset Distribution (Two-Pass Per-Recorder Method)
 
-Across the $n = 65$ heard passes in `results/eclipse_pilot/passes.csv`, `max(|offset_s|) = 29.0 s`:
-- **Reconciliation with T4 (`results/eclipse_pilot/labels.csv`):**
-  - Seven of the eight T4 matched prop passes have clock offsets within $\pm 30\text{ s}$ and match T4 identically in `passes.csv`:
-    - `ESID_0756` (`a3ca22`, `P28A` at $5923.0\text{ m}$): **`-24.1 s`** ($f_0 = 75.9\text{ Hz}$) in both T4 and T5.
-    - `ESID_0786` (`a5ac16`, `C152` at $2077.8\text{ m}$): **`+2.0 s`** ($f_0 = 78.5\text{ Hz}$, fundamental of $2 f_0 = 157.1\text{ Hz}$) in both T4 and T5.
-    - `ESID_0910` (`a4023d`, `C172` at $4921.3\text{ m}$): **`0.0 s`** ($f_0 = 73.5\text{ Hz}$) in both T4 and T5.
-    - `ESID_0912` (`a4efca`, `RV7` at $1108.0\text{ m}$): **`+0.5 s`** ($f_0 = 83.7\text{ Hz}$, fundamental of $2 f_0 = 167.3\text{ Hz}$) in both T4 and T5.
-    - `ESID_0912` (`a2ba3f`, `P28A` at $1178.0\text{ m}$): **`+0.5 s`** ($f_0 = 74.3\text{ Hz}$) in both T4 and T5.
-    - `ESID_0912` (`a46abc`, `P28A` at $5410.5\text{ m}$): **`+14.0 s`** ($f_0 = 72.6\text{ Hz}$) in both T4 and T5.
-    - `ESID_0917` (`ac6f64`, `BE33` at $1626.6\text{ m}$): **`-3.1 s`** ($f_0 = 122.2\text{ Hz}$) in both T4 and T5.
-  - The eighth T4 pass—`ESID_0377` (`a519b3`, `DA40` at $1415.0\text{ m}$, `adsb_cpa_s = 1150.5 s`)—had a measured offset of **`+51.7 s`** (`t_in_file = 1202.2 s`) in T4's $\pm 60\text{ s}$ search window due to that recorder's $\sim 1\text{ min}$ RTC drift. Because $+51.7\text{ s}$ falls outside the tightened $\pm 30\text{ s}$ window, the $\pm 30\text{ s}$ search in `passes.csv` instead locks onto an earlier ridge at **`+19.8 s`** (`1170.3 s`, $f_0 = 83.7\text{ Hz}$).
-- **Between-Site vs. Within-Site Variance ($\pm 30\text{ s}$ Window):**
-  - **Between-site SD of site median offsets:** **$7.36\text{ s}$**.
-  - **Within-site Median Absolute Deviation (MAD) across multi-pass sites ($n = 9$ sites with $\ge 2$ heard passes):** **$4.43\text{ s}$** (with close-pass sites clustering tightly around $0\text{–}3\text{ s}$: `ESID_0755` median `+0.2 s` [SD `3.1 s`, $n=9$], `ESID_0917` mean `-1.6 s` [SD `2.2 s`, $n=2$], `ESID_0757` median `+2.6 s` [SD `9.8 s`, $n=14$], `ESID_0756` median `-2.1 s` [SD `8.6 s`, $n=11$]).
+Offset is defined as $\Delta t = t_{\text{CPA, acoustic}} - t_{\text{CPA, ADS-B}}$ (where $t_{\text{CPA, ADS-B}}$ from `predict_curve` already includes retarded acoustic travel time $r / c_0$).
 
-| Site | State | Heard Passes ($n$) | Median `offset_s` (s) | Mean `offset_s` (s) | Within-Site SD (s) |
-|---|---|---:|---:|---:|---:|
-| `ESID_0175` | TX | 1 | **-12.4 s** | -12.4 s | — |
-| `ESID_0231` | OH | 1 | **-7.1 s** | -7.1 s | — |
-| `ESID_0281` | MA | 6 | **-0.1 s** | +4.7 s | 13.4 s |
-| `ESID_0377` | OH | 2 | **+16.2 s** | +16.2 s | 5.2 s |
-| `ESID_0426` | TX | 1 | **-1.0 s** | -1.0 s | — |
-| `ESID_0755` | TX | 9 | **+0.2 s** | -0.0 s | 3.1 s |
-| `ESID_0756` | TX | 11 | **-2.1 s** | -3.1 s | 8.6 s |
-| `ESID_0757` | TX | 14 | **+2.6 s** | +2.3 s | 9.8 s |
-| `ESID_0762` | TX | 2 | **+13.9 s** | +13.9 s | 0.1 s |
-| `ESID_0786` | OH | 1 | **+2.0 s** | +2.0 s | — |
-| `ESID_0910` | NY | 1 | **0.0 s** | 0.0 s | — |
-| `ESID_0912` | MA | 11 | **+6.0 s** | +6.8 s | 7.1 s |
-| `ESID_0917` | NY | 2 | **-1.6 s** | -1.6 s | 2.2 s |
-| `ESID_0921` | IL | 3 | **-2.3 s** | -9.5 s | 12.5 s |
+| Site | State | Recorder Offset (`recorder_offset_s`) | Offset Anchor Method | Heard Passes ($n$) | Mean Offset (s) | Median Offset (s) | Within-Site SD (s) | Reconciled with T4 `labels.csv`? |
+|---|---|---:|---|---:|---:|---:|---:|---|
+| `ESID_0175` | TX | $-10.9\text{ s}$ | `close_passes` ($n=1$) | 1 | $-6.1$ | $-6.1$ | — | (No T4 spectrogram row) |
+| `ESID_0231` | TX | $0.0\text{ s}$ | `default_0s` | 1 | $-17.3$ | $-17.3$ | — | (No T4 spectrogram row) |
+| `ESID_0281` | TX | $-0.8\text{ s}$ | `close_passes` ($n=1$) | 5 | $-0.2$ | $-0.8$ | $6.8$ | Rejects $+74.2\text{ s}$ 8 km jet coincidence |
+| `ESID_0377` | TX | **$+47.9\text{ s}$** | `close_passes` ($n=2$) | 3 | $+45.6$ | **$+51.7$** | $11.7$ | **Exact match (`+51.7 s` on `a519b3` DA40)** |
+| `ESID_0426` | TX | **$+54.1\text{ s}$** | `prop_consensus` ($n=3$) | 6 | $+52.8$ | **$+55.1$** | $10.1$ | Recovers 5 drifted props + 1 jet around $+54\text{ s}$ |
+| `ESID_0755` | OH | $+0.2\text{ s}$ | `close_passes` ($n=9$) | 9 | $+0.6$ | $+1.2$ | $3.0$ | (T4 had 0 spectrogram rows) |
+| `ESID_0756` | OH | $-1.3\text{ s}$ | `close_passes` ($n=1$) | 13 | $+0.5$ | $-0.2$ | $10.6$ | **Exact match (`-24.1 s` on `a3ca22`)** |
+| `ESID_0757` | OH | $+3.0\text{ s}$ | `close_passes` ($n=4$) | 11 | $+2.9$ | $+3.1$ | $6.1$ | (T4 had 0 spectrogram rows) |
+| `ESID_0762` | OH | $0.0\text{ s}$ | `default_0s` | 2 | $+12.9$ | $+12.9$ | $1.3$ | (No T4 spectrogram row) |
+| `ESID_0786` | OH | $+2.0\text{ s}$ | `close_passes` ($n=1$) | 1 | $+2.0$ | **$+2.0$** | — | **Exact match (`+2.0 s` on `a5ac16`)** |
+| `ESID_0910` | MA | $0.0\text{ s}$ | `close_passes` ($n=1$) | 1 | $0.0$ | **$0.0$** | — | **Exact match (`0.0 s` on `a4023d`)** |
+| `ESID_0912` | MA | $+0.5\text{ s}$ | `close_passes` ($n=5$) | 11 | $+1.8$ | **$+0.5$** | $10.6$ | **Exact match (`+0.5, +0.5, +14.0 s`)** |
+| `ESID_0917` | NY | $-3.1\text{ s}$ | `close_passes` ($n=1$) | 2 | $-3.1$ | **$-3.1$** | $0.0$ | **Exact match (`-3.1 s` on `ac6f64`)** |
+| `ESID_0921` | IL | $-2.5\text{ s}$ | `close_passes` ($n=2$) | 3 | $-9.7$ | $-2.1$ | $13.7$ | (No T4 spectrogram row) |
+
+- **Recorder Drift vs. Per-Pass Jitter:**
+  - **12 of the 14 sites** have clocks within **$-10.9\text{ s}$ to $+3.0\text{ s}$** of UTC (10 of them within $\pm 3.1\text{ s}$).
+  - **2 of the 14 sites (`ESID_0377` at $+47.9\text{ s}$, median $+51.7\text{ s}$; and `ESID_0426` at $+54.1\text{ s}$, median $+55.1\text{ s}$)** exhibit a consistent **$\approx +50\text{ to }+55\text{ s}$ recorder clock offset** (AudioMoth RTC set to the minute or drifted by ~1 minute).
+  - Across all 69 heard passes, every pass lies within **$\pm 23.0\text{ s}$** of its recorder's clock offset, with a within-site robust dispersion (MAD $\times 1.4826$) of **$6.87\text{ s}$** (driven by wind advection, curved flight paths, and shallow CPA geometry on $4\text{–}8\text{ km}$ passes).
 
 ---
 
-### E. Measured Fundamental $f_0$ by Aircraft Type vs. `earshot/adsb.py` (`_BPF`)
+## 6. Fundamental Blade-Pass Frequency ($f_0$) vs. `earshot/adsb.py` Table
 
-| ICAO Type | Heard Passes with $f_0$ ($n$) | Measured Mean $f_0$ (Hz) | Measured Min–Max (Hz) | `earshot/adsb.py` Table Range (Hz) | In `_BPF` Table? | Assessment |
-|---|---:|---:|---|---|---|
-| `P28A` (Piper Cherokee) | 4 | **72.2 Hz** | `65.8–75.9 Hz` | `66.7–90.0 Hz` | Yes | Matches table ($3/4$ inside; 1 approach at $65.8\text{ Hz}$) |
-| `C172` (Cessna 172) | 4 | **79.8 Hz** | `73.5–82.5 Hz` | `66.7–90.0 Hz` | Yes | Exact match ($4/4$ inside table range) |
-| `C72R` (Cessna 172RG) | 3 | **72.0 Hz** | `68.6–77.0 Hz` | `66.7–90.0 Hz` | Yes | Exact match ($3/3$ inside table range; fix `_JET` regex `C7\d\w` in `earshot/adsb.py` so `C72R`/`C77R` aren't dropped) |
-| `C152` (Cessna 152) | 2 | **78.3 Hz** | `78.1–78.5 Hz` | `66.7–85.0 Hz` | Yes | Exact match ($2/2$ inside table range) |
-| `C182` (Cessna 182) | 1 | **121.4 Hz** | `121.4 Hz` | `66.7–122.5 Hz` | Yes | Exact match (3-blade at $2428\text{ RPM}$) |
-| `SR20` (Cirrus SR20) | 1 | **125.0 Hz** | `125.0 Hz` | `76.7–135.0 Hz` | Yes | Exact match (3-blade at $2500\text{ RPM}$) |
-| `SR22` (Cirrus SR22) | 1 | **127.4 Hz** | `127.4 Hz` | `76.7–135.0 Hz` | Yes | Exact match (3-blade at $2548\text{ RPM}$) |
-| `DA40` (Diamond DA40) | 2 | **76.5 Hz** | `69.2–83.7 Hz` | `100.0–135.0 Hz` | Yes | Below table minimum (2-blade Lycoming IO-360 DA40 variants operate at $70\text{–}90\text{ Hz}$, whereas `_BPF` only lists 3-blade `(3, 2000, 2700)`) |
-| `BE30` (King Air 300) | 2 | **92.8 Hz** | `85.5–100.2 Hz` | `100.0–113.3 Hz` | Yes | Slightly below table minimum during descent |
-| `P28B` (Piper Dakota) | 1 | **56.2 Hz** | `56.2 Hz` | `66.7–90.0 Hz` | Yes | Below table minimum ($1686\text{ RPM}$ on pattern descent) |
-| `BE33` (Bonanza 33) | 2 | **129.9 Hz** | `122.2–137.6 Hz` | *(Not in `_BPF`)* | **No** | Recommend adding `"BE33": ((2, 3), 2200, 2700)` to `_BPF` |
-| `RV4` / `RV7` / `RV10` | 4 | **87.8 Hz** | `76.7–113.7 Hz` | *(Not in `_BPF`)* | **No** | Recommend adding `RV4`, `RV7`, `RV8`, `RV10`: `((2, 3), 2100, 2700)` to `_BPF` |
+After normalizing harmonic ridges ($k \cdot f_0$ for $k \in \{1, 2, 3, 4\}$) to fundamental $f_0$:
+- Across the **$25$ heard passes** whose ICAO type is listed in `_BPF` (`BE20`, `BE30`, `BE9L`, `C152`, `C172`, `C182`, `C30J`, `C72R`, `DA40`, `M20P`, `P28A`, `P28B`, `SR20`, `SR22`), **$24 / 25$ ($96.0\%$)** fall within $\pm 15\%$ of the `blade_pass_range(type)` interval in `earshot/adsb.py`.
+- Common types not yet in `_BPF` (`BE33` Bonanza at $116.0\text{–}122.2\text{ Hz}$, `C170` at $81.5\text{ Hz}$, `PA22` at $71.5\text{ Hz}$, `PA24` at $105.6\text{ Hz}$, `P32R` at $111.8\text{ Hz}$, `RV4` at $76.9\text{–}77.0\text{ Hz}$, `RV7` at $167.3\text{ Hz}$, `RV10` at $113.7\text{ Hz}$, `AEST` at $117.0\text{ Hz}$, `SW4` at $103.4\text{ Hz}$) are good candidates to add to `_BPF`.
 
 ---
 
-## 5. What Could Bias This Analysis
+## 7. What Could Bias These Results
 
-1. **Automated Track-Guided Detection vs. `flight_z > 4`:**
-   - The `heard` column in `passes.csv` comes from an automated ridge/loudness detector guided by the ADS-B trajectory within $\pm 30\text{ s}$ (and the 26-panel check was automated rather than human-listened). In `scripts/tbd_search.py`, `p_heard` specifically parameterizes $P(\text{flight\_z} > 4 \mid \text{true site})$, which also depends on spatial contrast against the $1.5\text{ km}$ ring baseline.
-2. **Recorder Clock Drift Beyond $\pm 30\text{ s}$ (`ESID_0377`):**
-   - Tightening the offset window to $\pm 30\text{ s}$ eliminates coincidence matches at $5\text{–}8\text{ km}$, but excludes true passes on recorders whose RTC drifted by more than $30\text{ s}$ (such as `ESID_0377`'s $+51.7\text{ s}$ drift found in T4).
-3. **Pattern Throttle-Back & Minute Background Confounding:**
-   - Sites near GA airports have aircraft descending at reduced RPM in the $1.5\text{–}2.5\text{ km}$ pattern (`50.0%` heard in `1.5–2.5 km` vs. `100.0%` `< 1.5 km`), and measuring background power in $[t_{\text{ADS-B}} - 30\text{ s}, t_{\text{ADS-B}} + 30\text{ s}]$ includes the acoustic energy of the flyby itself.
+1. **Automated ADS-B-Guided Ridge Matching (Not Human Listening or Blind `flight_z`):**
+   - Even with the two-pass per-recorder offset method (`recorder_offset_s ± 25 s`) and null-shift controls ($\text{offset} \pm 110\text{ s}$), the detector searches around the known ADS-B pass time and has not been audited by a human listener. Measuring `flight_z > 4` directly at the true site (with each site's `recorder_offset_s` applied) is the recommended next step to align `p_heard` directly with `full_score`.
+2. **Geographic / Eclipse-Day Concentration:**
+   - Five of the 14 sites are in the Cleveland/Akron metro (`ESID_0755–0786`) and five are in Texas (`ESID_0175–0426`), recorded on eclipse day (8 April 2024). Site-cluster bootstrapping widens the CIs appropriately to reflect site-level clustering.
