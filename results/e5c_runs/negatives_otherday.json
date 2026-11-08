@@ -80,5 +80,29 @@
    "score_shortlist": 34.72361445426941,
    "local_search": 923.337593793869
   }
+ },
+ {
+  "name": "synth_day0712_case004_chicago",
+  "verdict": "no match",
+  "p": 0.5677258350112407,
+  "margin": 1.4469189829363245,
+  "best_score": 15.292845352780386,
+  "best": {
+   "score": 15.292845352780386,
+   "proxy": 9.505169421035088,
+   "refined": true,
+   "lat": 41.96768385657708,
+   "lon": -87.33406905375546,
+   "start": 1752336809.6296055,
+   "found": [],
+   "missed": 0,
+   "jets": "10/11",
+   "loudness": 15.292845352780386
+  },
+  "timings": {
+   "load_and_proxy": 49.74598217010498,
+   "score_shortlist": 4.700340747833252,
+   "local_search": 160.37663054466248
+  }
  }
 ]
