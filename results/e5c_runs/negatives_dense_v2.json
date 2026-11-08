@@ -1,0 +1,102 @@
+[
+ {
+  "name": "synth_wrong_time_case000_centre_island_ny",
+  "verdict": "no match",
+  "p": 0.6046414088706926,
+  "margin": 0.5645495751573044,
+  "best_score": 9.595931803021458,
+  "best": {
+   "score": 9.595931803021458,
+   "proxy": 9.106726575512749,
+   "refined": true,
+   "lat": 40.71114246275707,
+   "lon": -73.52892357092945,
+   "start": 1752586962.7332926,
+   "found": [],
+   "missed": 2,
+   "jets": "7/8",
+   "loudness": 10.270916052065374
+  },
+  "timings": {
+   "load_and_proxy": 54.189196825027466,
+   "score_shortlist": 11.821219444274902,
+   "local_search": 406.4712793827057
+  }
+ },
+ {
+  "name": "synth_wrong_time_case001_los_angeles",
+  "verdict": "no match",
+  "p": 0.5250170967256695,
+  "margin": 1.4093749974019287,
+  "best_score": 8.214736245360985,
+  "best": {
+   "score": 8.214736245360985,
+   "proxy": 4.2649199479234525,
+   "refined": true,
+   "lat": 33.78604910866285,
+   "lon": -118.29992918999054,
+   "start": 1752595607.7773373,
+   "found": [
+    "P28A:a2d626@2011m z4.9",
+    "RV9:a5f7c2@725m z12.1",
+    "R22:aa6209@8676m z4.6"
+   ],
+   "missed": 6,
+   "jets": "0/0",
+   "loudness": 0.0
+  },
+  "timings": {
+   "load_and_proxy": 51.434311866760254,
+   "score_shortlist": 20.062605381011963,
+   "local_search": 683.4094676971436
+  }
+ },
+ {
+  "name": "synth_wrong_time_case002_dallas",
+  "verdict": "ambiguous",
+  "p": 0.3828624283930843,
+  "margin": 0.9082298025413849,
+  "best_score": 9.278111970399742,
+  "best": {
+   "score": 9.278111970399742,
+   "proxy": 6.487369543647159,
+   "refined": true,
+   "lat": 33.0632863058644,
+   "lon": -97.05404394594292,
+   "start": 1752600489.8303902,
+   "found": [],
+   "missed": 0,
+   "jets": "9/13",
+   "loudness": 9.278111970399742
+  },
+  "timings": {
+   "load_and_proxy": 69.91764116287231,
+   "score_shortlist": 14.498600721359253,
+   "local_search": 347.395569562912
+  }
+ },
+ {
+  "name": "synth_wrong_time_case004_chicago",
+  "verdict": "ambiguous",
+  "p": 0.30919138971822707,
+  "margin": 3.120895416507995,
+  "best_score": 18.867855670559074,
+  "best": {
+   "score": 18.867855670559074,
+   "proxy": 16.239375658216897,
+   "refined": true,
+   "lat": 41.98791859271025,
+   "lon": -87.49894486666314,
+   "start": 1752581919.6296055,
+   "found": [],
+   "missed": 0,
+   "jets": "13/15",
+   "loudness": 18.867855670559074
+  },
+  "timings": {
+   "load_and_proxy": 49.55419063568115,
+   "score_shortlist": 5.028821706771851,
+   "local_search": 260.342631816864
+  }
+ }
+]
