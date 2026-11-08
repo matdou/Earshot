@@ -171,7 +171,10 @@ empirical tail is too thin.
   have heard (same renderer as the synthetic cases) and compares the timing of tonal activity with the real
   recording. Denver (`results/simulate/case005_denver.*`): truth 0.59 (recall 0.61, precision 0.60), the old
   winner 0.02 (0.10, 0.10): it predicts ~20 audible aircraft the recording does not have. It weighs both
-  failure kinds (predicted-not-heard, heard-not-explained), unlike the score. To test on all cases' top
+  failure kinds (predicted-not-heard, heard-not-explained), unlike the score. On the four v4 failures
+  (`results/simulate/*_v4.*`, case's own render seed): truth vs v4 answer = LA 0.92 vs 0.23, Seattle 0.94 vs
+  0.37, Wichita 0.76 vs 0.06, Ames 0.65 vs -0.06. It separates every one; it is a strong candidate for the
+  final check and the verdict. To test on all cases' top
   candidates after the v4 rerun; on synthetic cases the truth's render is a near copy, so judge it on the
   wrong candidates and on real recordings.
 - **Detection is independent between flights at the right place?** Not yet tested; masking by a loud jet or
