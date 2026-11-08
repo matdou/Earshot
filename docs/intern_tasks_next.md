@@ -214,3 +214,39 @@ SUMMARY.md).
 
 Order: T9 and T10 first (they feed the scoring), T11 after (wait for Claude's message that the code is frozen
 for the test, since the shortlist may still change).
+
+### T12. Bug hunt: caches and keys (review + tests, no behaviour change unless a bug is proven)
+
+The baseline bug was a cache keyed by the wrong thing (aircraft hex instead of track piece). Look for the same
+class of bug everywhere: dicts and caches keyed by hex, `id()`, rounded floats or names (`earshot/trackscore.py`
+`_MAX3`, `bases` in `scripts/tbd_search.py`, `StageCache` keys in `earshot/runtime.py`, `mark_formations`, the
+per-hex dedupe in `full_score`, `nearest_templates`), mutable defaults, pieces of one aircraft treated as one,
+off-by-one in time windows (`inside`, `trim`, `tol`). For each suspect: a failing test that shows the bug, or a
+short note why it is fine. Fixes in separate commits, each with its test. Deliverable: `docs/bug_hunt.md` (table:
+place, suspicion, verdict, test) + tests. Do not change scoring constants.
+
+### T13. Refactor: split `scripts/tbd_search.py` (identical results)
+
+It holds the acoustic maps, the shortlist proxy, the score, the local search and the CLI (~470 lines). Move the
+library parts into `earshot/search.py` (maps + proxy + score + local search); keep `scripts/tbd_search.py` as the
+CLI only, importing from there (keep the old names importable from `tbd_search` for the other scripts). Prove
+"identical": a test that runs `full_score`, `shortlist` and `local_search` on a fixture before/after and compares
+exactly, and one e5c case end to end with the same result. Wait until T1 (#5) is merged.
+
+### T14. Result schemas
+
+The pipeline writes `tbd.json`, `cases.jsonl`, `negatives_*.json`, `benchmark_*.json`, `timings.json`, explain
+`.json` / `_plot.npz`. Their fields are only defined by the code that writes them. Write `docs/schemas.md` (one
+table per file: field, type, unit, meaning, which script writes it) and `earshot/schemas.py` with a small
+validator (plain Python, no new dependency) plus a test that validates every committed results file of each kind
+(report, do not "fix", files that fail; old versions may differ: say which).
+
+### T15. Writing: the method in two pages, with one figure
+
+`docs/method.md` for a reader who has not seen the code: what goes in (audio, day of ADS-B, a box and a time
+window), the acoustic maps, the shortlist proxy, the score (the per-flight table in `docs/data_science.md`
+section 1), the local search, the verdict, and the evaluation (synthetic cases, null runs). One pipeline diagram
+(SVG, drawn by a script with its data kept, as for the other figures). Every number cited from a file. No
+results claims beyond `docs/data_science.md` and the latest `results/e5c_runs/*`.
+
+Suggested order for the intern: T9, T10, T12, T14, T15; T13 after #5 is merged; T11 when Claude freezes the code.
