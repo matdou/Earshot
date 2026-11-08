@@ -3,7 +3,7 @@
 A running record of the statistical side of Earshot: which assumptions the score rests on, what the data
 says about them, and what is still open. Each finding cites its source (a file under `results/`, a commit
 or `docs/feasibility.md`). Keep it short; add a line when a test confirms or breaks an assumption.
-Last update: 2026-11-08.
+Last update: 2026-11-08 (baseline bug, section 2.1).
 
 ## 1. What the score assumes
 
@@ -16,6 +16,18 @@ place, plus jet loudness timing. It treats each flight as an independent trial:
 - so at a wrong place the number of chance hits among n flights should be about Binomial(n, 0.019).
 
 The verdict compares the winner with the other refined candidates (exponential tail fit, `final_verdict`).
+
+What each tested flight adds (natural log units):
+
+| Flight passing the candidate | heard | not heard |
+|---|---|---|
+| prop within 2.5 km slant range | +3.74 | -1.59 |
+| prop at 2.5-9 km | +2.76 | -0.34 |
+| jet within 3 km (loudness peak within 10 s) | +1.67 | -1.45 |
+
+So absence is counted, but weakly: one heard flight outweighs two close misses, so a 2-plane recording can
+still match a place where 3 planes pass (+7.5 - 1.6). And absence is only counted one way: a strong sound
+in the recording that the candidate's flights do not explain costs nothing (section 5).
 
 ## 2. False "located": what caused them
 
@@ -30,6 +42,28 @@ binomial assumption in section 1 is only as good as the definition of "one fligh
 formation: many aircraft appear twice in ADS-B (an ICAO hex and a `~` TIS-B id), so they were also
 double-counted; the same fix merges them. There may be more such correlations (section 5, T8).
 The fifth shows the other weakness: the p-value of the winner is too optimistic.
+
+### 2.1 The baseline bug (2026-11-08): the biggest single cause of wrong winners
+`flight_z` compares a flight's brightness at the candidate with the same flight seen from 8 points 1.5 km
+away (the spatial baseline). `full_score` cached that baseline under the aircraft's hex, so an aircraft split
+into several track pieces (circuits, ADS-B gaps) reused the first piece's baseline for the others, which fly
+different paths. Found with `scripts/explain.py` on Denver (truth vs winner, `results/explain/`).
+Rescoring the old top-10 candidates with one baseline per piece (`results/e5c` checkpoints, before the rerun):
+
+| Case | truth, old -> fixed | old winner, old -> fixed | best of old top-10 wrong, fixed |
+|---|---|---|---|
+| Los Angeles | 26.6 -> 32.4 | 5.4 -> -15.1 | 1.4 |
+| Seattle | 17.6 -> 23.7 | 7.3 -> -1.8 | 3.7 |
+| Denver | 7.1 -> 7.1 | 6.3 -> -0.9 | -0.9 |
+| Ames | 7.1 -> 7.1 | 5.5 -> -2.9 | 3.4 |
+| Atlanta | 0.8 -> 5.2 | 2.4 -> -5.2 | 1.5 |
+| Wichita (correct) | 9.9 -> 20.7 | same point | 1.7 |
+| Chicago, Dallas | unchanged | unchanged | |
+| NY | 1.6 -> 1.6 | 13.9 -> 2.7 | 10.3 (near the truth area) |
+
+Wrong winners were made of coincidences on aircraft with several pieces, exactly the busy circling traffic.
+Fixed in commit 5a69dc0 (baseline key = hex and piece start). The search has to be rerun to see the new
+winners: `results/e5c_runs/cases_dense_v4_piece_baseline.jsonl`, `negatives_v4_piece_baseline.json`.
 
 ## 3. Measured distributions and rates
 
@@ -99,6 +133,11 @@ empirical tail is too thin.
   exposure map: P(>= 2 flybys) from a mean rate differs between the two. Task T7.
 - **Chance hits at a wrong place are Binomial(n, 0.019)?** Overdispersion, or clustering by aircraft, time
   or area, means remaining hidden correlation, which inflates scores and produces false "located". Task T8.
+- **Unexplained strong sounds should count against a place.** At Denver's old winner the strongest sweep
+  of the recording (z 26) is explained by none of its flights; at the truth it is. The score ignores this.
+  A soft term (a strong sweep left unexplained costs log of the share of strong sweeps that come from
+  aircraft without ADS-B, to be measured) would use the half of the information the score now discards.
+  Wait for the rerun with the baseline fix before adding it.
 - **Detection is independent between flights at the right place?** Not yet tested; masking by a loud jet or
   wind at the same time would correlate misses.
 
