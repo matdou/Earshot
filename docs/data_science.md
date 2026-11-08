@@ -86,6 +86,20 @@ Fixed in commit 5a69dc0 (baseline key = hex and piece start).
    A score of 2-3 (one heard flight) cannot be "located". Needs the empirical null (v4 negatives running)
    and a floor on the score.
 
+### 2.2 v5 (probe, +-5 s proxy, two-stage local search) and the width of the score peak
+`results/e5c_runs/cases_dense_v5_probe.jsonl`: **4 of 10 correct, 3 "located", 0 false located**: LA 79 m (p
+0.001, lead 32.8; first busy-metro success), Wichita 218 m (lead 17.3), Chicago 209 m (lead 9.3), Phoenix 222 m
+(no match, lead 1.0). Seattle and Ames now reach the shortlist (67th) but the probe misses them: their
+shortlist points are 1.4-1.5 km and (Ames) 30 s from the truth.
+Peak width at the Seattle truth (score 23.7; mean over 8 directions): 19.2 at 125 m, 12.4 at 250 m, -2.8 at
+500 m, -7.4 at 1 km; 11.2 / -0.7 at +-5 s, about -10 at +-10 s. A peak ~250 m and ~5 s wide.
+**Test artifact found:** the search tries starts every 10 s from `--t-from`, and `e5_blind_synthetic.py` set
+`--t-from` = true start - 1 h, so the true start was always exactly on the grid. With a real recording it can be
+5 s off, where the score has already halved. Every timing result so far is flattered by this. Fixed: a random
+0-10 s shift of the start grid per case (commit after v5). To do: the same in `benchmark.py`; a search that
+does not need to land within 5 s (finer start steps where it matters, and a smoothed score for the coarse
+stages, e.g. each flight allowed a few seconds of slack, then the exact score at the end).
+
 ## 3. Measured distributions and rates
 
 ### 3.1 Detection probability vs distance (preliminary)
