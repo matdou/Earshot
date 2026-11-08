@@ -62,7 +62,10 @@ def main():
                             str(a.dur), wav, "--seed", str(k)], check=True, stdout=subprocess.DEVNULL,
                            stderr=subprocess.DEVNULL)
         truth = json.load(open(f"{case}.json"))
-        window = ["--t-from", str(start - a.window_h * 3600), "--t-to", str(start + a.window_h * 3600)]
+        # the search tries starts every 10 s from --t-from: shift that grid at random so the true start is not
+        # exactly on it (it was, which flattered every timing result: the score peak is only ~5 s wide)
+        jitter = float(np.random.default_rng(5000 + k).uniform(0.0, 10.0))
+        window = ["--t-from", str(start - a.window_h * 3600 + jitter), "--t-to", str(start + a.window_h * 3600 + jitter)]
         known = ["--truth", str(lat), str(lon), "--true-start", str(start)]
         if a.method == "events":
             proc = subprocess.run([sys.executable, "-u", f"{HERE}/run_pipeline.py", wav, a.day, "--center", str(lat0),
