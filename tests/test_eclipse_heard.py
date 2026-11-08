@@ -34,11 +34,12 @@ def test_eclipse_heard_rebuild(tmp_path):
     assert df["site"].nunique() >= 5
     required_cols = {
         "site", "hex", "type", "class", "slant_range_m",
-        "alt_m", "background", "heard", "source", "offset_s", "f0_hz",
+        "alt_m", "background", "heard", "source", "offset_s", "f0_hz", "recorder_offset_s",
     }
     assert required_cols.issubset(set(df.columns))
     assert set(df["source"].unique()).issubset({"spectrogram", "adsb_only"})
-    assert float(df["offset_s"].dropna().abs().max()) <= 30.0
+    heard = df.dropna(subset=["offset_s"])
+    assert float((heard["offset_s"] - heard["recorder_offset_s"]).abs().max()) <= 25.0
 
     res = subprocess.run(
         [
