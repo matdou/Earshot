@@ -97,6 +97,12 @@ class StageCache:
         self.record(label, started, "done")
         return value
 
+    def clear(self):
+        """Delete this run's checkpoints (they only serve to resume a crashed run; each run's take ~0.5-0.8 GB,
+        and keeping them filled the disk). Call once the run's result is written."""
+        import shutil
+        shutil.rmtree(self.out / ".cache", ignore_errors=True)
+
     def artifact(self, label, path, fn, key=None):
         path = Path(path)
 
