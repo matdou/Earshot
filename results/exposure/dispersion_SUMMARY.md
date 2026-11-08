@@ -21,7 +21,7 @@
     - **`central` ($-104^\circ \le \text{lon} < -87^\circ$):** $50$ sampled from $928$ eligible cells
     - **`northeast` ($\text{lon} \ge -87^\circ, \text{lat} \ge 37^\circ$):** $50$ sampled from $902$ eligible cells
     - **`southeast` ($\text{lon} \ge -87^\circ, \text{lat} < 37^\circ$):** $50$ sampled from $885$ eligible cells
-  - **Total Sample:** **$200$ cells $\times 60$ windows $= 12{,}000$ cell-windows**, recorded row-by-row in [`results/exposure/dispersion_counts.csv`](file:///Users/matdou/earshot/results/exposure/dispersion_counts.csv).
+  - **Total Sample:** **$200$ cells $\times 60$ windows $= 12{,}000$ cell-windows**, recorded row-by-row in [`results/exposure/dispersion_counts.csv`](dispersion_counts.csv).
 
 ---
 
@@ -42,7 +42,7 @@
 
 ### 4.1 Per-Cell Dispersion Index Distribution ($N = 200$ cells, $60$ windows/cell)
 
-From [`results/exposure/dispersion_cells.csv`](file:///Users/matdou/earshot/results/exposure/dispersion_cells.csv) and [`results/exposure/dispersion_summary.json`](file:///Users/matdou/earshot/results/exposure/dispersion_summary.json):
+From [`results/exposure/dispersion_cells.csv`](dispersion_cells.csv) and [`results/exposure/dispersion_summary.json`](dispersion_summary.json):
 - **Median dispersion index:** **$D = 1.307$** (interquartile range **$[1.137, 1.574]$**, full range $[0.742, 4.303]$).
 - **Cells significantly overdispersed ($p < 0.05$):**
   - **$49.5\%$ of cells ($99 / 200$)** reject equidispersed Poisson at $p < 0.05$ by the $\chi^2_{59}$ dispersion test.
