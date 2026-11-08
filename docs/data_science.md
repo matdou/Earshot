@@ -72,8 +72,19 @@ a different time window (same conclusion).
 Consequence: `P_CHANCE` = 0.019 was measured with the bug. At random wrong places the rate is now ~0.1 %;
 the relevant rate is at the search's own refined winners (look-elsewhere), to be re-measured on the v4
 null runs before changing the constant.
-Fixed in commit 5a69dc0 (baseline key = hex and piece start). The search has to be rerun to see the new
-winners: `results/e5c_runs/cases_dense_v4_piece_baseline.jsonl`, `negatives_v4_piece_baseline.json`.
+Fixed in commit 5a69dc0 (baseline key = hex and piece start).
+
+**End to end it got worse first** (`results/e5c_runs/cases_dense_v4_piece_baseline.jsonl`): Chicago correct
+(93 m), Phoenix correct (237 m, was 73 m), **Wichita lost** (correct 146 m -> 20 km off), and **two false
+"located"**: Ames (score 3.4, p 0.027, 20.6 km off) and Los Angeles (score 2.1, p 0.034, 48 km off). Two causes:
+1. Choosing which 10 candidates get the local search by the score at the shortlist cell centre fails: the
+   score peak is a few hundred metres wide and the centre can be 1-1.5 km from the truth. Wichita: the true
+   area's centre scores -2.4 (1.4 km off), rank 67 of 100, never refined, while the truth scores 20.7. The
+   bug used to hide this by inflating scores everywhere, near the truth too. Fix in test: a cheap probe
+   around each shortlisted point (5 x 5 at 750 m, +-10 s) to choose the 10.
+2. The verdict's tail fit now sees mostly negative runner-up scores, so a winner at +2 looks exceptional.
+   A score of 2-3 (one heard flight) cannot be "located". Needs the empirical null (v4 negatives running)
+   and a floor on the score.
 
 ## 3. Measured distributions and rates
 
