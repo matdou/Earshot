@@ -58,12 +58,13 @@ def heard_cpa(seg, O, c=C0):
 
 def score(ld: Loudness, segs, O, start, r_near=3000.0, tol=10.0, p_hit=0.8, p_chance=0.15, c=C0,
           classes=("jet",)):
-    """Log-likelihood ratio of the loudness peaks given (place O, start) vs. peaks unrelated to traffic."""
+    """Log-likelihood ratio of the loudness peaks given (place O, start) vs. peaks unrelated to traffic.
+    classes=None: segs are already filtered (skips the per-call engine-class lookup)."""
     s = 0.0
     hits = misses = 0
     dur = ld.t[-1]
     for seg in segs:
-        if engine_class(seg.type) not in classes:
+        if classes is not None and engine_class(seg.type) not in classes:
             continue
         h, r = heard_cpa(seg, O, c)
         h -= start
