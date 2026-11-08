@@ -276,6 +276,9 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
 # dense grid first (250 m over +-2.25 km, start +-20 s), then fine steps from the best few points.
 N_SHORT = 100   # distinct (region, start) candidates fully scored
 N_REFINE = 10   # best of those searched locally (~1 min each)
+# two-stage variant of the dense grid: 500 m coarse points at odd multiples of 250 m (+-250 ... +-2250, so the
+# coarse pass covers the full +-2.25 km reach and stays on the 250 m dense lattice), then 250 m around the best
+COARSE_HALF, COARSE_STEP, COARSE_DTS, N_COARSE = 2250.0, 500.0, (-10.0, 0.0, 10.0), 6
 DENSE_HALF, DENSE_STEP, DENSE_DTS = 2250.0, 250.0, (-20.0, -10.0, 0.0, 10.0, 20.0)
 FINE_STEPS = ((250.0, (-5.0, 0.0, 5.0)), (100.0, (-2.0, 0.0, 2.0)))
 REFINE_STEPS = FINE_STEPS
@@ -309,8 +312,10 @@ def near(segs, center, r):
 
 
 def local_search(sp, logpow, ld, props, jets, center, T0, bases=None, p_chance=None, n_seeds=3):
-    """Dense grid around (center, T0) with the pick's spatial baselines (cheap), then `refine` from the
-    best `n_seeds` points with fresh baselines. Returns (score, O, start, details)."""
+    """Two-stage coarse-to-fine grid around (center, T0) with the pick's spatial baselines (cheap):
+    first a 500 m coarse pass over +-2.25 km with start offsets -10/0/+10 s, then a 250 m pass around the
+    best coarse areas across +-20 s, followed by `refine` from the best `n_seeds` points with fresh
+    baselines. Returns (score, O, start, details)."""
     # exact pre-filter: a flight farther than (reach + scoring radius) from the region centre can never be
     # scored at any point this search visits (props: 9 km horizontal; jets: 3 km slant for loudness)
     reach = float(np.hypot(DENSE_HALF, DENSE_HALF)) + 1000.0  # grid corner + fine steps (< 500 m)
@@ -318,15 +323,56 @@ def local_search(sp, logpow, ld, props, jets, center, T0, bases=None, p_chance=N
     jets = near(jets, center, reach + 3000.0)
     if bases is None:
         _, _, bases = full_score(sp, logpow, ld, props, jets, np.r_[center[0], center[1], 1.5], T0, p_chance=p_chance)
-    offs = np.arange(-DENSE_HALF, DENSE_HALF + 1, DENSE_STEP)
-    pts = []
-    for dx in offs:
-        for dy in offs:
-            for d in DENSE_DTS:
-                O = np.array([center[0] + dx, center[1] + dy, 1.5])
-                pts.append((full_score(sp, logpow, ld, props, jets, O, T0 + d, bases=bases, p_chance=p_chance)[0], O, T0 + d))
-    pts.sort(key=lambda z: -z[0])
-    fin = [refine(sp, logpow, ld, props, jets, O, t, p_chance=p_chance) for _, O, t in pts[:n_seeds]]
+    seen = {}
+
+    def eval_pt(dx, dy, d):
+        key = (float(dx), float(dy), float(d))
+        if key not in seen:
+            O = np.array([center[0] + dx, center[1] + dy, 1.5])
+            sc = full_score(sp, logpow, ld, props, jets, O, T0 + d, bases=bases, p_chance=p_chance)[0]
+            seen[key] = (sc, O, T0 + d)
+        return seen[key][0]
+
+    # Stage 1: coarse 500 m grid over [-2250, 2250] with start offsets (-10, 0, +10 s)
+    offs_c = np.arange(-COARSE_HALF, COARSE_HALF + 1, COARSE_STEP)
+    coarse_cells = []
+    for cx in offs_c:
+        for cy in offs_c:
+            best_c = max(eval_pt(cx, cy, d) for d in COARSE_DTS)
+            coarse_cells.append((best_c, cx, cy))
+    coarse_cells.sort(key=lambda z: -z[0])
+    areas = []
+    for _, cx, cy in coarse_cells:
+        if all(np.hypot(cx - ax, cy - ay) >= COARSE_STEP for ax, ay in areas):
+            areas.append((cx, cy))
+            if len(areas) >= N_COARSE:
+                break
+
+    # Stage 2: 250 m pass around the top coarse areas across all DENSE_DTS (-20..+20 s)
+    for rank, (cx, cy) in enumerate(areas):
+        rad = 500.0 if rank < 2 else DENSE_STEP
+        sub = np.arange(-rad, rad + 1, DENSE_STEP)
+        for ox in sub:
+            dx = cx + ox
+            if abs(dx) > DENSE_HALF:
+                continue
+            for oy in sub:
+                dy = cy + oy
+                if abs(dy) > DENSE_HALF:
+                    continue
+                for d in DENSE_DTS:
+                    eval_pt(dx, dy, d)
+
+    pts = sorted(seen.values(), key=lambda z: -z[0])
+    seeds = []
+    for item in pts:
+        if all(np.hypot(*(item[1][:2] - s[1][:2])) >= DENSE_STEP for s in seeds):
+            seeds.append(item)
+            if len(seeds) >= n_seeds:
+                break
+    if len(seeds) < n_seeds:
+        seeds = pts[:n_seeds]
+    fin = [refine(sp, logpow, ld, props, jets, O, t, p_chance=p_chance) for _, O, t in seeds]
     return max(fin, key=lambda z: z[0])
 
 
