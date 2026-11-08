@@ -131,3 +131,24 @@ Acceptance: at least 1,500 candidates in total; at most 2 CONUS processes; numbe
 
 Verdict calibration, the negative runs and the scoring rules (in progress by Claude). T1 (two-stage dense
 search) in `docs/intern_tasks.md` is still open; it is a coding task, lower priority than T5 and T6.
+
+## Review notes (2026-11-08, after PRs #5-#9)
+
+Important change on the base branch: commit 5a69dc0 fixed a bug in `full_score` (spatial baselines were
+cached per aircraft, so the pieces of a multi-piece track reused the first piece's baseline). Every result
+that calls `full_score` and was computed before it is stale. Rebase on `claude/focused-pasteur-t7yn72`
+before rerunning. Details: `docs/data_science.md` section 2.1.
+
+- **T8 (#9)**: good analysis. Rerun `scripts/chance_hits.py` on the rebased branch and update the summary: the
+  repeat aircraft you found (17-25 track pieces, circling trainers) are exactly what the bug inflated, so the
+  overdispersion and the 4-6 % chance rates in busy recordings may shrink. Report old vs new side by side.
+- **T7 (#8)**: merge-ready after T6. Fix the links in `dispersion_SUMMARY.md` (`file:///Users/...` -> relative
+  paths). The useful number is the window share (P(>= 2 close props in a daytime 30 min window) = 1.9 % of
+  CONUS cell-windows), not the T6 mean-threshold share.
+- **T5 (#7)**: per-recorder offsets are right. Merge as preliminary. Next (optional): measure `p_heard` as the
+  hit rate of our own detector, `flight_z` > 4 from `scripts/tbd_search.py`, at the true site position for each
+  pass in `passes.csv` (rebased code), next to your automated-detector labels.
+- **T1 (#5)**: the comparison table is what was needed. Claude merges it after the running evaluation, then
+  reruns the benchmark on the fixed scoring.
+- General: keep doing what worked this round (every number traced to a CSV, tests that recompute the
+  summary's figures, provenance statement).
