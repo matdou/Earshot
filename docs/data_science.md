@@ -156,6 +156,13 @@ empirical tail is too thin.
   A soft term (a strong sweep left unexplained costs log of the share of strong sweeps that come from
   aircraft without ADS-B, to be measured) would use the half of the information the score now discards.
   Wait for the rerun with the baseline fix before adding it.
+- **Render and compare as a final check.** `scripts/simulate_compare.py` renders what each candidate would
+  have heard (same renderer as the synthetic cases) and compares the timing of tonal activity with the real
+  recording. Denver (`results/simulate/case005_denver.*`): truth 0.59 (recall 0.61, precision 0.60), the old
+  winner 0.02 (0.10, 0.10): it predicts ~20 audible aircraft the recording does not have. It weighs both
+  failure kinds (predicted-not-heard, heard-not-explained), unlike the score. To test on all cases' top
+  candidates after the v4 rerun; on synthetic cases the truth's render is a near copy, so judge it on the
+  wrong candidates and on real recordings.
 - **Detection is independent between flights at the right place?** Not yet tested; masking by a loud jet or
   wind at the same time would correlate misses.
 

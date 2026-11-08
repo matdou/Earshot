@@ -1,0 +1,30 @@
+{
+ "spec": "results/e5c/case005_denver/spec.npz",
+ "seed": 12345,
+ "points": [
+  {
+   "name": "truth",
+   "lat": 39.77511872963953,
+   "lon": -105.01129438467763,
+   "start": 1752606039.557515,
+   "similarity": 0.5929708388529286,
+   "recall": 0.6062322946175638,
+   "precision": 0.6028169014084507,
+   "n_tonal": 2,
+   "n_jets": 1,
+   "props_within_2_5km": 2
+  },
+  {
+   "name": "answer",
+   "lat": 39.55563907078666,
+   "lon": -104.81456903531308,
+   "start": 1752609544.557515,
+   "similarity": 0.020916499813452068,
+   "recall": 0.1048158640226629,
+   "precision": 0.1048158640226629,
+   "n_tonal": 20,
+   "n_jets": 3,
+   "props_within_2_5km": 3
+  }
+ ]
+}
