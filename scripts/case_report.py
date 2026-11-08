@@ -137,7 +137,7 @@ def resolve_case_inputs(case_input: str) -> dict:
         day_parquet = Path("data/adsb_20250712_conus_low.parquet")
     elif "day0115" in case_name:
         day_parquet = Path("data/adsb_20250115_conus_low.parquet")
-    elif "wrong_time_" in case_name or "wrong_region_" in case_name or "centre_island" in case_name and not truth_data:
+    elif not case_name.startswith("synth_") and ("wrong_time_" in case_name or "wrong_region_" in case_name or ("centre_island" in case_name and not truth_data)):
         day_parquet = Path("data/adsb_20260908_nyc.parquet")
 
     return {
@@ -215,7 +215,7 @@ def generate_explain_artifacts(case_info: dict, out_prefix: str) -> dict:
         return json.load(f)
 
 
-def generate_simulate_artifacts(case_info: dict, out_prefix: str) -> dict:
+def generate_simulate_artifacts(case_info: dict, out_prefix: str, seed: int | None = None, run_version: str = "v4") -> dict:
     """Run scripts/simulate_compare.py and return the parsed JSON result."""
     out_json = f"{out_prefix}.json"
     cmd = [
@@ -226,6 +226,8 @@ def generate_simulate_artifacts(case_info: dict, out_prefix: str) -> dict:
         "--out",
         out_prefix,
     ]
+    if seed is not None:
+        cmd += ["--seed", str(seed)]
 
     tbd = case_info["tbd"]
     winner = tbd["best"]
@@ -239,7 +241,7 @@ def generate_simulate_artifacts(case_info: dict, out_prefix: str) -> dict:
             str(truth["lon"]),
             str(truth["start"]),
             "--point",
-            "answer",
+            f"answer_{run_version}",
             str(winner["lat"]),
             str(winner["lon"]),
             str(winner["start"]),
@@ -274,6 +276,7 @@ def build_markdown_report(
     out_md: str,
     explain_img: str,
     simulate_img: str,
+    run_version: str = "v4",
 ):
     """Assemble and write the final report."""
     case_name = case_info["case_name"]
@@ -305,6 +308,7 @@ def build_markdown_report(
         "",
         "## 1. Executive Summary and Verdict",
         f"- **Case Name**: `{case_name}`",
+        f"- **Solver / Run Version**: `{run_version}`",
         f"- **Run Type**: {'Calibration / Negative Run (No Ground Truth)' if is_neg else 'Ground-Truth Search Evaluation'}",
         f"- **Verdict**: `{tbd.get('verdict', 'unknown')}`",
         f"- **P-Value**: `{tbd.get('p_value', 1.0):.4f}` (Margin: `{tbd.get('margin', 0.0):.2f}`, Tail Rate: `{tbd.get('tail_rate', 0.0):.4f}`)",
@@ -435,18 +439,41 @@ def main():
     parser = argparse.ArgumentParser(description="One-command case report generator (T17)")
     parser.add_argument("case", help="Path to case directory or json (e.g., results/e5c/case005_denver)")
     parser.add_argument("--out-dir", default="results/reports", help="Directory for output report and figures")
+    parser.add_argument("--run-version", default=None, help="Run version label (e.g., v4, v5; default auto-detected)")
+    parser.add_argument("--seed", type=int, default=None, help="Random seed for simulation (default: derived from case number)")
+    parser.add_argument("--keep-figures", action="store_true", help="Keep generated PNGs and plot NPZs tracked by git")
     args = parser.parse_args()
 
     os.makedirs(args.out_dir, exist_ok=True)
     case_info = resolve_case_inputs(args.case)
     case_name = case_info["case_name"]
 
+    # Detect run version if not specified
+    run_version = args.run_version
+    if not run_version:
+        case_dir_str = str(case_info["case_dir"])
+        if "v5" in case_dir_str or "v5" in case_name:
+            run_version = "v5"
+        elif "v4" in case_dir_str or "v4" in case_name:
+            run_version = "v4"
+        elif "results/e5c/" in case_dir_str:
+            run_version = "v4 (baseline)"
+        else:
+            run_version = "evaluated"
+
+    # Derive seed if not specified
+    seed = args.seed
+    if seed is None:
+        match_seed = re.search(r"case(\d{3})", case_name)
+        if match_seed:
+            seed = int(match_seed.group(1))
+
     explain_prefix = os.path.join(args.out_dir, f"{case_name}_explain")
     simulate_prefix = os.path.join(args.out_dir, f"{case_name}_simulate")
     report_md = os.path.join(args.out_dir, f"{case_name}.md")
 
     explain_data = generate_explain_artifacts(case_info, explain_prefix)
-    simulate_data = generate_simulate_artifacts(case_info, simulate_prefix)
+    simulate_data = generate_simulate_artifacts(case_info, simulate_prefix, seed=seed, run_version=run_version)
 
     explain_img = f"{case_name}_explain.png"
     simulate_img = f"{case_name}_simulate.png"
@@ -458,6 +485,7 @@ def main():
         out_md=report_md,
         explain_img=explain_img,
         simulate_img=simulate_img,
+        run_version=run_version,
     )
 
 
