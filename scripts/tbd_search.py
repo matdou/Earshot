@@ -230,7 +230,7 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
     One sound per aircraft: found flights whose heard closest approaches fall within `exclusive_s` of
     each other are likely claiming the same sweep, so only the strongest keeps the credit."""
     bases = {} if bases is None else bases
-    tested = []  # (heard time, z, range, label)
+    tested = []  # (heard time, z, range, label, aircraft)
     for seg in props:
         if np.linalg.norm(seg.xyz[:, :2] - O[:2], axis=1).min() > 9000:
             continue
@@ -241,15 +241,23 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
         if not np.isfinite(z):
             continue
         k = int(np.argmin(np.linalg.norm(tseg.xyz - O, axis=1)))
-        tested.append((tseg.t[k] + r / C - start, z, r, f"{seg.type}@{r:.0f}m z{z:.1f}"))
+        tested.append((tseg.t[k] + r / C - start, z, r, f"{seg.type}:{seg.hex}@{r:.0f}m z{z:.1f}", seg.hex))
+    # One piece of evidence per aircraft: a circling aircraft (trainer in the pattern) is split into several
+    # track pieces, which are not independent tests; only its best-matching piece is kept. Without this,
+    # one trainer credited 4-6 times produced all three false "located" in the e5c batch.
+    best = {}
+    for e in tested:
+        if e[4] not in best or e[1] > best[e[4]][1]:
+            best[e[4]] = e
+    tested = list(best.values())
     credited = set()
     for i in sorted(range(len(tested)), key=lambda i: -tested[i][1]):
-        h, z, r, _ = tested[i]
+        h, z, r, _, _ = tested[i]
         if z > Z_FOUND and all(abs(h - tested[j][0]) > exclusive_s for j in credited):
             credited.add(i)
     pc = P_CHANCE if p_chance is None else p_chance
     s, found = 0.0, []
-    for i, (h, z, r, label) in enumerate(tested):
+    for i, (h, z, r, label, _) in enumerate(tested):
         ph = p_heard(r)
         if i in credited:
             s += np.log(ph / pc)
