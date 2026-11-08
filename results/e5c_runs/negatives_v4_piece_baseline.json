@@ -122,5 +122,81 @@
    "score_shortlist": 59.179566383361816,
    "local_search": 1166.5791025161743
   }
+ },
+ {
+  "name": "synth_wrong_time_case006_phoenix",
+  "verdict": "no match",
+  "p": 0.8524266689153953,
+  "margin": 0.2999481389875589,
+  "best_score": 6.995853873274245,
+  "best": {
+   "score": 6.995853873274245,
+   "proxy": 7.718586422185934,
+   "refined": true,
+   "lat": 33.528690640517894,
+   "lon": -111.84634638311307,
+   "start": 1752594135.348745,
+   "found": [
+    "AS50:a1fc27@7657m z6.7"
+   ],
+   "missed": 3,
+   "jets": "4/5",
+   "loudness": 5.24898675135036
+  },
+  "timings": {
+   "load_and_proxy": 215.20024251937866,
+   "score_shortlist": 93.04108190536499,
+   "local_search": 786.6027534008026
+  }
+ },
+ {
+  "name": "synth_wrong_time_case005_denver",
+  "verdict": "no match",
+  "p": 0.8751164432445226,
+  "margin": 1.5443795572727659,
+  "best_score": 0.22217043794487495,
+  "best": {
+   "score": 0.22217043794487495,
+   "proxy": 4.954693330176976,
+   "refined": true,
+   "lat": 39.85016689672505,
+   "lon": -105.22390795291587,
+   "start": 1752593564.557515,
+   "found": [
+    "C172:a7765e@1033m z4.0"
+   ],
+   "missed": 3,
+   "jets": "0/0",
+   "loudness": 0.0
+  },
+  "timings": {
+   "load_and_proxy": 102.21228528022766,
+   "score_shortlist": 90.89496040344238,
+   "local_search": 2085.141788959503
+  }
+ },
+ {
+  "name": "synth_wrong_time_case008_wichita_ks",
+  "verdict": "no match",
+  "p": 0.7786228828035294,
+  "margin": 0.6615000600057961,
+  "best_score": 2.3354764935774677,
+  "best": {
+   "score": 2.3354764935774677,
+   "proxy": 4.522124367605849,
+   "refined": true,
+   "lat": 37.58882631933414,
+   "lon": -97.47069383402369,
+   "start": 1752583569.3072963,
+   "found": [],
+   "missed": 3,
+   "jets": "2/2",
+   "loudness": 3.347952867143343
+  },
+  "timings": {
+   "load_and_proxy": 24.61746621131897,
+   "score_shortlist": 10.141190528869629,
+   "local_search": 118.82519316673279
+  }
  }
 ]
