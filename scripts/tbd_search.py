@@ -237,7 +237,8 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
         tseg = trim(seg, O)
         if len(tseg.t) < 3:
             continue
-        z, r, bases[seg.hex] = flight_z(sp, logpow, tseg, O, start, bases.get(seg.hex))
+        key = (seg.hex, float(seg.t[0]))  # per track piece: pieces of one aircraft fly different paths
+        z, r, bases[key] = flight_z(sp, logpow, tseg, O, start, bases.get(key))
         if not np.isfinite(z):
             continue
         k = int(np.argmin(np.linalg.norm(tseg.xyz - O, axis=1)))
