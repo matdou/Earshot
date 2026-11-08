@@ -18,6 +18,44 @@ class Segment:
     t: np.ndarray  # unix s, 1 s grid
     xyz: np.ndarray  # (n, 3) local ENU metres (z = altitude above the region's ground level)
     src: str
+    source: str = ""  # sound source id: the hex, or a shared id for aircraft flying in formation
+
+
+FORMATION_M = 150.0   # median horizontal separation under which two aircraft fly together (one sound);
+#                       P51 formation 70-100 m, busy training circuit 250-500 m (Phoenix 2025-07-15)
+FORMATION_MIN_S = 60  # ... over at least this much common time with both airborne
+FORMATION_MIN_ALT = 150.0  # m above ground: "airborne" (aircraft parked at one airport are not a formation)
+
+
+def mark_formations(segs, max_sep=FORMATION_M, min_s=FORMATION_MIN_S, min_alt=FORMATION_MIN_ALT):
+    """Set `source` on each segment: its hex, or one shared id for aircraft that fly together (formation,
+    airshow). Their Doppler curves are nearly identical, so they are one sound source, not independent
+    evidence. Segments of the same hex always share a source."""
+    parent = {s.hex: s.hex for s in segs}
+
+    def root(h):
+        while parent[h] != h:
+            h = parent[h]
+        return h
+
+    for i, a in enumerate(segs):
+        for b in segs[i + 1:]:
+            if a.hex == b.hex or root(a.hex) == root(b.hex):
+                continue
+            lo, hi = max(a.t[0], b.t[0]), min(a.t[-1], b.t[-1])
+            if hi - lo < min_s:
+                continue
+            tt = np.arange(lo, hi, 5.0)
+            pa = np.stack([np.interp(tt, a.t, a.xyz[:, k]) for k in range(3)], 1)
+            pb = np.stack([np.interp(tt, b.t, b.xyz[:, k]) for k in range(3)], 1)
+            up = (pa[:, 2] > min_alt) & (pb[:, 2] > min_alt)
+            if up.sum() * 5.0 < min_s:
+                continue
+            if np.median(np.hypot(*(pa[up, :2] - pb[up, :2]).T)) < max_sep:
+                parent[root(b.hex)] = root(a.hex)
+    for s in segs:
+        s.source = root(s.hex)
+    return segs
 
 
 def project(lat, lon, lat0, lon0):
