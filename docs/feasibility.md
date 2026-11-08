@@ -518,6 +518,34 @@ ones (Phoenix then lost its answer), so it is too blunt. Next: full-pipeline neg
 effort (each synthetic case searched in a window 4 h away, `scripts/negatives.py --kinds synth`) to get
 the null distribution of winning scores directly.
 
+**Cause of the false positives: one aircraft counted many times.** Each false winner was "explained" by
+one circling trainer split into several track pieces, each credited as independent evidence: Atlanta one
+P28A 6 times, NY one C152 5 times, Seattle one GX 4 times; the correct Chicago winner had 3 distinct
+aircraft. Fix (`full_score`): one piece of evidence per aircraft, its best-matching piece.
+
+**End to end after the fix** (`results/e5c_runs/cases_dense_v2_one_per_aircraft.jsonl`): the top answer is
+right in 3 of 10 (Chicago 93 m, Phoenix 73 m, Wichita 146 m, all with the start exact); **0 false "located"**
+(was 3); Chicago is "located" (p 0.011), Wichita "ambiguous" (p 0.084), Phoenix "no match".
+Caveat: the fix was found by looking at these same failures (the rule is principled, but this is not a
+fresh test).
+
+**Full-pipeline negatives at equal search effort** (`results/e5c_runs/negatives_dense_v2.json`: each case
+searched with the window 4 h before the truth, every answer wrong): 0 of 10 "located".
+
+| winner's lead over the next distinct candidate | values |
+|---|---|
+| correct answers (3) | 7.8 (Chicago), 6.1 (Wichita), 2.8 (Phoenix) |
+| wrong winners, true windows (7) | 0.2–2.1 |
+| wrong winners, wrong-time negatives (10) | 0.0–6.0 (Phoenix window 6.0, Wichita 4.5) |
+
+A lead above ~6 separates them here, but 6.1 against 6.0 on 17 nulls is not a rule. Next: more nulls
+(the same recordings against the traffic of 2025-07-12 and 2025-01-15 at the same clock time,
+`negatives.py --kinds synth_day`) and an empirical p-value from the null leads.
+
+Speed: an exact per-region flight pre-filter in `local_search` (identical results, test
+`tests/test_prefilter.py`) made it 1.7–2.4x faster on Oyster Bay; gains vary with local traffic (the
+busiest wrong-time windows still took 12–25 min).
+
 Checked and reverted: a per-recording chance rate measured at random places. Chance matches there
 are under 0.5 % (both the real and a synthetic recording). The relevant rate is at the search's own
 wrong winners (1.9 %), because the search selects the rare spots where coincidences pile up. So only
