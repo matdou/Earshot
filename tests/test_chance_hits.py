@@ -144,15 +144,16 @@ def test_summary_numbers_recomputed_from_csv():
     for _, k_row in k_df.iterrows():
         k_label = str(k_row["k"])
         obs_c = int(k_row["observed_candidates"])
-        if k_label == ">=7":
-            recomp_obs = int(np.sum(k_all >= 7))
+        if k_label.startswith(">="):
+            k_min = int(k_label[2:])
+            recomp_obs = int(np.sum(k_all >= k_min))
             exp_pool = sum(
-                float(1.0 - binom.cdf(6, int(ni), p_hat)) for ni in n_all if ni >= 7
+                float(1.0 - binom.cdf(k_min - 1, int(ni), p_hat)) for ni in n_all if ni >= k_min
             )
             exp_rec = sum(
-                float(1.0 - binom.cdf(6, int(ni), float(pr)))
+                float(1.0 - binom.cdf(k_min - 1, int(ni), float(pr)))
                 for ni, pr in zip(n_all, p_rec_all)
-                if ni >= 7
+                if ni >= k_min
             )
         else:
             kv = int(k_label)
