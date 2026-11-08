@@ -81,6 +81,11 @@ about a minute of clock error. T5 measured different offsets for some of the sam
 
 ## 4. Open: calibrating the verdict
 
+Evidence the tail-fit p is fragile: with one evidence per sound source (`results/e5c_runs/cases_dense_v3_one_per_source.jsonl`)
+every winner of the 10 synthetic cases is unchanged (same places, same 3 correct at 73-146 m), Chicago's lead
+moves only from 7.8 to 7.4, yet its p goes from 0.011 ("located") to 0.063 ("ambiguous"): the p depends on
+the scores of the runner-up candidates, not only on the winner's margin.
+
 The winner is the maximum over thousands of correlated (place, start) scores. An exponential tail fitted to
 the other refined candidates is not a valid null for it: Atlanta-vs-07-12 got p 0.011 with no aircraft at the
 answer. Plan: an empirical p-value from full-pipeline null runs (wrong time, other days' traffic), on the
