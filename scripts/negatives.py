@@ -82,16 +82,20 @@ def run(job):
             Loudness.from_audio(decode(wav, 8000), 8000).save(f"{d}/loud.npz")
         job = dict(job, spec=f"{d}/spec.npz", loud=f"{d}/loud.npz", t_from=start - 3600, t_to=start + 3600)
     out = f"results/negatives/{job['name']}"
-    p = subprocess.run([sys.executable, "-u", f"{HERE}/tbd_search.py", job["spec"], job["loud"], job["day"],
+    os.makedirs(out, exist_ok=True)
+    if os.path.exists(f"{out}/tbd.json"):  # never report a stale result if this run fails
+        os.remove(f"{out}/tbd.json")
+    with open(f"{out}/run.log", "w") as log:  # live progress: tail -f, or scripts/progress.py
+        subprocess.run([sys.executable, "-u", f"{HERE}/tbd_search.py", job["spec"], job["loud"], job["day"],
                         "--center", str(job["center"][0]), str(job["center"][1]), "--half-km", str(job["half"]),
                         "--t-from", str(job["t_from"]), "--t-to", str(job["t_to"]), "--dur", str(job["dur"]),
-                        "--grid-m", "500", "--out", out], capture_output=True, text=True)
+                        "--grid-m", "500", "--out", out], stdout=log, stderr=subprocess.STDOUT, text=True)
     try:
         r = json.load(open(f"{out}/tbd.json"))
         return dict(name=job["name"], verdict=r["verdict"], p=r["p_value"], margin=r["margin"],
                     best_score=r["best"]["score"], best=r["best"], timings=r.get("timings"))
     except Exception:
-        return dict(name=job["name"], verdict="error", detail=p.stderr[-300:])
+        return dict(name=job["name"], verdict="error", detail=open(f"{out}/run.log").read()[-300:])
 
 
 def main():

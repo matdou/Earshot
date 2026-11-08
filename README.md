@@ -96,6 +96,9 @@ Measured changes and limitations are in [the performance report](results/perform
 | `audit_flights.py`, `jet_loudness.py` | which aircraft are audible in a real recording |
 | `gt_aerosonic.py`, `gt_tailor.py` | predicted against real curves on ground truth |
 | `e5_blind_synthetic.py` | blind tests of the full pipeline on synthetic recordings |
+| `negatives.py` | the same pipeline on recordings with no right answer (false "located" rate) |
+| `rerun_evals.sh TAG` | all of the above for the current code; run it again after a crash to resume |
+| `progress.py` | stage and % of each running search (`watch -n 30 python scripts/progress.py`) |
 
 ## Tests
 
