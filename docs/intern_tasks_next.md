@@ -250,3 +250,56 @@ section 1), the local search, the verdict, and the evaluation (synthetic cases, 
 results claims beyond `docs/data_science.md` and the latest `results/e5c_runs/*`.
 
 Suggested order for the intern: T9, T10, T12, T14, T15; T13 after #5 is merged; T11 when Claude freezes the code.
+
+### T16. Sweep features: time, speed, distance and symmetry of each flyby (solving + data science)
+
+Why: the cheap first pass matches each flight to 15 coarse curve templates within +-15 s, and misses the true
+area at Denver (rank 2011), Seattle (106), Ames (205). A clean flyby sweep carries more: its steepest point is
+the closest approach (time t_cpa, loudest there); the pitch ratio before/after gives the speed,
+f_before / f_after = (c + v) / (c - v); the steepest log-slope gives the distance, |d ln f / dt|max = v^2 / (c r);
+and a straight constant-speed pass is point-symmetric around t_cpa (asymmetry = turning, climbing, or a road
+vehicle). Claude will use these to match flights in the first pass; you build and validate the extractor.
+
+Build `earshot/sweeps.py`: from a `Spectrogram`, list strong sweeps (start from `curve_map` maxima z > 10, as
+`strong_sweeps` in `scripts/explain.py`), trace each ridge (`earshot/ridges.py` has ridge tools), and return per
+sweep: t_cpa, f_centre, v, r, symmetry score, harmonic count, strength, and an uncertainty for t_cpa, v, r.
+
+Validate (the core of the task): on the 10 synthetic cases, every rendered prop within 6 km has a known truth
+(`results/e5c/case*.json` `rendered`: hex, type, rmin; speed and t_cpa from the ADS-B track with
+`earshot.score.predict_curve` at the true position and start). Match sweeps to rendered aircraft and report
+errors of t_cpa (s), v (m/s), r (m) against slant range, with the uncertainty calibration (do 68 % of truths fall
+within +-1 sigma?). Then the same on the 8 matched Eclipse flybys (`results/eclipse_pilot/labels.csv`, recorder
+offset applied). Also: share of strong sweeps that are not aircraft (road clutter in the synthetic audio is
+rendered too: check its symmetry scores).
+
+Deliverable: `earshot/sweeps.py` with tests on a rendered single flyby (known v, r, t_cpa), `scripts/sweep_accuracy.py`,
+`results/sweep_accuracy/` (per-sweep CSV, error plots with plot data, SUMMARY.md).
+
+### T17. Helper: one-command case report
+
+`python scripts/case_report.py results/e5c/case005_denver` writes `results/reports/case005_denver.md` (+ figures):
+verdict, error, the top candidates, the explain figure and per-flight table (`scripts/explain.py`), the
+simulate-and-compare figure (`scripts/simulate_compare.py`), the true area's rank in the shortlist, timings.
+Reuse the existing scripts (call them, do not copy their code). Make it work for a negative run directory
+(`results/negatives/...`) too (no truth: compare the winner with the runner-up).
+
+### T18. More synthetic test cases (data; no search code involved)
+
+10 cases is too few. Generate 40 more recordings with `scripts/e5_blind_synthetic.py`'s rendering step only
+(wav -> `spec.npz`, `loudness.npz`, truth json): cases 10-49, the 10 existing regions plus 10 new ones you add
+to `REGIONS` in `scripts/e2_real_traffic.py` (mix: busy metro, small-town GA airport, rural; give lat, lon,
+elevation and why chosen), on 2025-07-15 and, for half of them, 2025-01-15. Add a `--render-only` flag to
+`e5_blind_synthetic.py` (no search). Commit the truth jsons and a table of the cases (region, n tonal / jets,
+props within 2.5 km); the audio and .npz stay local (gitignored), give their location. Claude runs the search on
+them once the code is frozen.
+
+### T19. Real recordings with ground truth: what else exists? (survey)
+
+Beyond Eclipse Soundscapes: find public outdoor recordings with exact position and UTC time near GA traffic in
+the US, 2022 or later (ADS-B archives exist from then): research datasets (bioacoustics networks with
+AudioMoths, noise-monitoring stations near airports, citizen science), licence, how many hours, recorder,
+clock accuracy, how to download. Rank by usefulness for a blind test. `docs/real_data_survey.md`; do not
+download more than a sample per source. Do not collect anything that identifies private people.
+
+Suggested order now: T16 first (it unblocks the shortlist work), T9, T10, T18, T12, T17, T14, T19, T15; T13
+after #5 is merged; T11 when the code is frozen.
