@@ -96,5 +96,31 @@
    "score_shortlist": 8.850035905838013,
    "local_search": 271.5644483566284
   }
+ },
+ {
+  "name": "synth_wrong_time_case003_atlanta",
+  "verdict": "no match",
+  "p": 0.6745601220682419,
+  "margin": 0.7721897786363837,
+  "best_score": -0.21252721616954917,
+  "best": {
+   "score": -0.21252721616954917,
+   "proxy": 3.5010599260185598,
+   "refined": true,
+   "lat": 33.80620760036992,
+   "lon": -84.12771081202672,
+   "start": 1752590675.9190452,
+   "found": [
+    "B06:a5977f@760m z4.5"
+   ],
+   "missed": 8,
+   "jets": "0/0",
+   "loudness": 0.0
+  },
+  "timings": {
+   "load_and_proxy": 76.95897722244263,
+   "score_shortlist": 59.179566383361816,
+   "local_search": 1166.5791025161743
+  }
  }
 ]
