@@ -303,3 +303,45 @@ download more than a sample per source. Do not collect anything that identifies 
 
 Suggested order now: T16 first (it unblocks the shortlist work), T9, T10, T18, T12, T17, T14, T19, T15; T13
 after #5 is merged; T11 when the code is frozen.
+
+### T20. Research task: a complete error model of the pipeline
+
+Goal: every random quantity in the method written down as a probability model with measured parameters and
+uncertainties, then combined into a prediction of when localization works, checked against what happened.
+This becomes the statistics chapter of the final report. Work on the rebased branch (after commit 9d76028).
+Output: `docs/error_model.md` (the model, one section per quantity, each with: definition, how measured,
+sample, estimate with CI, dependence on range / aircraft type / noise, file), `earshot/error_model.py` (the
+fitted parameters and the functions below, no search code), `results/error_model/` (CSVs, figures with plot
+data), tests that recompute every number in the doc.
+
+Quantities (reuse T8, T9, T10, T16, T5 results where they exist; say which, and re-measure where the code changed):
+
+1. **Measurement errors of one flyby** (from sweeps, T16): standard error of closest-approach time, speed,
+   distance and pitch, as functions of slant range and signal strength; bias; are the stated sigmas
+   calibrated (coverage of +-1 / +-2 sigma)? Synthetic and real separately. Include the octave-error rate.
+2. **P(not hearing a plane that is there)**: 1 - P(found) of our detector (`flight_z > 4`) at the true place, by
+   slant range, aircraft class, altitude, background level (T9). Logistic fit with site/case bootstrap.
+3. **P(hearing a plane that is not there)** (false hit): P(`flight_z > 4`) at a wrong place, per flight (T8 after
+   the baseline fix: 0.12 %), and at the search's own winners (look-elsewhere: the rate among flights credited
+   at wrong winners of the e5c and null runs, `results/e5c_runs/*v5*`). Is it constant or does it depend on
+   traffic density, range, aircraft type?
+4. **P(a strong sound has no ADS-B aircraft)** (T10): unexplained sweeps at the true place, by strength.
+5. **P(an aircraft is missing from ADS-B or mispositioned)**: compare `adsb.lol` with the rendered/expected
+   traffic where possible (TIS-B duplicates, gaps, coverage holes from T6); position and time error of ADS-B
+   points (jitter between consecutive reports).
+6. **Recorder clock offset**: distribution (T4/T5), per recorder constant vs drift.
+7. **P(another place matches better than the truth)**: the look-elsewhere probability. Model the maximum score
+   over wrong (place, start) pairs as a function of the number of flights in the box, the size of the search
+   (cells x starts, effective number of independent candidates given the ~300 m / ~5 s peak width), and the
+   false-hit rate (3). Fit its distribution from the null runs (`results/e5c_runs/negatives_v5*.json`) and from
+   wrong candidates in the e5c runs; give P(max wrong >= s) as a function of s. Then for each e5c case: the
+   truth's score s_true (from `scripts/explain.py`) and the predicted P(some wrong place >= s_true).
+8. **Prediction and check**: from 2, 3 and 7, a formula/simulation for P(correct and located) given a recording's
+   traffic (number of props within 1, 2.5, 5 km, jets within 3 km, search size). Validate on the 10 e5c cases,
+   the 40 T18 cases once run, and the null runs: calibration plot (predicted vs observed), Brier score. Combine
+   with T7's flyby-count distribution to predict the share of US daytime 30 min recordings that would be
+   located.
+
+Rules: define every sample from the data you have, not from what the method found; intervals by site / case /
+recording, not by pass; separate synthetic from real; say what is assumed (independence, constant rates) and
+test it where possible (T8 did this well). Every number traced to a committed CSV. Start with 2, 3 and 7.
