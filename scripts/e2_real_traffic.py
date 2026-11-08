@@ -23,6 +23,7 @@ from earshot.adsb import flights  # noqa: E402
 from earshot.traffic import Segment  # noqa: E402
 
 REGIONS = {  # name: (lat, lon, ground elevation m)
+    # 10 baseline US regions
     "centre_island_ny": (40.90, -73.52, 10),
     "los_angeles": (34.05, -118.25, 90),
     "dallas": (32.78, -96.80, 140),
@@ -33,6 +34,17 @@ REGIONS = {  # name: (lat, lon, ground elevation m)
     "seattle": (47.61, -122.33, 50),
     "wichita_ks": (37.69, -97.34, 400),
     "ames_ia": (42.03, -93.62, 290),
+    # 10 new US regions (T18: mix of busy metro, small-town GA airport, rural, and mountainous terrain)
+    "miami_fl": (25.76, -80.19, 1),            # Dense coastal metro; mixed commercial and GA airspace at sea level
+    "oshkosh_wi": (43.98, -88.56, 243),        # Global GA capital (Wittman Regional / KOSH, EAA home); dense piston GA
+    "billings_mt": (45.78, -108.50, 960),      # Rural Northern Plains / Rocky Mountain transport hub (KBIL)
+    "lakeland_fl": (28.04, -81.96, 55),        # Major GA flight training and fly-in base (KLAL, Sun 'n Fun); training circuits
+    "boise_id": (43.61, -116.20, 822),         # Mountain West basin (KBOI); mix of GA, wildfire air-tankers, regional jets
+    "bentonville_ar": (36.37, -94.21, 394),    # Small-town Ozark GA airport (Thaden Field, KVBT); active recreational flying
+    "sedona_az": (34.87, -111.76, 1324),       # High-elevation mesa airport (KSEZ); severe canyon updrafts, mountain GA
+    "traverse_city_mi": (44.76, -85.62, 185),  # Rural northern Great Lakes coastal destination (KTVC); lake-effect weather
+    "salina_ks": (38.84, -97.61, 374),         # Central rural Plains collegiate flight training base (KSU Aerospace / KSLN)
+    "albuquerque_nm": (35.08, -106.65, 1510),  # High-altitude desert metro basin (KABQ); dense airspace bordered by Sandia peaks
     # Europe
     "paris": (48.86, 2.35, 50),
     "london": (51.51, -0.13, 20),

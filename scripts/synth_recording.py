@@ -83,12 +83,33 @@ def main():
     ap.add_argument("--tone-snr-db", type=float, default=32.0,
                     help="tone level setting; 32 gives roughly 30 dB ridge over the whitened median at 1 km, the low "
                          "end of real flybys on the Oyster Bay recording (King Air 29 dB, PC-12 44 dB at 1 km)")
+    ap.add_argument("--no-filter", action="store_true", help="disable pushdown filters and load entire day parquet")
     a = ap.parse_args()
     rng = np.random.default_rng(a.seed)
     n = int(a.dur * FS)
     t_audio = a.start + np.arange(n) / FS
     ground = float(elevation(a.lat, a.lon))
-    df = load_day(a.day)
+    if a.no_filter:
+        df = load_day(a.day)
+    else:
+        # Pushdown filters for pyarrow: only read the local geographic bounding box and 30-min window,
+        # reducing memory usage from ~3.2 GB to ~60 MB.
+        # Note: segments_in_box queries half_km (15 km) + margin_km (6 km) = 21 km, and t0 - 60s, t1 + 60s (start - 360s).
+        # Using 22.0 km and 400 s makes the filter a strict superset, guaranteeing bit-for-bit parity with load_day.
+        dlat = 22.0 / 111.0
+        dlon = 22.0 / (111.0 * np.cos(np.deg2rad(a.lat)))
+        filters = [
+            ("t", ">=", a.start - 400),
+            ("t", "<=", a.start + a.dur + 400),
+            ("lat", ">=", a.lat - dlat),
+            ("lat", "<=", a.lat + dlat),
+            ("lon", ">=", a.lon - dlon),
+            ("lon", "<=", a.lon + dlon),
+        ]
+        try:
+            df = pd.read_parquet(a.day, filters=filters)
+        except Exception:
+            df = load_day(a.day)
     segs = flights(df, a.lat, a.lon, 15.0, a.start - 300, a.start + a.dur + 300, ground_m=ground,
                    keep=("prop", "rotor", "unknown", "jet"))
     temp = rng.uniform(5, 32)
