@@ -131,7 +131,8 @@ def cpa_rows(segs, grid, r_max, step_s=10):
 
 
 S_SPIKE = 3.0  # sweep activity (robust z) counted as "a moving tone is present"
-TIME_TOL = 15.0  # s; a 1 km cell centre can be ~700 m from the truth, shifting a CPA by ~10-15 s
+TIME_TOL = 5.0  # s; on the 500 m grid a cell centre is <= 350 m from the truth (CPA shift ~5 s); +-15 s let
+#                too many chance tones in (true-area shortlist rank, 15 s -> 5 s: Seattle 106 -> 19, Ames 205 -> 57, LA 44 -> 4)
 
 
 def shortlist(rows_p, rows_j, starts, Rmap, t_spec, peaks, dur, n_cells, map_kind="slope"):
