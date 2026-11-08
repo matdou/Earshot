@@ -376,6 +376,25 @@ def local_search(sp, logpow, ld, props, jets, center, T0, bases=None, p_chance=N
     return max(fin, key=lambda z: z[0])
 
 
+PROBE_OFFS, PROBE_DTS = (-1500.0, -750.0, 0.0, 750.0, 1500.0), (-10.0, 0.0, 10.0)
+
+
+def probe(sp, logpow, ld, props, jets, center, T0, bases, p_chance=None):
+    """Best score on a coarse grid (5 x 5 at 750 m, start -10/0/+10 s) around a shortlisted point, with the
+    point's own baselines. The score peak is a few hundred metres wide and a shortlist cell centre can be 1-1.5 km
+    from the truth, so the centre score alone ranks the true area badly (Wichita: 67th of 100 by centre score,
+    first by probe). Used to choose which candidates get the local search."""
+    reach = float(np.hypot(PROBE_OFFS[-1], PROBE_OFFS[-1]))
+    props, jets = near(props, center, reach + 9000.0), near(jets, center, reach + 3000.0)
+    best = -np.inf
+    for dx in PROBE_OFFS:
+        for dy in PROBE_OFFS:
+            for d in PROBE_DTS:
+                O = np.array([center[0] + dx, center[1] + dy, 1.5])
+                best = max(best, full_score(sp, logpow, ld, props, jets, O, T0 + d, bases=bases, p_chance=p_chance)[0])
+    return best
+
+
 def final_verdict(results):
     """Verdict of the best result against the other distinct candidates that got the same search effort
     (locally searched ones, when the best was): a hard-searched winner compared with unrefined scores would
@@ -464,9 +483,16 @@ def main():
                                    lambda: full_score(sp, logpow, ld, props, jets, O, starts[k]),
                                    key=[int(c), int(k), ground])
         first.append((sc, c, k, bases))
-    first.sort(key=lambda z: -z[0])
+    # choose the candidates for the local search by a cheap probe around each, not by the centre score alone
+    probes = {}
+    for i, (sc, c, k, bases) in enumerate(first):
+        probes[(c, k)] = cache.run(f"probe candidate {i + 1}/{len(first)}",
+                                   lambda: probe(sp, logpow, ld, props, jets, grid[c], starts[k], bases, p_chance=pc),
+                                   key=[int(c), int(k), ground])
+    first.sort(key=lambda z: -probes[(z[1], z[2])])
     t_score = time.time() - tic - t_proxy
-    print(f"shortlist scored {time.time() - tic:.0f}s; top {[round(z[0], 1) for z in first[:8]]}", flush=True)
+    print(f"shortlist scored and probed {time.time() - tic:.0f}s; top probes "
+          f"{[round(probes[(z[1], z[2])], 1) for z in first[:8]]}", flush=True)
     def search_candidate(rank, sc0, c, k, bases):
         center, T0 = grid[c].copy(), starts[k]
         best = (sc0, np.array([center[0], center[1], 1.5]), T0, None)
@@ -477,7 +503,7 @@ def main():
             best = (best[0], best[1], best[2], det)
         sc, O, T, det = best
         R = 6371000.0
-        row = dict(score=float(sc), proxy=float(proxy[c, k]), refined=rank < a.n_refine,
+        row = dict(score=float(sc), proxy=float(proxy[c, k]), probe=float(probes[(c, k)]), refined=rank < a.n_refine,
                    lat=float(lat0 + np.rad2deg(O[1] / R)),
                    lon=float(lon0 + np.rad2deg(O[0] / (R * np.cos(np.deg2rad(lat0))))), start=float(T), **det)
         if truth_xy is not None:
@@ -495,7 +521,7 @@ def main():
     results.sort(key=lambda r: -r["score"])
     top = results[0]
     label, p, gap, lam = final_verdict(results)
-    timings = dict(load_and_proxy=t_proxy, score_shortlist=t_score, local_search=time.time() - tic - t_proxy - t_score)
+    timings = dict(load_and_proxy=t_proxy, score_and_probe_shortlist=t_score, local_search=time.time() - tic - t_proxy - t_score)
     summary = dict(best=top, verdict=label, p_value=p, margin=gap, tail_rate=lam, p_chance=pc, runtime_s=time.time() - tic,
                    timings=timings,
                    all=results)
