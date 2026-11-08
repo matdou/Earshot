@@ -35,12 +35,18 @@ def main():
     ap.add_argument("--window-h", type=float, default=1.0)
     ap.add_argument("--half-km", type=float, default=30.0)
     ap.add_argument("--method", choices=("events", "tbd"), default="tbd")
+    ap.add_argument("--resume", action="store_true", help="skip cases already in OUT/cases.jsonl (after a crash)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     regions = a.regions.split(",")
     import pandas as pd
     day_t0 = float(np.floor(pd.read_parquet(a.day, columns=["t"]).t.median() / 86400) * 86400)
+    done = set()
+    if a.resume and os.path.exists(f"{a.out}/cases.jsonl"):
+        done = {json.loads(l)["case"] for l in open(f"{a.out}/cases.jsonl") if l.strip()}
     for k in range(a.first, a.first + a.cases):
+        if k in done:
+            continue
         rng = np.random.default_rng(1000 + k)
         reg = regions[k % len(regions)]
         lat0, lon0, _ = REGIONS[reg]
@@ -74,10 +80,12 @@ def main():
                 from_file(wav).save(f"{case}/spec.npz")
             if not os.path.exists(f"{case}/loudness.npz"):
                 Loudness.from_audio(decode(wav, 8000), 8000).save(f"{case}/loudness.npz")
-            proc = subprocess.run([sys.executable, "-u", f"{HERE}/tbd_search.py", f"{case}/spec.npz", f"{case}/loudness.npz",
-                                   a.day, "--center", str(lat0), str(lon0), "--half-km", str(a.half_km), *window,
-                                   "--dur", str(a.dur), "--grid-m", "500", *known, "--out", f"{case}/tbd"],
-                                  capture_output=True, text=True)
+            os.makedirs(f"{case}/tbd", exist_ok=True)
+            with open(f"{case}/tbd/run.log", "w") as log:  # live progress: tail -f, or scripts/progress.py
+                proc = subprocess.run([sys.executable, "-u", f"{HERE}/tbd_search.py", f"{case}/spec.npz",
+                                       f"{case}/loudness.npz", a.day, "--center", str(lat0), str(lon0), "--half-km",
+                                       str(a.half_km), *window, "--dur", str(a.dur), "--grid-m", "500", *known, "--out",
+                                       f"{case}/tbd"], stdout=log, stderr=subprocess.STDOUT, text=True)
             result_path = f"{case}/tbd/tbd.json"
         row = dict(case=k, region=reg, lat=lat, lon=lon, start=start, n_tonal=truth["n_tonal"], n_jets=truth["n_jets"],
                    tonal_within_2km=sum(1 for x in truth["rendered"] if x["cls"] != "jet" and x["rmin"] < 2000))
@@ -86,7 +94,8 @@ def main():
             b = res["best"]
             row.update(verdict=res["verdict"], p=res["p_value"], err_m=b.get("err_m"), start_err_s=b.get("start_err_s"))
         else:
-            row.update(verdict="error", detail=proc.stderr[-300:])
+            detail = open(f"{case}/tbd/run.log").read()[-300:] if a.method == "tbd" else proc.stderr[-300:]
+            row.update(verdict="error", detail=detail)
         with open(f"{a.out}/cases.jsonl", "a") as f:
             f.write(json.dumps(row) + "\n")
         print(json.dumps(row), flush=True)

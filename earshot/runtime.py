@@ -26,15 +26,17 @@ def fingerprint(value):
 
 
 def code_signature():
+    """The package and the running script only: editing an unrelated script must not throw away checkpoints."""
     root = Path(__file__).resolve().parents[1]
-    files = sorted(root.glob("earshot/*.py")) + sorted(root.glob("scripts/*.py"))
+    main = Path(sys.argv[0]).resolve()
+    files = sorted(root.glob("earshot/*.py")) + ([main] if main.is_file() and main.suffix == ".py" else [])
     versions = {}
     for name in ("numpy", "scipy", "pandas", "pyarrow"):
         try:
             versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
             versions[name] = None
-    return fingerprint({"files": {str(p.relative_to(root)): file_hash(p) for p in files},
+    return fingerprint({"files": {p.name if p == main else str(p.relative_to(root)): file_hash(p) for p in files},
                         "versions": versions, "python": sys.version})
 
 
