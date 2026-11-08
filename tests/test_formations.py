@@ -20,3 +20,9 @@ def test_formation_shares_one_source():
 def test_pieces_of_one_aircraft_keep_its_hex():
     segs = mark_formations([seg("a", 0, 0.0), seg("a", 400, 0.0)])
     assert {s.source for s in segs} == {"a"}
+
+
+def test_cessna_retractables_are_props():
+    from earshot.adsb import engine_class
+    assert engine_class("C72R") == "prop" and engine_class("C77R") == "prop"   # 172RG / 177RG (were "jet")
+    assert engine_class("C750") == "jet" and engine_class("C700") == "jet"     # Citation X / Longitude

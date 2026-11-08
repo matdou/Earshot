@@ -17,7 +17,7 @@ from .traffic import mark_formations, segments_in_box
 # Rough working list; replace with ICAO Doc 8643 engine classes when that source is available.
 _JET = re.compile(
     r"^(A3\d\w|A2\d\w|A1\d\w|BCS\d|B7\d\w|B3[789]M|B73\d|E1[3-9]\d|E2\d\d|E75\w|E290|CRJ\w|MD\d\w|DC\d\w|"
-    r"C25\w|C5\d\w|C6\d\w|C7\d\w|LJ\d\w|GLF\w|GL\d\w|GLEX|FA\d\w|F2TH|F900|CL\d\d|E5\dP|E55P|"
+    r"C25\w|C5\d\w|C6\d\w|C7[05]0|LJ\d\w|GLF\w|GL\d\w|GLEX|FA\d\w|F2TH|F900|CL\d\d|E5\dP|E55P|"
     r"PC24|HDJT|SF50|EA50|PRM1|BE40|H25\w|G280|GALX|ASTR|WW24|J328|CONC|A748|B52$|C17$|K35\w)"
 )
 
