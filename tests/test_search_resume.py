@@ -16,7 +16,7 @@ def test_real_search_resumes_and_matches_uncached(tmp_path, monkeypatch, module,
     out = tmp_path / "out"
     if module is tbd_search:
         inputs = [str(root / "spec.npz"), str(root / "loudness.npz"), str(root / "day.parquet"),
-                  "--dur", "300", "--n-short", "6"]
+                  "--dur", "300", "--n-short", "6", "--keep-cache"]
         interrupt_label = "score candidate 2/"
     else:
         inputs = [str(root / "events.json"), str(root / "day.parquet"), "--spec", str(root / "spec.npz"),
