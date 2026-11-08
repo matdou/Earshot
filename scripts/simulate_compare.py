@@ -126,7 +126,10 @@ def main():
                                          ("lon", ">=", min(lo) - 2 * pad), ("lon", "<=", max(lo) + 2 * pad),
                                          ("t", ">=", t0), ("t", "<=", t1)])
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
-    panels = [dict(name="real", x=x_real, title="real recording (dB above each frequency's median)")]
+    synthetic = os.path.exists(os.path.join(os.path.dirname(os.path.abspath(a.spec)) + ".json"))  # e5c test case
+    what = ("test recording: SYNTHETIC, rendered at the hidden truth by synth_recording.py (the search sees only this)"
+            if synthetic else "real recording")
+    panels = [dict(name="recording", x=x_real, title=f"{what} (dB above each frequency's median)")]
     res = []
     with tempfile.TemporaryDirectory() as tmp:
         sub = os.path.join(tmp, "day.parquet")
@@ -142,7 +145,7 @@ def main():
             res.append(dict(name=name, lat=plat, lon=plon, start=st, similarity=c, recall=rec, precision=prec, n_tonal=rendered["n_tonal"],
                             n_jets=rendered["n_jets"], props_within_2_5km=n_close))
             panels.append(dict(name=name, x=xs[:, :x_real.shape[1]],
-                               title=f"simulated at {name} ({plat:.5f}, {plon:.5f}, start {st:.0f}): similarity to real "
+                               title=f"simulated at {name} ({plat:.5f}, {plon:.5f}, start {st:.0f}): similarity to the recording "
                                      f"{c:.2f} (recall {rec:.2f}, precision {prec:.2f}); {rendered['n_tonal']} tonal, {rendered['n_jets']} jets, "
                                      f"{n_close} props < 2.5 km"))
     for r in res:
