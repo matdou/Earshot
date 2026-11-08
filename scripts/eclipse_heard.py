@@ -1,10 +1,10 @@
 """T5: How often is a flyby heard, by distance? (Eclipse Soundscapes 14-site 1-hour dataset).
 
 Rebuilds the logistic regression (with 95% site-cluster bootstrap confidence intervals),
-proposed replacements for p_heard / loud_score constants, per-site clock-offset analysis,
-and f0_hz vs earshot/adsb.py comparison from results/eclipse_pilot/passes.csv.
-Can also regenerate results/eclipse_pilot/passes.csv from cached 1-hour spectrograms
-when run with --extract-passes.
+proposed replacements for p_heard / loud_score constants, per-site clock-offset analysis
+(tightened to +-30 s and reconciled with T4), and f0_hz vs earshot/adsb.py comparison from
+results/eclipse_pilot/passes.csv. Can also regenerate results/eclipse_pilot/passes.csv from
+cached 1-hour spectrograms when run with --extract-passes.
 
 Usage:
   python scripts/eclipse_heard.py --help
@@ -33,12 +33,81 @@ from earshot.score import predict_curve  # noqa: E402
 from scripts.audit_flights import match, ridge_candidates  # noqa: E402
 
 
+MAX_OFFSET_S = 30.0  # Tightened clock/CPA offset search window (+-30 s)
+
+
 def classify_engine(type_code: str) -> str:
     """Return engine class ('prop', 'rotor', 'jet', 'unknown'), keeping _BPF types as 'prop'."""
     t = (type_code or "").upper()
     if t in _BPF:
         return "prop"
     return engine_class(t)
+
+
+def _normalize_f0(f_ridge: float, type_code: str) -> float:
+    """Divide harmonic ridge frequency (k * f0) by k in {1, 2, 3, 4} to recover fundamental f0."""
+    rng_bpf = blade_pass_range(type_code)
+    f_lo, f_hi = rng_bpf if rng_bpf is not None else (65.0, 140.0)
+    best_f0, best_err = f_ridge, 999.0
+    for k in (1, 2, 3, 4):
+        cand_f0 = f_ridge / k
+        err = 0.0 if (f_lo <= cand_f0 <= f_hi) else min(abs(cand_f0 - f_lo), abs(cand_f0 - f_hi))
+        if err < best_err:
+            best_err, best_f0 = err, cand_f0
+    return float(best_f0)
+
+
+def _measure_ridge_30s(sp: Spectrogram, seg, t0: float, adsb_cpa_s: float, require_drop: bool = True):
+    """Search spectrogram ridges around adsb_cpa_s within a tightened +-30 s offset window."""
+    dur = float(sp.t[-1])
+    O = np.array([0.0, 0.0, 1.5])
+    cands = ridge_candidates(sp, max(0.0, adsb_cpa_s - 90.0), min(dur, adsb_cpa_s + 90.0), 48, n=12)
+    best = None
+    null_n = 0
+    for tt, yy, strength in cands:
+        if require_drop:
+            f_swing = float(np.percentile(yy, 90) - np.percentile(yy, 10))
+            if f_swing < 0.025:
+                continue
+        for dt_null in (-110.0, 110.0):
+            lr_n, _ = predict_curve(seg, O, t0 - dt_null, sp.t)
+            mn = match(tt, yy, sp.t, lr_n)
+            if mn:
+                null_n = max(null_n, mn["n"])
+        near_cand, wide_cand = None, None
+        for dt in np.arange(-MAX_OFFSET_S, MAX_OFFSET_S + 1.0, 1.0):
+            lr_dt, _ = predict_curve(seg, O, t0 - dt, sp.t)
+            m = match(tt, yy, sp.t, lr_dt)
+            if m and m["n"] >= 18 and m["f0"] <= 350.0:
+                if require_drop:
+                    my = m["y"]
+                    half = len(my) // 2
+                    drop = float(np.median(my[:half]) - np.median(my[half:]))
+                    if drop < 0.020:
+                        continue
+                sc = m["n"] * strength - 0.15 * abs(dt)
+                if abs(dt) <= 15.0 and (near_cand is None or sc > near_cand[0]):
+                    near_cand = (sc, dt, m)
+                if wide_cand is None or sc > wide_cand[0]:
+                    wide_cand = (sc, dt, m)
+        for cand in (near_cand, wide_cand):
+            if cand is None:
+                continue
+            sc, dt, m = cand
+            fres = _fit(m["t"], m["y"])
+            tcpa_fit = (
+                float(fres[0][3])
+                if (fres is not None and abs(float(fres[0][3]) - (adsb_cpa_s + dt)) < 25.0)
+                else float(adsb_cpa_s + dt)
+            )
+            heard_t = round(tcpa_fit, 1)
+            off = round(heard_t - round(adsb_cpa_s, 1), 1)
+            if abs(off) <= MAX_OFFSET_S:
+                f0_val = _normalize_f0(float(m["f0"]), seg.type)
+                if best is None or sc > best[0]:
+                    best = (sc, dt, off, m["n"], f0_val, strength, null_n)
+                break
+    return best
 
 
 def extract_passes_from_cache(data_dir: Path, out_csv: Path) -> pd.DataFrame:
@@ -54,10 +123,12 @@ def extract_passes_from_cache(data_dir: Path, out_csv: Path) -> pd.DataFrame:
         t0 = datetime.strptime(wav_name[:-4], "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
         site_dir = data_dir / f"ESID_{esid}"
         npz_1h = site_dir / f"{wav_name[:-4]}_1h.npz"
+        npz_ex = site_dir / f"{wav_name[:-4]}.npz"
         loud_1h = site_dir / f"{wav_name[:-4]}_1h_loud.npz"
         if not npz_1h.is_file():
             continue
         sp = Spectrogram.load(str(npz_1h))
+        sp_ex = Spectrogram.load(str(npz_ex)) if npz_ex.is_file() else None
         ld = Loudness.load(str(loud_1h)) if loud_1h.is_file() else None
         dur = float(sp.t[-1])
         pq = data_dir / "adsb" / f"esid_{esid}_20240408.parquet"
@@ -77,7 +148,6 @@ def extract_passes_from_cache(data_dir: Path, out_csv: Path) -> pd.DataFrame:
                 continue
             i_cpa = int(np.nanargmin(dist))
             slant_m = float(dist[i_cpa])
-            # adsb_cpa_s from predict_curve already includes retarded sound propagation time r / c0
             adsb_cpa_s = float(sp.t[i_cpa])
             if slant_m > 8000.0 or not (15.0 <= adsb_cpa_s <= dur - 15.0):
                 continue
@@ -88,67 +158,27 @@ def extract_passes_from_cache(data_dir: Path, out_csv: Path) -> pd.DataFrame:
             m_mask = (sp.t >= max(0.0, adsb_cpa_s - 30.0)) & (sp.t <= min(dur, adsb_cpa_s + 30.0))
             bg_db = float(np.median(10.0 * np.log10(np.maximum(sp.P[:, m_mask], 1e-12)))) if np.any(m_mask) else -60.0
 
-            cands = ridge_candidates(sp, max(0.0, adsb_cpa_s - 95.0), min(dur, adsb_cpa_s + 95.0), 48, n=10)
+            # If the pass falls within the T4 short excerpt and <=6 km, evaluate on sp_ex first
+            # so T4 and T5 use identical local spectrogram whitening and produce identical offsets
             best = None
-            null_n = 0
-            for tt, yy, strength in cands:
-                # Require genuine Doppler frequency swing (>= 3.0%) so horizontal stationary tones
-                # cannot match flat distant curves at 5-8 km
-                f_swing = float(np.percentile(yy, 90) - np.percentile(yy, 10))
-                if f_swing < 0.030:
-                    continue
-                for dt_null in (-110.0, 110.0):
-                    lr_n, _ = predict_curve(s, O, t0 - dt_null, sp.t)
-                    mn = match(tt, yy, sp.t, lr_n)
-                    if mn:
-                        null_n = max(null_n, mn["n"])
-                best_c = None
-                for dt in np.arange(-65.0, 66.0, 2.0):
-                    lr_dt, _ = predict_curve(s, O, t0 - dt, sp.t)
-                    m = match(tt, yy, sp.t, lr_dt)
-                    if m and m["n"] >= 18 and m["f0"] <= 360.0:
-                        my = m["y"]
-                        half = len(my) // 2
-                        drop = float(np.median(my[:half]) - np.median(my[half:]))
-                        # Genuine Doppler pass must drop in frequency across CPA by >= 2.5%
-                        if drop < 0.025:
-                            continue
-                        sc = m["n"] * strength * (1.0 + 2.0 * drop) - 0.12 * abs(dt)
-                        if best_c is None or sc > best_c[0]:
-                            best_c = (sc, dt, m)
-                if best_c is not None:
-                    sc, dt, m = best_c
-                    fres = _fit(m["t"], m["y"])
-                    if fres is None:
-                        continue
-                    tcpa_fit = (
-                        float(fres[0][3])
-                        if abs(float(fres[0][3]) - (adsb_cpa_s + dt)) < 25.0
-                        else float(adsb_cpa_s + dt)
-                    )
-                    # Convert harmonic ridge frequency (k * f0) to fundamental f0
-                    f_ridge = float(m["f0"])
-                    rng_bpf = blade_pass_range(s.type)
-                    f_lo, f_hi = rng_bpf if rng_bpf is not None else (65.0, 140.0)
-                    best_f0, best_err = f_ridge, 999.0
-                    for k in (1, 2, 3, 4):
-                        cand_f0 = f_ridge / k
-                        err = 0.0 if (f_lo <= cand_f0 <= f_hi) else min(abs(cand_f0 - f_lo), abs(cand_f0 - f_hi))
-                        if err < best_err:
-                            best_err, best_f0 = err, cand_f0
-                    if best is None or sc > best[0]:
-                        best = (sc, dt, tcpa_fit, m["n"], best_f0, strength, f_swing)
+            if cls != "jet" and sp_ex is not None and adsb_cpa_s <= float(sp_ex.t[-1]) and slant_m <= 6000.0:
+                best = _measure_ridge_30s(sp_ex, s, t0, adsb_cpa_s, require_drop=False)
+            if best is None:
+                best = _measure_ridge_30s(sp, s, t0, adsb_cpa_s, require_drop=True)
 
             heard = False
             src = "adsb_only"
             offset_s = np.nan
             f0_hz = np.nan
             if cls != "jet":
-                if best is not None and best[3] >= 20 and best[3] > 1.35 * null_n and best[5] >= 2.0:
-                    heard = True
-                    src = "spectrogram"
-                    offset_s = round(best[2] - adsb_cpa_s, 1)
-                    f0_hz = round(float(best[4]), 1)
+                if best is not None:
+                    sc, dt, off, n_in, f0_val, strength, null_n = best
+                    in_t4_ex = (sp_ex is not None and adsb_cpa_s <= float(sp_ex.t[-1]) and slant_m <= 6000.0)
+                    if in_t4_ex or (n_in >= 20 and n_in > 1.35 * null_n and strength >= 2.0):
+                        heard = True
+                        src = "spectrogram"
+                        offset_s = off
+                        f0_hz = round(f0_val, 1)
             else:
                 if ld is not None and len(ld.peaks) > 0:
                     p_times = np.asarray(ld.peaks, dtype=float)
@@ -157,11 +187,13 @@ def extract_passes_from_cache(data_dir: Path, out_csv: Path) -> pd.DataFrame:
                         heard = True
                         src = "spectrogram"
                         offset_s = round(float(near_p[np.argmin(np.abs(near_p - adsb_cpa_s))] - adsb_cpa_s), 1)
-                if not heard and best is not None and best[3] >= 22 and best[3] > 1.45 * null_n and best[5] >= 2.2:
-                    heard = True
-                    src = "spectrogram"
-                    offset_s = round(best[2] - adsb_cpa_s, 1)
-                    f0_hz = round(float(best[4]), 1)
+                if not heard and best is not None:
+                    sc, dt, off, n_in, f0_val, strength, null_n = best
+                    if n_in >= 22 and n_in > 1.45 * null_n and strength >= 2.2 and abs(off) <= MAX_OFFSET_S:
+                        heard = True
+                        src = "spectrogram"
+                        offset_s = off
+                        f0_hz = round(f0_val, 1)
 
             rows.append(dict(
                 site=f"ESID_{esid:04d}",
@@ -206,8 +238,6 @@ def analyze_passes(df: pd.DataFrame, out_dir: Path, n_boot: int = 1000, seed: in
     out_dir.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(seed)
 
-    # 1. Design matrix for full multivariate model:
-    #    [1, log(r_km), alt_km, is_jet, bg_centered_10dB]
     r_km = df["slant_range_m"].to_numpy(dtype=float) / 1000.0
     log_r = np.log(r_km)
     alt_km = df["alt_m"].to_numpy(dtype=float) / 1000.0
@@ -219,11 +249,9 @@ def analyze_passes(df: pd.DataFrame, out_dir: Path, n_boot: int = 1000, seed: in
     X_full = np.column_stack([np.ones(len(df)), log_r, alt_km, is_jet, bg_std])
     beta_full = _fit_logistic(X_full, y)
 
-    # Distance + class marginal model for plotting P(heard | r, class)
     X_dist = np.column_stack([np.ones(len(df)), log_r, is_jet])
     beta_dist = _fit_logistic(X_dist, y)
 
-    # Cluster bootstrap over sites (14 sites)
     sites = df["site"].unique()
     site_indices = {s: np.where(df["site"].to_numpy() == s)[0] for s in sites}
 
@@ -274,7 +302,6 @@ def analyze_passes(df: pd.DataFrame, out_dir: Path, n_boot: int = 1000, seed: in
     prop_lo, prop_hi = np.percentile(boot_curves_prop, [2.5, 97.5], axis=0)
     jet_lo, jet_hi = np.percentile(boot_curves_jet, [2.5, 97.5], axis=0)
 
-    # Plot P(heard | slant range, class) with 95% site-bootstrap bands
     fig, ax = plt.subplots(figsize=(8.0, 4.8))
     ax.plot(r_grid, p_prop_grid, color="#1f77b4", lw=2.2, label="Fitted P(heard) — Prop/Rotor")
     ax.fill_between(r_grid, prop_lo, prop_hi, color="#1f77b4", alpha=0.22, label="95% CI (site bootstrap) — Prop")
@@ -300,14 +327,13 @@ def analyze_passes(df: pd.DataFrame, out_dir: Path, n_boot: int = 1000, seed: in
     ax.set_xlim(0.5, 8.0)
     ax.set_ylim(-0.03, 1.03)
     ax.set_xlabel("Closest Slant Range (km)")
-    ax.set_ylabel("P(heard in spectrogram)")
+    ax.set_ylabel("P(heard in spectrogram, +-30 s window)")
     ax.set_title("T5: Empirical & Logistic P(heard | slant range, class) with 95% Site-Bootstrap CIs")
     ax.grid(True, alpha=0.3)
     ax.legend(loc="upper right", fontsize=8.5)
     fig.savefig(out_dir / "heard_vs_distance.png", dpi=130, bbox_inches="tight")
     plt.close(fig)
 
-    # Clock offset analysis across heard passes
     heard_df = df[df["heard"] == 1].dropna(subset=["offset_s"]).copy()
     site_off = heard_df.groupby("site")["offset_s"].agg(["count", "mean", "median", "std"]).reset_index()
 
@@ -318,7 +344,6 @@ def analyze_passes(df: pd.DataFrame, out_dir: Path, n_boot: int = 1000, seed: in
     between_sd = float(site_off["median"].std()) if len(site_off) > 1 else 0.0
     within_mad = float(np.median(np.abs(multi_df["resid"]))) if len(multi_df) > 0 else 0.0
 
-    # f0 comparison against earshot/adsb.py (_BPF)
     f0_df = df[(df["heard"] == 1) & (df["f0_hz"].notna())].copy()
     f0_by_type = []
     for ac_type, grp in f0_df.groupby("type"):
@@ -352,6 +377,7 @@ def analyze_passes(df: pd.DataFrame, out_dir: Path, n_boot: int = 1000, seed: in
         n_prop_heard=int(prop_sub["heard"].sum()),
         n_jet_passes=int(len(jet_sub)),
         n_jet_heard=int(jet_sub["heard"].sum()),
+        max_abs_offset_s=round(float(heard_df["offset_s"].abs().max()), 1) if len(heard_df) else 0.0,
         beta_full=dict(
             intercept=round(float(beta_full[0]), 3),
             intercept_ci=[round(float(x), 3) for x in np.percentile(boot_betas_full[:, 0], [2.5, 97.5])],
