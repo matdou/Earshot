@@ -1,0 +1,11 @@
+case,region,prop_lt_1500m_passes,prop_lt_1500m_distinct,prop_lt_2500m_passes,prop_lt_2500m_distinct,prop_lt_4000m_passes,prop_lt_4000m_distinct,jet_lt_2000m_distinct,jet_lt_3000m_distinct,shortlist_cells_above_truth,region_in_shortlist,err_m,start_err_s,verdict,correct
+case000_centre_island_ny,centre_island_ny,0,0,0,0,0,0,14,20,4,True,38435.1,40.0,no match,False
+case001_los_angeles,los_angeles,2,2,7,7,12,12,0,1,137,False,43938.5,3012.0,no match,False
+case002_dallas,dallas,1,1,1,1,1,1,4,11,128,True,2315.0,-10.0,no match,False
+case003_atlanta,atlanta,0,0,1,1,2,2,0,0,10657,False,3664.8,705.0,no match,False
+case004_chicago,chicago,1,1,1,1,2,2,15,15,3,True,93.2,0.0,located,True
+case005_denver,denver,0,0,2,2,2,2,0,0,5796,False,29640.2,3505.0,ambiguous,False
+case006_phoenix,phoenix,0,0,0,0,2,2,0,11,57,True,72.9,0.0,no match,True
+case007_seattle,seattle,5,5,6,6,8,7,0,2,612,False,26063.0,2015.0,no match,False
+case008_wichita_ks,wichita_ks,5,4,5,4,7,5,2,2,0,True,145.7,0.0,ambiguous,True
+case009_ames_ia,ames_ia,1,1,2,2,3,3,0,0,883,False,27274.0,2830.0,no match,False
