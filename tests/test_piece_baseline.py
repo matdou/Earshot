@@ -48,3 +48,14 @@ def test_explain_terms_sum_to_full_score():
         O = np.array([O[0], O[1], 1.5])
         total = sum(e["points"] for e in explain.terms(sp, logpow, ld, props, jets, O, t0))
         assert np.isclose(total, ts.full_score(sp, logpow, ld, props, jets, O, t0)[0])
+
+
+def test_probe_is_at_least_the_centre_score_and_reaches_an_offset_peak():
+    sp, logpow, ld, props, jets, t0 = fixture()
+    centre = np.array([750.0, 750.0])
+    sc0, _, bases = ts.full_score(sp, logpow, ld, props, jets, np.r_[centre, 1.5], t0)
+    pr = ts.probe(sp, logpow, ld, props, jets, centre, t0, bases)
+    assert pr >= sc0
+    # the probe grid contains the point 750 m away on each axis, i.e. the origin
+    at_origin = ts.full_score(sp, logpow, ld, props, jets, np.array([0.0, 0.0, 1.5]), t0, bases=bases)[0]
+    assert pr >= at_origin
