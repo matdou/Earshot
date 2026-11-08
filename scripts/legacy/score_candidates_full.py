@@ -1,13 +1,17 @@
 """Score candidate (place, start) pairs with every evidence term: Doppler fit (with an error floor
 for model error), jet loudness timing, and silence of loud nearby props.
 
-Usage: python scripts/score_candidates_full.py OUT.json LOG [LOG ...] --events E.json --day D.parquet
+Usage: python scripts/legacy/score_candidates_full.py OUT.json LOG [LOG ...] --events E.json --day D.parquet
            --spec SPEC_LOW.npz --loudness L.npz --center LAT LON [--sigma 0.01 --p 2 --c 346]
            [--truth LAT LON START]
 """
 import argparse, json, os, sys
 import numpy as np
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.dirname(HERE)
+sys.path.insert(0, os.path.dirname(SCRIPTS))
+sys.path.insert(0, SCRIPTS)
+sys.path.insert(0, HERE)
 import locate_recording as LR  # noqa: E402
 from earshot.adsb import flights, load_day  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402

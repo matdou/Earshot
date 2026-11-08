@@ -27,7 +27,7 @@ def fingerprint(value):
 
 def code_signature():
     root = Path(__file__).resolve().parents[1]
-    files = sorted(root.glob("earshot/*.py")) + sorted(root.glob("scripts/*.py"))
+    files = sorted(root.glob("earshot/*.py")) + sorted(root.glob("scripts/**/*.py"))
     versions = {}
     for name in ("numpy", "scipy", "pandas", "pyarrow"):
         try:

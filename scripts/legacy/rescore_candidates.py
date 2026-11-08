@@ -1,10 +1,12 @@
 """Rescore blind-search candidates (location + start) with more detected events.
 
-Usage: python scripts/rescore_candidates.py BLIND_LOG EVENTS.json DAY.parquet --center LAT LON [--truth LAT LON] [--true-start UNIX]
+Usage: python scripts/legacy/rescore_candidates.py BLIND_LOG EVENTS.json DAY.parquet --center LAT LON [--truth LAT LON] [--true-start UNIX]
 """
 import argparse, json, os, sys
 import numpy as np
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
+sys.path.insert(0, HERE)
 from earshot.adsb import flights, load_day  # noqa: E402
 from earshot.search import SearchConfig, locate  # noqa: E402
 from earshot.traffic import project  # noqa: E402

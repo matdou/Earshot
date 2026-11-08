@@ -6,7 +6,7 @@ h_l - h_j ~ tB - tA. Each such (cell, j, l) implies a start time T = h_j - tA. T
 over all start times into a join, then a cheap likelihood score per candidate, then a full local
 search (all flights, fine grid, start time refined) for the best few.
 
-Usage: python scripts/blind_time_search.py EVENTS.json DAY.parquet --center LAT LON --half-km 75
+Usage: python scripts/legacy/blind_time_search.py EVENTS.json DAY.parquet --center LAT LON --half-km 75
            --t-from UNIX --t-to UNIX [--truth LAT LON --true-start UNIX] --out DIR
 """
 import argparse
@@ -18,7 +18,11 @@ import time
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.dirname(HERE)
+sys.path.insert(0, os.path.dirname(SCRIPTS))
+sys.path.insert(0, SCRIPTS)
+sys.path.insert(0, HERE)
 from earshot.adsb import engine_class, flights, load_day  # noqa: E402
 from earshot.search import SearchConfig, locate, predict  # noqa: E402
 from earshot.traffic import project  # noqa: E402

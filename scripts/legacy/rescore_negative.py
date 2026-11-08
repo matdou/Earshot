@@ -6,7 +6,7 @@ falls below R_LOUD during the recording, and whose heard closest approach is not
 detected event, is tested with the audit's ridge matcher (predicted curve vs ridges, against a
 time-shifted control). Each such flight that is NOT found costs PENALTY.
 
-Usage: python scripts/rescore_negative.py RESCORE.json BLIND_LOG EVENTS.json DAY.parquet SPEC_LOW.npz
+Usage: python scripts/legacy/rescore_negative.py RESCORE.json BLIND_LOG EVENTS.json DAY.parquet SPEC_LOW.npz
            --center LAT LON [--r-loud 2500 --penalty 20]
 """
 import argparse
@@ -16,7 +16,11 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.dirname(HERE)
+sys.path.insert(0, os.path.dirname(SCRIPTS))
+sys.path.insert(0, SCRIPTS)
+sys.path.insert(0, HERE)
 from earshot.adsb import flights, load_day  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
 from earshot.score import predict_curve  # noqa: E402

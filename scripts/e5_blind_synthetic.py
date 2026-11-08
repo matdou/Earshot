@@ -1,7 +1,8 @@
 """E5: blind tests of the whole pipeline on synthetic recordings rendered from real US traffic.
 
 Each case: random point within `--radius-km` of a region centre, random local-daytime start, a
-`--dur` s recording rendered by synth_recording.py, then run_pipeline.py with the date known and the
+`--dur` s recording rendered by synth_recording.py, then tbd_search.py (or scripts/legacy/run_pipeline.py)
+with the date known and the
 start searched within +-`--window-h` hours over a box centred on the region (not on the answer).
 Outputs one JSON line per case: truth, result, error, verdict.
 
@@ -59,7 +60,7 @@ def main():
         window = ["--t-from", str(start - a.window_h * 3600), "--t-to", str(start + a.window_h * 3600)]
         known = ["--truth", str(lat), str(lon), "--true-start", str(start)]
         if a.method == "events":
-            proc = subprocess.run([sys.executable, "-u", f"{HERE}/run_pipeline.py", wav, a.day, "--center", str(lat0),
+            proc = subprocess.run([sys.executable, "-u", f"{HERE}/legacy/run_pipeline.py", wav, a.day, "--center", str(lat0),
                                    str(lon0), "--half-km", str(a.half_km), *window, *known, "--out", case],
                                   capture_output=True, text=True)
             result_path = f"{case}/result.json"

@@ -112,7 +112,8 @@ def main():
         data = out / "input"
         write_fixture(data)
         result["searches"] = {}
-        for script, output in (("tbd_search.py", "tbd.json"), ("blind_time_search.py", "blind.json")):
+        for rel_script, output in (("tbd_search.py", "tbd.json"), ("legacy/blind_time_search.py", "blind.json")):
+            script = Path(rel_script).name
             target = out / script.removesuffix(".py")
             if script == "tbd_search.py":
                 inputs = [str(data / "spec.npz"), str(data / "loudness.npz"), str(data / "day.parquet"),
@@ -121,7 +122,7 @@ def main():
                 inputs = [str(data / "events.json"), str(data / "day.parquet"),
                           "--spec", str(data / "spec.npz"), "--loudness", str(data / "loudness.npz"),
                           "--n-events", "2", "--n-screen", "6"]
-            cmd = [sys.executable, str(Path(__file__).with_name(script)), *inputs,
+            cmd = [sys.executable, str(Path(__file__).resolve().parent / rel_script), *inputs,
                    "--center", "40", "-73", "--half-km", "4", "--elev", "0",
                    "--t-from", str(start - 10), "--t-to", str(start + 10), "--n-refine", "1", "--out", str(target)]
             runs = []

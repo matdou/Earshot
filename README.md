@@ -14,9 +14,12 @@ pip install numpy scipy pandas pyarrow matplotlib soundfile pillow scikit-learn 
 # 1. one day of ADS-B (adsb.lol, any day since 2023), cut to a region; ~4 GB download
 scripts/fetch_adsblol_day.sh 2026.09.08 40.2,41.6,-74.7,-72.3 data/adsb_20260908_nyc.parquet 25000
 
-# 2. everything else in one command: spectrogram, flyby events, loudness, blind place + time search
-python scripts/run_pipeline.py recording.m4a data/adsb_20260908_nyc.parquet \
-    --center 40.85 -73.5 --half-km 75 --t-from <unix> --t-to <unix> --out results/myrun
+# 2. spectrogram and broadband loudness peaks
+python -c "from earshot.audio import decode, from_file; from earshot.loudness import Loudness; from_file('recording.m4a').save('results/myrun/spec.npz'); Loudness.from_audio(decode('recording.m4a', 8000), 8000).save('results/myrun/loudness.npz')"
+
+# 3. event-free blind place + time search and calibrated verdict
+python scripts/tbd_search.py results/myrun/spec.npz results/myrun/loudness.npz data/adsb_20260908_nyc.parquet \
+    --center 40.85 -73.5 --half-km 75 --t-from <unix> --t-to <unix> --dur 3600 --out results/myrun
 ```
 
 The result line gives the best location, start time, and a calibrated verdict
@@ -24,34 +27,38 @@ The result line gives the best location, start time, and a calibrated verdict
 
 ## How it works
 
-1. **Audio** (`earshot/audio.py`): whitened 40–450 Hz spectrogram.
-2. **Events** (`earshot/events.py`): Doppler sweeps of propeller aircraft and helicopters.
-3. **Traffic** (`earshot/adsb.py`, `earshot/traffic.py`, `earshot/terrain.py`): flight tracks in a local
-   frame, with an engine-class filter and ground elevation.
-4. **Physics** (`earshot/physics.py`): exact retarded-time Doppler on real trajectories, with wind.
-5. **Search** (`scripts/blind_time_search.py`): event pairs are joined to flight pairs, which gives
-   candidate (place, start) pairs. These are scored cheaply, screened, refined, and scored with every
-   piece of evidence:
-   - Doppler fit (`earshot/search.py`);
-   - jet loudness timing (`earshot/loudness.py`);
-   - silence where loud props should be heard;
-   - faint extra flybys found along predicted curves (`earshot/trackscore.py`).
-6. **Verdict** (`earshot/verdict.py`): the winner's lead compared with the score tail of wrong candidates.
+Main path: **audio** → **spectrogram + loudness** → **`scripts/tbd_search.py`** → **verdict**.
 
-All thresholds live in `earshot/config.py` or in script arguments.
+1. **Audio** (`earshot/audio.py`, `earshot/loudness.py`): whitened 40–450 Hz spectrogram (`spec.npz`) and
+   300 Hz–3 kHz broadband loudness peaks (`loudness.npz`).
+2. **Traffic** (`earshot/adsb.py`, `earshot/traffic.py`, `earshot/terrain.py`): flight tracks in a local
+   frame, with an engine-class filter and ground elevation.
+3. **Physics** (`earshot/physics.py`): exact retarded-time Doppler on real trajectories, with wind.
+4. **Search** (`scripts/tbd_search.py`, `earshot/trackscore.py`, `earshot/loudness.py`): event-free
+   track-before-detect search. A flyby curve-template map builds a cheap shortlist over all (cell, start)
+   pairs; top distinct candidates are scored with spatial-contrast likelihood ratios along predicted
+   propeller/rotor curves and jet loudness-peak timing, then refined with a local search.
+5. **Verdict** (`earshot/verdict.py`): the winner's lead compared with the score tail of other locally
+   searched candidates.
+6. **Evaluation** (`scripts/benchmark.py`, `scripts/negatives.py`, `scripts/e5_blind_synthetic.py`):
+   stage-by-stage diagnostic benchmark (scoring, shortlist survival, verification, pipeline refinement),
+   full-pipeline negative calibration, and end-to-end blind synthetic batch tests.
+
+The earlier event-detection search path (`earshot/events.py`, `earshot/search.py`) and one-off rescoring
+scripts live under `scripts/legacy/`. All thresholds live in `earshot/config.py` or in script arguments.
 
 ## Timings, repeat runs and profiling
 
-`run_pipeline.py`, `blind_time_search.py` and `tbd_search.py` print progress and
-write `OUT/timings.json` after each completed stage. Each entry reports wall
+`scripts/tbd_search.py` (as well as `scripts/legacy/run_pipeline.py` and `scripts/legacy/blind_time_search.py`)
+prints progress and writes `OUT/timings.json` after each completed stage. Each entry reports wall
 seconds and whether the stage ran, was cached, or failed. Search progress is
 visible when launched through the pipeline.
 
 Repeat the same command with the same `--out` directory to resume. Search
-checkpoints cover prepared tracks, closest-approach tables, event-pair scores,
-candidate screening and candidate refinement. An interrupted stage runs again;
+checkpoints cover prepared tracks, closest-approach tables, shortlist proxies,
+candidate scoring and candidate refinement. An interrupted stage runs again;
 completed stages are reused. Add `--no-cache` to recompute for comparison.
-The event-based search checkpoints initial scoring every 10,000 candidates;
+The legacy event-based search checkpoints initial scoring every 10,000 candidates;
 `--score-batch-size` changes that interval without dropping candidates.
 Checkpoints are stored in `OUT/.cache/` and can be removed to reclaim disk space.
 Use a separate output directory for simultaneous runs.
@@ -95,6 +102,8 @@ Measured changes and limitations are in [the performance report](results/perform
 | `e3_real_audio.py`, `e4_codecs.py` | can tones be measured in real aircraft audio; do codecs remove them |
 | `audit_flights.py`, `jet_loudness.py` | which aircraft are audible in a real recording |
 | `gt_aerosonic.py`, `gt_tailor.py` | predicted against real curves on ground truth |
+| `benchmark.py` | stage-by-stage diagnostic benchmark (scoring, shortlist, verification, local search) |
+| `negatives.py` | full-pipeline negative runs (wrong time, wrong region, no-aircraft audio) |
 | `e5_blind_synthetic.py` | blind tests of the full pipeline on synthetic recordings |
 
 ## Tests
