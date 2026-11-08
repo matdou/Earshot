@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from .config import AdsbConfig
-from .traffic import segments_in_box
+from .traffic import mark_formations, segments_in_box
 
 # ICAO type designators of jets (prefix patterns). Everything else (pistons, turboprops,
 # helicopters, unknown) is kept: propeller and rotor tones are what the method hears best.
@@ -46,7 +46,7 @@ def flights(df, lat0, lon0, half_km, t0, t1, cfg: AdsbConfig = AdsbConfig(), gro
     segs = segments_in_box(df, lat0, lon0, half_km, t0, t1, ground_m=ground_m, max_gap=cfg.max_gap_s)
     if cfg.drop_jets:
         segs = [s for s in segs if engine_class(s.type) in keep]
-    return segs
+    return mark_formations(segs)
 
 
 # Propeller blade-pass ranges (Hz) by ICAO type: blades x rpm / 60, rpm range for cruise/approach.

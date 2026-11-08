@@ -188,7 +188,7 @@ def shortlist(rows_p, rows_j, starts, Rmap, t_spec, peaks, dur, n_cells, map_kin
 def trim(seg, O, half=400.0):
     k = int(np.argmin(np.linalg.norm(seg.xyz - O, axis=1)))
     m = np.abs(seg.t - seg.t[k]) <= half
-    return Segment(seg.hex, seg.type, seg.t[m], seg.xyz[m], seg.src)
+    return Segment(seg.hex, seg.type, seg.t[m], seg.xyz[m], seg.src, seg.source)
 
 
 def _bright(sp, logpow, seg, O, start, f0, r_max=9000.0):
@@ -241,10 +241,12 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
         if not np.isfinite(z):
             continue
         k = int(np.argmin(np.linalg.norm(tseg.xyz - O, axis=1)))
-        tested.append((tseg.t[k] + r / C - start, z, r, f"{seg.type}:{seg.hex}@{r:.0f}m z{z:.1f}", seg.hex))
+        tested.append((tseg.t[k] + r / C - start, z, r, f"{seg.type}:{seg.hex}@{r:.0f}m z{z:.1f}", seg.source or seg.hex))
     # One piece of evidence per aircraft: a circling aircraft (trainer in the pattern) is split into several
     # track pieces, which are not independent tests; only its best-matching piece is kept. Without this,
-    # one trainer credited 4-6 times produced all three false "located" in the e5c batch.
+    # one trainer credited 4-6 times produced all three false "located" in the e5c batch. Aircraft flying in
+    # formation share one source (earshot.traffic.mark_formations): three P51s 100 m apart gave a false
+    # "located" on other-day traffic (Seattle, 2025-07-12).
     best = {}
     for e in tested:
         if e[4] not in best or e[1] > best[e[4]][1]:
