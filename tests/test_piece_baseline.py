@@ -1,0 +1,50 @@
+"""Each track piece gets its own spatial baseline; scripts/explain.py sums the same terms as full_score."""
+import copy
+import os
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+
+from earshot.loudness import Loudness
+from helpers import straight_segment
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+import explain  # noqa: E402
+import tbd_search as ts  # noqa: E402
+
+
+def fixture():
+    rng = np.random.default_rng(1)
+    sp = SimpleNamespace(f=np.arange(40.0, 450.0, 0.5), t=np.arange(0.0, 600.0, 0.5))
+    logpow = rng.normal(size=(len(sp.f), len(sp.t)))
+    ld = Loudness(np.arange(0.0, 600.0, 0.5), np.zeros(1200), np.array([100.0, 300.0]))
+    t0 = 1e9
+    # one aircraft, two pieces on different paths (a circuit), plus another aircraft
+    a1 = straight_segment("a", "C172", t0 + 150, 0.0, 800, 400, 60.0)
+    a2 = straight_segment("a", "C172", t0 + 420, 0.0, -2500, 400, -60.0)
+    b = straight_segment("b", "P28A", t0 + 300, 0.0, 1500, 600, 55.0)
+    jets = [straight_segment("j", "B738", t0 + 250, 0.0, 1000, 800, 120.0)]
+    return sp, logpow, ld, [a1, a2, b], jets, t0
+
+
+def test_pieces_get_their_own_baseline():
+    sp, logpow, ld, props, jets, t0 = fixture()
+    O = np.array([0.0, 0.0, 1.5])
+    _, _, bases = ts.full_score(sp, logpow, ld, props, jets, O, t0)
+    assert len(bases) == 3  # one per piece, not one per aircraft
+    # same as scoring each piece under its own name (same sound source, so still one evidence per aircraft)
+    named = []
+    for i, s in enumerate(props):
+        s2 = copy.copy(s)
+        s2.source, s2.hex = s.hex, f"{s.hex}#{i}"
+        named.append(s2)
+    assert ts.full_score(sp, logpow, ld, props, jets, O, t0)[0] == ts.full_score(sp, logpow, ld, named, jets, O, t0)[0]
+
+
+def test_explain_terms_sum_to_full_score():
+    sp, logpow, ld, props, jets, t0 = fixture()
+    for O in ([0.0, 0.0], [500.0, -700.0], [-2000.0, 300.0]):
+        O = np.array([O[0], O[1], 1.5])
+        total = sum(e["points"] for e in explain.terms(sp, logpow, ld, props, jets, O, t0))
+        assert np.isclose(total, ts.full_score(sp, logpow, ld, props, jets, O, t0)[0])
