@@ -34,10 +34,16 @@ The fifth shows the other weakness: the p-value of the winner is too optimistic.
 ## 3. Measured distributions and rates
 
 ### 3.1 Detection probability vs distance (preliminary)
-Intern T5 (PR #7, 126 ADS-B passes within 8 km at 14 Eclipse sites, automated ADS-B-guided detector, not yet
-our own detector): props 86 % heard at 0.5-1.5 km, 56 % at 1.5-2.5 km, 100 % (5/5) at 2.5-3.5 km, 69 % at
-3.5-5 km, 24 % at 5-8 km; 50 % range for props 4.1 km (site bootstrap 2.8-7.0 km). Jets: 100 % (12/12) under
-3 km. Our guesses (0.8 / 0.3 beyond 2.5 km; jets 0.8 / 0.15 within 3 km) look too low beyond 2.5 km.
+Intern T5 (PR #7 at 2da94e9, `results/eclipse_pilot/passes.csv`: 126 ADS-B passes within 8 km at 14 Eclipse
+sites, automated ADS-B-guided detector with a +-30 s window, not yet our own detector). Props (70 passes):
+7/7 heard under 1.5 km, 8/16 at 1.5-2.5 km, 1/1 at 2.5-3.5 km, 8/13 at 3.5-5 km, 10/33 at 5-8 km; logistic fit:
+93 % at 1 km, 70 % at 2.5 km, 37 % at 5 km, 50 % range 3.8 km (site bootstrap 2.8-5.9 km). Jets (56): 15/15
+under 3.5 km. Compared with our guesses (props 0.8 under 2.5 km, 0.3 beyond; jets 0.8 / 0.15 within 3 km):
+props roughly in line, jets detected more often than assumed. Small samples per bin; the first draft's bin
+table (5/5 at 2.5-3.5 km) was wrong, as checked against the CSV.
+Caveat on the window: a fixed +-30 s window around ADS-B time drops real matches at a recorder whose clock
+drifts (ESID 426: three props at +54..+71 s in the first draft, consistent with a ~+57 s clock, now "not
+heard"). Better: estimate each recorder's offset from its close passes, then match tightly around it.
 Caveat: the quantity `p_heard` stands for is the hit rate of **our** detector (`flight_z` > 4) at the true
 place; the next measurement should run that directly on these recordings.
 
