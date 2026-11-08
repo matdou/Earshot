@@ -8,7 +8,8 @@ point for leaving a strong sound unexplained, so this is where to look when a wr
 Usage:
   python scripts/explain.py --case results/e5c/case005_denver          (truth vs the search's winner)
   python scripts/explain.py SPEC LOUD DAY --center LAT LON --point NAME LAT LON START [--point ...]
-Writes OUT.json and OUT.png (default: next to the spectrogram, explain.*).
+Writes OUT.json (numbers), OUT.png and OUT_plot.npz (all data the figure shows; redraw it with
+scripts/plot_explain.py to change colours, size or labels). Default OUT: next to the spectrogram, explain.*
 """
 import argparse
 import json
@@ -103,40 +104,24 @@ def best_f0(sp, logpow, seg, O, start):
     return float(grid[int(np.argmax(b))]), lr, m
 
 
-def plot(sp, logpow, points, sweeps, png):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    fig, axes = plt.subplots(len(points), 1, figsize=(16, 4.2 * len(points)), sharex=True, squeeze=False)
+def plot_data(sp, logpow, points, sweeps, path):
+    """Everything the figure shows, saved so it can be redrawn with scripts/plot_explain.py."""
+    from plot_explain import save
     f_sub, t_sub, W = sp.window(0, sp.t[-1], 40.0, 450.0)
-    for ax, p in zip(axes[:, 0], points):
-        ax.imshow(10 * np.log10(np.maximum(W, 1e-3)), aspect="auto", origin="lower", cmap="magma", vmin=-5, vmax=15,
-                  extent=[t_sub[0], t_sub[-1], f_sub[0], f_sub[-1]])
+    pts = []
+    for p in points:
+        curves = []
         for e in p["terms"]:
             if e["kind"] != "prop" or e.get("note", "").startswith("same sound"):
                 continue
             f0, lr, m = best_f0(sp, logpow, e["seg"], p["O"], p["start"])
-            if f0 is None:
-                continue
-            col = "lime" if e["heard"] else "cyan"
-            for h in (1, 2):
-                ax.plot(sp.t[m], h * f0 * np.exp(lr[m]), color=col, lw=1.0, ls="-" if e["heard"] else "--", alpha=0.9)
-            ax.text(e["heard_s"], 435, f"{e['type'] or '?'} {e['r'] / 1000:.1f}km z{e['z']:.1f} {e['points']:+.1f}",
-                    color=col, fontsize=7, rotation=90, va="top")
-        for e in p["terms"]:
-            if e["kind"] == "jet":
-                ax.axvline(e["heard_s"], color="white" if e["heard"] else "grey", lw=0.8, ls=":")
-        for t, z in sweeps:
-            ax.plot(t, 60, marker="v", color="red" if t in p["unexplained"] else "lime", ms=8)
-        ax.set_ylim(40, 450)
-        ax.set_ylabel("Hz")
-        ax.set_title(f"{p['name']}: score {p['score']:.1f}  ({p['lat']:.5f}, {p['lon']:.5f}, start {p['start']:.0f})   "
-                     f"solid green = heard, dashed cyan = not heard, white/grey dotted = jet peak yes/no, "
-                     f"triangles = strong sweeps (red: unexplained here)", fontsize=9)
-    axes[-1, 0].set_xlabel("time in recording (s)")
-    fig.tight_layout()
-    fig.savefig(png, dpi=110)
-    plt.close(fig)
+            if f0 is not None:
+                curves.append(dict(t=sp.t[m], f=f0 * np.exp(lr[m]), heard=e["heard"], label_t=e["heard_s"],
+                                   label=f"{e['type'] or '?'} {e['r'] / 1000:.1f}km z{e['z']:.1f} {e['points']:+.1f}"))
+        pts.append(dict(name=p["name"], curves=curves, unexplained=p["unexplained"],
+                        jets=[(e["heard_s"], e["heard"]) for e in p["terms"] if e["kind"] == "jet"],
+                        title=f"{p['name']}: score {p['score']:.1f}  ({p['lat']:.5f}, {p['lon']:.5f}, start {p['start']:.0f})"))
+    save(path, f_sub, t_sub, 10 * np.log10(np.maximum(W, 1e-3)), pts, sweeps)
 
 
 def main():
@@ -197,13 +182,16 @@ def main():
         print(f"   strong sweeps (z > {STRONG_Z:g}) not explained here: "
               f"{[f'{t:.0f}s z{z:.0f}' for t, z in sweeps if t in p['unexplained']]} of {len(sweeps)}")
     prefix = a.out or os.path.join(os.path.dirname(a.spec), "explain")
-    plot(sp, logpow, out, sweeps, prefix + ".png")
+    from plot_explain import draw
+    plot_data(sp, logpow, out, sweeps, prefix + "_plot.npz")
+    draw(prefix + "_plot.npz", prefix + ".png")
     for p in out:
         p.pop("O")
         for e in p["terms"]:
             e.pop("seg", None)
     json.dump(dict(points=out, strong_sweeps=sweeps), open(prefix + ".json", "w"), indent=1)
-    print(f"\nwrote {prefix}.png, {prefix}.json")
+    print(f"\nwrote {prefix}.png, {prefix}.json, {prefix}_plot.npz (redraw: python scripts/plot_explain.py "
+          f"{prefix}_plot.npz --out NEW.png)")
 
 
 if __name__ == "__main__":

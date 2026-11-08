@@ -98,7 +98,15 @@ Measured changes and limitations are in [the performance report](results/perform
 | `e5_blind_synthetic.py` | blind tests of the full pipeline on synthetic recordings |
 | `negatives.py` | the same pipeline on recordings with no right answer (false "located" rate) |
 | `rerun_evals.sh TAG` | all of the above for the current code; run it again after a crash to resume |
+| `explain.py` | why one (place, start) beats another: per-flight score terms, unexplained sweeps, figure |
 | `progress.py` | stage and % of each running search (`watch -n 30 python scripts/progress.py`) |
+
+## Figures
+
+Every figure is saved with the data it shows, so its look can change without recomputing: `NAME.png`, the
+numbers in `NAME.json`, and everything drawn in `NAME_plot.npz` (committed; `results/**/*_plot.npz` is not
+ignored). Redraw, e.g. `python scripts/plot_explain.py results/explain/denver_truth_vs_old_winner_plot.npz
+--out new.png --cmap viridis --width 12`.
 
 ## Tests
 

@@ -8,3 +8,4 @@ results/**/*.m4a
 results/**/.cache/
 results/**/*.prof
 results/**/run.log
+!results/**/*_plot.npz
