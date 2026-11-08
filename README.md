@@ -15,6 +15,7 @@ pip install numpy scipy pandas pyarrow matplotlib soundfile pillow scikit-learn 
 scripts/fetch_adsblol_day.sh 2026.09.08 40.2,41.6,-74.7,-72.3 data/adsb_20260908_nyc.parquet 25000
 
 # 2. spectrogram and broadband loudness peaks
+mkdir -p results/myrun
 python -c "from earshot.audio import decode, from_file; from earshot.loudness import Loudness; from_file('recording.m4a').save('results/myrun/spec.npz'); Loudness.from_audio(decode('recording.m4a', 8000), 8000).save('results/myrun/loudness.npz')"
 
 # 3. event-free blind place + time search and calibrated verdict
