@@ -62,6 +62,16 @@ Rescoring the old top-10 candidates with one baseline per piece (`results/e5c` c
 | NY | 1.6 -> 1.6 | 13.9 -> 2.7 | 10.3 (near the truth area) |
 
 Wrong winners were made of coincidences on aircraft with several pieces, exactly the busy circling traffic.
+
+Independent confirmation (intern T8, PR #9 at 16b569e, `results/chance_hits/`): the same 2,000 random wrong
+(place, start) candidates on the 10 synthetic recordings, before and after the fix: chance hits 331 -> 13,
+per-flight chance rate 3.1 % -> 0.12 % (CI 0.04-0.21 %), candidates with >= 3 hits 15 -> 0, and the hit count
+per candidate now fits Binomial independence (chi2 p = 0.96; before p = 3e-9). Spot check by Claude: 8 of 13
+candidates rescored to the same value with our code; the other 5 differ because T8 cut the flight tracks over
+a different time window (same conclusion).
+Consequence: `P_CHANCE` = 0.019 was measured with the bug. At random wrong places the rate is now ~0.1 %;
+the relevant rate is at the search's own refined winners (look-elsewhere), to be re-measured on the v4
+null runs before changing the constant.
 Fixed in commit 5a69dc0 (baseline key = hex and piece start). The search has to be rerun to see the new
 winners: `results/e5c_runs/cases_dense_v4_piece_baseline.jsonl`, `negatives_v4_piece_baseline.json`.
 
@@ -82,6 +92,7 @@ Caveat: the quantity `p_heard` stands for is the hit rate of **our** detector (`
 place; the next measurement should run that directly on these recordings.
 
 ### 3.2 Chance hit rate and the look-elsewhere effect
+(Both numbers below were measured before the baseline fix, section 2.1; to be re-measured.)
 - `P_CHANCE` = 0.019 at unrefined wrong candidates (Oyster Bay).
 - At refined wrong **winners** the chance "found" rate is 19.6 % (`docs/feasibility.md`, chance-rate
   section): searching hard for the best place selects coincidences. Any per-flight rate must say at which
@@ -112,6 +123,13 @@ Intern T4 (PR #4, `results/eclipse_pilot/labels.csv`): acoustic minus ADS-B clos
 -3.1 to +2.0 s on close passes at 4 of 6 sites; one recorder (ESID 377) about +52 s. Blind searches must allow
 about a minute of clock error. T5 measured different offsets for some of the same sites (e.g. 910: +37 s vs
 0.0 s); its wide matching window (+-95 s) likely admits coincidences. Treat T4's values as the reference.
+
+### 3.6 Shortlist recall (first pass)
+Rank of the true area among distinct shortlist picks (100 are scored), from each case's cached first-pass
+tables (`results/e5c/*/tbd/.cache`, scratch analysis): Chicago 0, Wichita 0, NY 3, Phoenix 5, Dallas 7, LA 44,
+Seattle 106, Ames 205, Atlanta 251, Denver 2011. The first pass counts a tone above z 3 within +-15 s of a
+flight's predicted time; 16-40 % of moments have one, so z 33 counts like z 3. Denver: graded strength
+(chance of a tone at least that strong) 2011 -> 1035; with a +-5 s window 675; both 326. Other cases pending.
 
 ## 4. Open: calibrating the verdict
 
