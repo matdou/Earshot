@@ -69,6 +69,42 @@ def _brightness_fixed(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2)):
     return best
 
 
+def brightness_shifts(logpow, sp, t_rec, lr, f0_grid, shifts_s, harmonics=(1, 2)):
+    """_brightness_fixed of the same curve moved earlier in the recording by each of `shifts_s` seconds (the
+    curve of start + d is the curve of start read d seconds earlier), all shifts in one vectorised pass.
+    Points that leave the recording are dropped; a shift needs >= 10 valid points. Returns one value per shift."""
+    dt = sp.t[1] - sp.t[0]
+    df = sp.f[1] - sp.f[0]
+    nT = len(sp.t)
+    k = np.round(np.asarray(shifts_s, float) / dt).astype(int)
+    ti0 = np.round((t_rec - sp.t[0]) / dt).astype(int)
+    ti = ti0[None, :] - k[:, None]                                    # S x N
+    inside = (ti >= 0) & (ti < nT)
+    tic = np.clip(ti, 0, nT - 1)
+    ratio = np.exp(lr)
+    m3 = _max3(logpow)
+    f0_grid = np.asarray(f0_grid)
+    S, N = ti.shape
+    best = np.full(S, -np.inf)
+    batch = max(1, min(64, 262144 // max(1, S * N)))
+    for first in range(0, len(f0_grid), batch):
+        f0 = f0_grid[first:first + batch, None]
+        tot = None
+        okall = None
+        for h in harmonics:
+            fi = np.round((f0 * h * ratio[None, :] - sp.f[0]) / df).astype(int) + 1     # F x N
+            ok = (fi >= 0) & (fi < m3.shape[0])
+            v = m3[np.clip(fi, 0, m3.shape[0] - 1)[None, :, :], tic[:, None, :]]        # S x F x N
+            okh = ok[None, :, :] & inside[:, None, :] & np.isfinite(v)
+            tot = v if tot is None else tot + v
+            okall = okh if okall is None else okall & okh
+        count = okall.sum(axis=2)
+        scores = np.where(okall, tot, 0.0).sum(axis=2) / (len(harmonics) * np.maximum(1, count))
+        scores = np.where(count >= 10, scores, -np.inf)
+        best = np.maximum(best, scores.max(axis=1))
+    return best
+
+
 def flight_evidence(sp, logpow, seg, O, start, c=343.0, r_max=9000.0, shifts=(-120, -90, -60, -40, 40, 60, 90, 120),
                     drifts=(0.0,)):
     """z-score of the brightness along the predicted curve against time-shifted copies, and its range."""
