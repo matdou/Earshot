@@ -1,0 +1,11 @@
+case,region,n_candidates,n_prop_segments,n_distinct_prop_hexes,total_flight_tests,total_chance_hits,pooled_p,mean_n_tested,mean_k_found,max_k_found,obs_var_k,expected_binom_var_k,var_ratio_k,pearson_dispersion,beta_binom_rho,lr_bb_vs_binom,p_lr
+case000_centre_island_ny,centre_island_ny,200,562,169,1395,0,0.0,6.97,0.0,0,0.0,0.0,0.0,1.0,0.0,0.0,1.0
+case001_los_angeles,los_angeles,200,798,345,2077,7,0.00337,10.38,0.035,1,0.0339,0.0355,0.956,1.096,0.0,0.0,1.0
+case002_dallas,dallas,200,515,183,1538,0,0.0,7.69,0.0,0,0.0,0.0,0.0,1.0,0.0,0.0,1.0
+case003_atlanta,atlanta,200,244,114,857,0,0.0,4.29,0.0,0,0.0,0.0,0.0,1.0,0.0,0.0,1.0
+case004_chicago,chicago,200,194,88,475,1,0.00211,2.38,0.005,1,0.005,0.005,0.997,0.317,0.0,0.0,1.0
+case005_denver,denver,200,224,125,956,1,0.00105,4.78,0.005,1,0.005,0.005,0.995,1.498,0.03823,0.056,0.4068162031557294
+case006_phoenix,phoenix,200,703,315,1723,1,0.00058,8.62,0.005,1,0.005,0.005,0.998,1.728,0.02958,0.052,0.4102255405465455
+case007_seattle,seattle,200,526,230,1541,2,0.0013,7.71,0.01,1,0.0099,0.01,0.993,0.708,0.0,0.0,1.0
+case008_wichita_ks,wichita_ks,200,168,54,503,1,0.00199,2.52,0.005,1,0.005,0.005,0.999,0.714,0.0,0.0,1.0
+case009_ames_ia,ames_ia,200,74,32,187,0,0.0,0.94,0.0,0,0.0,0.0,0.0,1.0,0.0,0.0,1.0

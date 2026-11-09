@@ -1,0 +1,14 @@
+case,region,hex,type,track_type,n_segments,straightness,duration_s,source_id,n_source_hexes,n_candidates_tested,n_candidates_found,hit_rate_when_tested,max_z,mean_z
+case001_los_angeles,los_angeles,~29be19,,duplicate_id,1,0.982,27.0,~29be19,1,1,1,1.0,4.0,4.0
+case001_los_angeles,los_angeles,a385e3,AS50,circling,3,0.445,923.0,a385e3,1,4,1,0.25,4.3,4.3
+case001_los_angeles,los_angeles,a2cc9e,AS50,circling,27,0.171,6233.0,a2cc9e,1,14,1,0.0714,4.1,4.1
+case001_los_angeles,los_angeles,a68224,C172,straight,4,0.93,1028.0,a68224,1,16,1,0.0625,4.8,4.8
+case007_seattle,seattle,a9175a,C207,straight,1,0.987,1180.0,a9175a,1,17,1,0.0588,4.6,4.6
+case006_phoenix,phoenix,a7f589,C82S,straight,1,0.783,920.0,a7f589,1,18,1,0.0556,4.4,4.4
+case005_denver,denver,abbb00,AS50,straight,2,0.889,1241.0,abbb00,1,19,1,0.0526,7.7,7.7
+case001_los_angeles,los_angeles,a784e8,BE58,straight,1,0.862,980.0,a784e8,1,19,1,0.0526,4.2,4.2
+case001_los_angeles,los_angeles,aa24e4,P28A,straight,1,0.829,1266.0,aa24e4,1,23,1,0.0435,5.6,5.6
+case001_los_angeles,los_angeles,a1b30d,C172,circling,2,0.234,3255.0,a1b30d,1,25,1,0.04,4.1,4.1
+case004_chicago,chicago,ab21a6,R44,straight,3,0.641,3659.0,ab21a6,1,30,1,0.0333,4.3,4.3
+case008_wichita_ks,wichita_ks,a880ed,C172,straight,14,0.721,1992.0,a880ed,1,33,1,0.0303,4.5,4.5
+case007_seattle,seattle,a66e8e,C172,straight,2,0.719,3739.0,a66e8e,1,65,1,0.0154,4.4,4.4
