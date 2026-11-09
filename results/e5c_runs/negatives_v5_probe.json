@@ -419,5 +419,32 @@
    "score_and_probe_shortlist": 315.82871985435486,
    "local_search": 174.5034739971161
   }
+ },
+ {
+  "name": "synth_day0712_case005_denver",
+  "verdict": "no match",
+  "p": 0.7462299538290295,
+  "margin": 0.6749842490439173,
+  "best_score": 0.799949157396326,
+  "best": {
+   "score": 0.799949157396326,
+   "proxy": 3.5368759338542093,
+   "probe": 4.877614030419771,
+   "refined": true,
+   "lat": 39.62083988721577,
+   "lon": -105.21513640468153,
+   "start": 1752345244.557515,
+   "found": [
+    "T206:a1aa5a@1420m z10.0"
+   ],
+   "missed": 5,
+   "jets": "0/0",
+   "loudness": 0.0
+  },
+  "timings": {
+   "load_and_proxy": 64.33348751068115,
+   "score_and_probe_shortlist": 495.77305245399475,
+   "local_search": 310.1020038127899
+  }
  }
 ]
