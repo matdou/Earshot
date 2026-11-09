@@ -632,5 +632,32 @@
    "score_and_probe_shortlist": 56.76393246650696,
    "local_search": 34.793834924697876
   }
+ },
+ {
+  "name": "synth_day0115_case003_atlanta",
+  "verdict": "no match",
+  "p": 0.8677638859625275,
+  "margin": 0.6749842490439173,
+  "best_score": 3.06518849945757,
+  "best": {
+   "score": 3.06518849945757,
+   "proxy": 4.293754487541298,
+   "probe": 6.162024119469288,
+   "refined": true,
+   "lat": 33.93885753724293,
+   "lon": -84.13582284876816,
+   "start": 1736972405.9190452,
+   "found": [
+    ":~2c03f7@746m z5.7"
+   ],
+   "missed": 2,
+   "jets": "0/0",
+   "loudness": 0.0
+  },
+  "timings": {
+   "load_and_proxy": 57.43938684463501,
+   "score_and_probe_shortlist": 319.79046845436096,
+   "local_search": 239.3350396156311
+  }
  }
 ]
