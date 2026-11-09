@@ -1,5 +1,5 @@
 {
-  "elapsed_seconds": 13.186913046,
+  "elapsed_seconds": 25.275679367000002,
   "stages": [
     {
       "stage": "fingerprint inputs and code",
@@ -785,6 +785,41 @@
       "stage": "probe candidate 50/100",
       "seconds": 0.0001233759999976769,
       "status": "cached"
+    },
+    {
+      "stage": "probe candidate 51/100",
+      "seconds": 3.65099747,
+      "status": "done"
+    },
+    {
+      "stage": "probe candidate 52/100",
+      "seconds": 0.8871926619999968,
+      "status": "done"
+    },
+    {
+      "stage": "probe candidate 53/100",
+      "seconds": 1.9824413660000033,
+      "status": "done"
+    },
+    {
+      "stage": "probe candidate 54/100",
+      "seconds": 1.264550290999999,
+      "status": "done"
+    },
+    {
+      "stage": "probe candidate 55/100",
+      "seconds": 0.3300420300000013,
+      "status": "done"
+    },
+    {
+      "stage": "probe candidate 56/100",
+      "seconds": 0.9953491410000055,
+      "status": "done"
+    },
+    {
+      "stage": "probe candidate 57/100",
+      "seconds": 2.9722891600000025,
+      "status": "done"
     }
   ]
 }
