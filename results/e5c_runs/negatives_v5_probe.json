@@ -265,5 +265,30 @@
    "score_and_probe_shortlist": 61.88840699195862,
    "local_search": 47.076220989227295
   }
+ },
+ {
+  "name": "synth_day0712_case000_centre_island_ny",
+  "verdict": "no match",
+  "p": 0.971041155824444,
+  "margin": 0.22705745063534533,
+  "best_score": 5.910486811356156,
+  "best": {
+   "score": 5.910486811356156,
+   "proxy": 9.388252671120553,
+   "probe": 5.910486811356156,
+   "refined": true,
+   "lat": 40.958455904384714,
+   "lon": -73.73119117866372,
+   "start": 1752344447.7332926,
+   "found": [],
+   "missed": 3,
+   "jets": "5/6",
+   "loudness": 6.922963184922032
+  },
+  "timings": {
+   "load_and_proxy": 122.92242169380188,
+   "score_and_probe_shortlist": 347.6973080635071,
+   "local_search": 177.84840965270996
+  }
  }
 ]
