@@ -110,6 +110,9 @@ def main():
     todo += synth_jobs() if "synth" in kinds else []
     if "synth_day" in kinds:  # same recordings against other days' traffic
         for day, tag in (("data/adsb_20250712_conus_low.parquet", "day0712"), ("data/adsb_20250115_conus_low.parquet", "day0115")):
+            if not os.path.exists(day):  # not fetched yet: run the rest, rerun with --resume later
+                print(f"skipping {tag}: {day} missing", flush=True)
+                continue
             todo += synth_jobs(shift_h=0.0, day=day, tag=tag)
     os.makedirs("results/negatives", exist_ok=True)
     rows = json.load(open(a.out)) if a.resume and os.path.exists(a.out) else []
