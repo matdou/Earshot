@@ -501,5 +501,33 @@
    "score_and_probe_shortlist": 128.1378378868103,
    "local_search": 110.70289301872253
   }
+ },
+ {
+  "name": "synth_day0712_case007_seattle",
+  "verdict": "ambiguous",
+  "p": 0.38053920572804734,
+  "margin": 3.162394029050037,
+  "best_score": 5.552598279463689,
+  "best": {
+   "score": 5.552598279463689,
+   "proxy": 8.04054754911603,
+   "probe": 3.2534476489182773,
+   "refined": true,
+   "lat": 47.51692021378741,
+   "lon": -122.76153660405295,
+   "start": 1752358674.7985256,
+   "found": [
+    "P51:a6f0a2@2041m z5.0",
+    "P51:a3a539@1396m z7.7"
+   ],
+   "missed": 2,
+   "jets": "0/0",
+   "loudness": 0.0
+  },
+  "timings": {
+   "load_and_proxy": 65.85402607917786,
+   "score_and_probe_shortlist": 412.8154442310333,
+   "local_search": 398.54232001304626
+  }
  }
 ]
