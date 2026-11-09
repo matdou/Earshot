@@ -104,3 +104,4 @@ skipping day0115: data/adsb_20250115_conus_low.parquet missing
 
 20 negative runs; false 'located': 1
 10 runs to do
+{"name": "synth_day0115_case000_centre_island_ny", "verdict": "no match", "p": 0.9584498634225812, "margin": 0.49014952642087817, "best_score": 8.486504944607091, "best": {"score": 8.486504944607091, "proxy": 7.355833761869179, "probe": 6.81252851103542, "refined": true, "lat": 40.724632286845846, "lon": -73.6895478476596, "start": 1736965767.7332926, "found": [], "missed": 1, "jets": "7/9", "loudness": 8.82399706912905}, "timings": {"load_and_proxy": 36.848246812820435, "score_and_probe_shortlist": 92.79860281944275, "local_search": 71.66538953781128}}

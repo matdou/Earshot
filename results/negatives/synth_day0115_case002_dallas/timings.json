@@ -1,20 +1,15 @@
 {
-  "elapsed_seconds": 3.937325188999978,
+  "elapsed_seconds": 1.0517109100001107,
   "stages": [
     {
       "stage": "fingerprint inputs and code",
-      "seconds": 0.556742885999995,
+      "seconds": 0.46443039499990846,
       "status": "done"
     },
     {
       "stage": "ground elevation",
-      "seconds": 0.02072822300004873,
+      "seconds": 0.5864847760003613,
       "status": "done"
-    },
-    {
-      "stage": "acoustic map",
-      "seconds": 3.1911065110000436,
-      "status": "failed"
     }
   ]
 }
