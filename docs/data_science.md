@@ -105,6 +105,18 @@ unchanged (-4.0, -3.5, -10.7). Slack removes the time sensitivity, not the spati
 flight's closest-approach distance and so its Doppler shape. The spatial peak (~300 m) needs the shortlist
 point to land closer (sweep features, T16) or a denser probe (375 m: ~3x cost).
 
+### 2.3 First real recording (a phone memo in New York City, 2026-11-07; position known afterwards, not stored)
+Blind search (80 km box, start +-1 h, then +-2 min around the file's timestamp as start or end): "no match"
+every time, best scores 4.9-6.9. Diagnosis at the true position (`scripts/explain.py`, results kept out of git):
+- the file timestamp is the recording **start** (the clear sweep at 385 s is a Cirrus SR22 passing 1.1 km away,
+  heard at 388 s, z 9.3 at the true point: the model matches the one tracked flyby correctly);
+- the truth scores only 3.1: one tracked aircraft within 3 km in 20 min; of the 6 loud events, 2 have no ADS-B
+  aircraft within 10 km (probably helicopters over the Hudson), 3 are jets 6-10 km away (outside the 3 km jet test);
+- the search's answer (4.9) wins on 4 coincidental jet times and leaves the z 27 sweep unexplained, for free.
+Lessons: penalise strong sounds a candidate does not explain (here it would likely have put the truth first,
+still "ambiguous", which is right with one flyby); trust a phone clock (search +-2 min); one tracked flyby in
+20 min is typical outside busy airspace (T7), so this recording is near the method's floor.
+
 ## 3. Measured distributions and rates
 
 ### 3.1 Detection probability vs distance (preliminary)
