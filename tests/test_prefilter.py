@@ -20,10 +20,10 @@ def test_prefilter_keeps_every_flight_that_can_score():
     ld = Loudness(np.arange(0.0, 600.0, 0.5), np.zeros(1200), np.array([100.0, 300.0]))
     # flights passing at increasing offsets from the region centre, props and jets
     props = [straight_segment(f"p{i}", "C172", t0 + 200, 0.0, d, 500, 60.0) for i, d in enumerate(range(0, 20000, 1500))]
-    jets = [straight_segment(f"j{i}", "B738", t0 + 250, 0.0, d, 800, 120.0) for i, d in enumerate(range(0, 9000, 700))]
+    jets = [straight_segment(f"j{i}", "B738", t0 + 250, 0.0, d, 800, 120.0) for i, d in enumerate(range(0, 15000, 700))]
     center = np.array([0.0, 0.0])
     reach = float(np.hypot(ts.DENSE_HALF, ts.DENSE_HALF)) + 1000.0
-    fp, fj = ts.near(props, center, reach + 9000.0), ts.near(jets, center, reach + 3000.0)
+    fp, fj = ts.near(props, center, reach + 9000.0), ts.near(jets, center, reach + ts.ev.JET_R)
     assert len(fp) < len(props) and len(fj) < len(jets)
     for O in ([0.0, 0.0], [ts.DENSE_HALF, ts.DENSE_HALF], [-ts.DENSE_HALF - 400, ts.DENSE_HALF + 400], [1000.0, -2000.0]):
         O = np.array([O[0], O[1], 1.5])

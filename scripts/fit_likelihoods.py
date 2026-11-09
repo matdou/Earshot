@@ -33,6 +33,16 @@ from earshot.loudness import Loudness, heard_cpa  # noqa: E402
 from tbd_search import C, Z_FOUND, flight_z, trim  # noqa: E402
 
 
+SIGMA_REAL = 2.0  # s, T4 (docs/data_science.md 3.5)
+
+
+def ceiling(rows, hit, r_max):
+    """Upper limit for a detection curve: posterior mean (k + 1) / (n + 2) of the hit rate at r < r_max. A
+    logistic fit reaches ~1 at short range from a handful of passes, which would make one close miss cost ~10."""
+    sel = [hit(x) for x in rows if x["r"] < r_max]
+    return float((sum(sel) + 1) / (len(sel) + 2))
+
+
 def logistic(x):
     return 1.0 / (1.0 + np.exp(-x))
 
@@ -105,9 +115,12 @@ def main():
         recs.append(rec)
         cover[rec["case"]] = (tt, peaks)
         print(f"{rec['case']}: {len(j)} jets, {len(p)} props, {rec['n_peaks']} peaks", flush=True)
-    # jet timing: offsets of clear hits (|off| < 20 s at r < 2 km, where background peaks are rare)
-    offs = np.array([x["off"] for x in jets if x["r"] < 2000 and abs(x["off"]) < 20])
-    sigma_t = float(np.sqrt(np.mean(offs ** 2))) if len(offs) > 3 else 5.0
+    # jet timing: offsets of clear hits (|off| < 15 s within 4 km), robust spread (MAD), combined in quadrature
+    # with the real-recording scatter of acoustic vs ADS-B closest approach (T4, Eclipse close passes after the
+    # recorder offset: -3.1 to +2.0 s, sd ~ 2 s), which the synthetic renderer does not have
+    offs = np.array([x["off"] for x in jets if x["r"] < 4000 and abs(x["off"]) < 15])
+    sigma_render = float(1.4826 * np.median(np.abs(offs - np.median(offs)))) if len(offs) > 3 else 5.0
+    sigma_t = float(np.hypot(sigma_render, SIGMA_REAL))
     w = 2.5 * sigma_t
     for x in jets:  # chance that a hit window this wide holds a background peak, in that recording
         tt, peaks = cover[x["case"]]
@@ -127,9 +140,11 @@ def main():
 
     params = dict(
         source=f"{a.cases_dir} at the truth, {len(recs)} cases; scripts/fit_likelihoods.py",
-        jet=dict(sigma_t_s=sigma_t, n_timing=int(len(offs)), a=ja, b=jb, se_a=jsa, se_b=jsb, n=len(jets),
+        jet=dict(sigma_t_s=sigma_t, sigma_render_s=sigma_render, sigma_real_s=SIGMA_REAL, n_timing=int(len(offs)),
+                 a=ja, b=jb, se_a=jsa, se_b=jsb, n=len(jets), p_max=ceiling(jets, lambda x: x["hit"], 1500.0),
                  by_range=table(jets, lambda x: x["hit"])),
         prop=dict(z_found=Z_FOUND, a=pa, b=pb, se_a=psa, se_b=psb, n=len(props),
+                  p_max=ceiling(props, lambda x: x["z"] > Z_FOUND, 2000.0),
                   by_range=table(props, lambda x: x["z"] > Z_FOUND),
                   p_chance=0.00211, p_chance_note="T8 upper 95 % limit of 0.00116 (results/chance_hits)"),
         recordings=recs)
