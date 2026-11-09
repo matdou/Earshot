@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from earshot.adsb import engine_class, flights, load_day  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
 from earshot.loudness import Loudness, heard_cpa  # noqa: E402
-from tbd_search import C, Z_FOUND, flight_z, trim  # noqa: E402
+from tbd_search import C, Z_FOUND, flight_zs, trim  # noqa: E402
 from earshot import evidence as ev  # noqa: E402
 
 
@@ -63,8 +63,9 @@ def fit_logistic(r, y, chance=None):
     return float(res.x[0]), float(res.x[1]), float(se[0]), float(se[1])
 
 
-def prop_tests(sp, logpow, segs, O, start, dur):
-    """(slant range, z) of each aircraft's best piece, as full_score tests them (props within 9 km, heard inside)."""
+def prop_tests(sp, logpow, segs, O, start, dur, shifts=(0.0,)):
+    """(slant range, z per shift) of each aircraft's best piece (by best z), as full_score tests them (props within
+    9 km, heard inside)."""
     out = {}
     for s in segs:
         if engine_class(s.type) == "jet" or np.linalg.norm(s.xyz[:, :2] - O[:2], axis=1).min() > 9000:
@@ -72,18 +73,18 @@ def prop_tests(sp, logpow, segs, O, start, dur):
         ts = trim(s, O)
         if len(ts.t) < 3:
             continue
-        z, r, _ = flight_z(sp, logpow, ts, O, start)
+        zs, r, _ = flight_zs(sp, logpow, ts, O, start, shifts=np.asarray(shifts, float))
         k = int(np.argmin(np.linalg.norm(ts.xyz - O, axis=1)))
         h = ts.t[k] + r / C - start
-        if not np.isfinite(z) or not (10 <= h <= dur - 10):
+        if not np.isfinite(zs).all() or not (10 <= h <= dur - 10):
             continue
         src = s.source or s.hex
-        if src not in out or z > out[src][1]:
-            out[src] = (float(r), float(z))
+        if src not in out or zs.max() > max(out[src][1]):
+            out[src] = (float(r), [float(v) for v in zs])
     return list(out.values())
 
 
-def measure(day, case_json, rng, n_wrong=40):
+def measure(day, case_json, rng, n_wrong=40, n_close=100):
     """At the truth: jets' nearest-peak offsets and props' z. At `n_wrong` wrong hypotheses (3-8 km away, start
     5-30 min off): props' z, for the chance rate of one test."""
     t = json.load(open(case_json))
@@ -103,13 +104,28 @@ def measure(day, case_json, rng, n_wrong=40):
             if r < 8000 and 30 <= h <= dur - 30:
                 off = float(ld.peaks[np.argmin(np.abs(ld.peaks - h))] - h) if len(ld.peaks) else np.inf
                 jets.append(dict(case=os.path.basename(d), r=r, off=off))
-    props = [dict(case=os.path.basename(d), r=r, z=z) for r, z in prop_tests(sp, logpow, segs, O, t["start"], dur)]
+    props = [dict(case=os.path.basename(d), r=r, z=z[0]) for r, z in prop_tests(sp, logpow, segs, O, t["start"], dur)]
     wrong = []
-    for _ in range(n_wrong):
+    sh = ev.SLACK_SHIFTS
+    for _ in range(n_wrong):  # wrong places at typical ranges
         rr, th = rng.uniform(3000, 8000), rng.uniform(0, 2 * np.pi)
         Ow = np.array([rr * np.cos(th), rr * np.sin(th), 1.5])
         sw = t["start"] + rng.choice([-1, 1]) * rng.uniform(300, 1800)
-        wrong += [dict(case=os.path.basename(d), r=r, z=z) for r, z in prop_tests(sp, logpow, segs, Ow, sw, dur)]
+        wrong += [dict(case=os.path.basename(d), r=r, zs=z, kind="random")
+                  for r, z in prop_tests(sp, logpow, segs, Ow, sw, dur, sh)]
+    pr = [s for s in segs if engine_class(s.type) != "jet" and len(s.t) > 30]
+    n = 0
+    while pr and n < n_close:  # wrong places 200-1500 m from a real flight track: close passes, where chance is higher
+        s = pr[rng.integers(len(pr))]
+        k = rng.integers(len(s.t))
+        rr, th = rng.uniform(200, 1500), rng.uniform(0, 2 * np.pi)
+        Ow = np.array([s.xyz[k, 0] + rr * np.cos(th), s.xyz[k, 1] + rr * np.sin(th), 1.5])
+        sw = s.t[k] - rng.uniform(100, dur - 100)  # its closest approach falls inside the recording
+        if np.hypot(Ow[0], Ow[1]) < 3000 or abs(sw - t["start"]) < 300:
+            continue
+        n += 1
+        wrong += [dict(case=os.path.basename(d), r=r, zs=z, kind="close")
+                  for r, z in prop_tests(sp, logpow, segs, Ow, sw, dur, sh)]
     tt = np.arange(30, dur - 30, 1.0)
     return jets, props, wrong, dict(case=os.path.basename(d), n_peaks=int(len(ld.peaks)), dur=dur), tt, ld.peaks
 
@@ -143,9 +159,20 @@ def main():
         x["hit"] = int(abs(x["off"]) < w)
     ja, jb, jsa, jsb = fit_logistic([x["r"] for x in jets], [x["hit"] for x in jets], [x["chance"] for x in jets])
     pa, pb, psa, psb = fit_logistic([x["r"] for x in props], [int(x["z"] > Z_FOUND) for x in props])
-    n_hit = int(sum(x["z"] > Z_FOUND for x in wrong))
-    p_chance = float(stats.beta.ppf(0.975, n_hit + 1, len(wrong) - n_hit)) if wrong else 0.00211
-    print(f"chance: {n_hit} found of {len(wrong)} tests at wrong hypotheses -> p_chance (upper 95 %) {p_chance:.5f}")
+    # chance rate of one test by slant range: every shift of every wrong test counts; nearby shifts are correlated
+    # (z peak 5 s wide, shifts 2 s apart), so the exact 95 % upper limit uses n_eff = tests x shifts / 2.5
+    chance_bins = [0.0, 500.0, 1000.0, 2000.0, 4000.0, 9000.0]
+    chance = []
+    for lo, hi in zip(chance_bins[:-1], chance_bins[1:]):
+        sel = [x for x in wrong if lo <= x["r"] < hi]
+        k = sum(int(np.sum(np.asarray(x["zs"]) > Z_FOUND)) for x in sel)
+        n_t = sum(len(x["zs"]) for x in sel)
+        n_eff = max(n_t / 2.5, 1.0)
+        k_eff = k * n_eff / max(n_t, 1)
+        up = float(stats.beta.ppf(0.975, k_eff + 1, max(n_eff - k_eff, 1e-9))) if sel else 0.01
+        chance.append(dict(r_lo=lo, r_hi=hi, flights=len(sel), tests=n_t, found=k, rate=k / max(n_t, 1), upper95=up))
+        print(f"chance {lo:5.0f}-{hi:5.0f} m: {k} found of {n_t} tests ({len(sel)} flights) -> upper 95 % {up:.5f}")
+    p_chance = max(c["upper95"] for c in chance)
     bins = [0, 500, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 10000]
 
     def table(rows, key):
@@ -164,9 +191,9 @@ def main():
         prop=dict(z_found=Z_FOUND, a=pa, b=pb, se_a=psa, se_b=psb, n=len(props),
                   p_max=ceiling(props, lambda x: x["z"] > Z_FOUND, 2000.0),
                   by_range=table(props, lambda x: x["z"] > Z_FOUND),
-                  p_chance=p_chance, p_chance_hits=n_hit, p_chance_tests=len(wrong),
-                  p_chance_note="exact (Clopper-Pearson) 95 % upper limit of found / tested at wrong hypotheses, "
-                                "same windowed test (scripts/fit_likelihoods.py)"),
+                  p_chance=p_chance, p_chance_by_range=chance,
+                  p_chance_note="per test (one timing shift), by slant range: exact 95 % upper limit at wrong "
+                                "hypotheses (random and 200-1500 m from real tracks); p_chance = the largest"),
         recordings=recs)
     json.dump(params, open(f"{a.out}/params.json", "w"), indent=1)
     json.dump(dict(jets=jets, props=props, wrong=wrong), open(f"{a.out}/measurements.json", "w"), indent=0)
