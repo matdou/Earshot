@@ -182,5 +182,33 @@
    "score_and_probe_shortlist": 2.035909652709961,
    "local_search": 177.43100237846375
   }
+ },
+ {
+  "name": "synth_wrong_time_case007_seattle",
+  "verdict": "ambiguous",
+  "p": 0.462057919784698,
+  "margin": 2.390204250413653,
+  "best_score": 6.791877058920936,
+  "best": {
+   "score": 6.791877058920936,
+   "proxy": 4.770911606571293,
+   "probe": 6.454384934398978,
+   "refined": true,
+   "lat": 47.732757399207905,
+   "lon": -122.18793308089138,
+   "start": 1752601426.7985256,
+   "found": [
+    "T206:a0940a@779m z5.1",
+    "CC11:ad4bed@1932m z6.9"
+   ],
+   "missed": 7,
+   "jets": "1/1",
+   "loudness": 1.6739764335716716
+  },
+  "timings": {
+   "load_and_proxy": 3.033093214035034,
+   "score_and_probe_shortlist": 0.9402084350585938,
+   "local_search": 4.056825160980225
+  }
  }
 ]
