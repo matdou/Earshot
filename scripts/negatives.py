@@ -85,7 +85,7 @@ def run(job):
     os.makedirs(out, exist_ok=True)
     if os.path.exists(f"{out}/tbd.json"):  # never report a stale result if this run fails
         os.remove(f"{out}/tbd.json")
-    with open(f"{out}/run.log", "w") as log:  # live progress: tail -f, or scripts/progress.py
+    with open(f"{out}/run.log", "a") as log:  # live progress: tail -f, or scripts/progress.py
         subprocess.run([sys.executable, "-u", f"{HERE}/tbd_search.py", job["spec"], job["loud"], job["day"],
                         "--center", str(job["center"][0]), str(job["center"][1]), "--half-km", str(job["half"]),
                         "--t-from", str(job["t_from"]), "--t-to", str(job["t_to"]), "--dur", str(job["dur"]),
