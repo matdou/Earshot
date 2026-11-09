@@ -155,5 +155,32 @@
    "score_and_probe_shortlist": 462.8131411075592,
    "local_search": 185.6374773979187
   }
+ },
+ {
+  "name": "synth_wrong_time_case006_phoenix",
+  "verdict": "ambiguous",
+  "p": 0.4979277068877751,
+  "margin": 1.5114675396848636,
+  "best_score": 6.995853873274245,
+  "best": {
+   "score": 6.995853873274245,
+   "proxy": 5.277470036531473,
+   "probe": 7.6708381223181625,
+   "refined": true,
+   "lat": 33.528690640517894,
+   "lon": -111.84634638311307,
+   "start": 1752594135.348745,
+   "found": [
+    "AS50:a1fc27@7657m z6.7"
+   ],
+   "missed": 3,
+   "jets": "4/5",
+   "loudness": 5.24898675135036
+  },
+  "timings": {
+   "load_and_proxy": 71.91725373268127,
+   "score_and_probe_shortlist": 2.035909652709961,
+   "local_search": 177.43100237846375
+  }
  }
 ]
