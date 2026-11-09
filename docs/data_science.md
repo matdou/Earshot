@@ -220,6 +220,56 @@ quiet regions and may be too low in busier ones than Chicago (New York at -4 h o
 heavier hubs are untested). A per-region null (or a jet-density covariate) is the next refinement; the
 50-case set (T18) will tell whether 20 holds.
 
+### 4.2 v6: honest likelihood ratios and the union bound (2026-11-09)
+Instead of a floor read off the nulls, the verdict now follows from probability: if every score is log LR with
+E[LR | wrong answer] = 1, Markov gives P(LR >= t) <= 1/t per hypothesis and the union bound gives
+P(best wrong LR >= t) <= N/t over the N hypotheses a search tries, whatever their correlation. So
+p = N exp(-score) (`earshot.verdict.bound_verdict`); N = box area / (pi 250^2 m^2) x window / 5 s (the measured
+width of the score peak) = 2.6e7 for 60 x 60 km and +-1 h, so "located" (p <= 0.05) needs score > 20.1. The
+empirical floor of 4.1 (~19-20) falls out of the bound. What it takes is that every term is an honest likelihood
+ratio, with every probability measured (`earshot/evidence.py`, `results/likelihood_fit/`):
+- **Loudness: a point-process likelihood ratio.** Peaks are Poisson at the recording's own rate under H0; under H
+  a background rate (profiled) plus one peak per jet with probability p_jet(r) at its heard closest approach.
+  Missing peaks (about -p_jet each) and unexplained peaks (each costs log(lambda_b / lambda_0)) come from the one
+  formula; the old fixed 0.15 chance rate (Chicago's recording: 0.20) is gone. Monte Carlo with unrelated peaks:
+  P(LR >= e^3) 0.001-0.005 (bound 0.05).
+- **Detection curves fitted** (`scripts/fit_likelihoods.py`) at the truth of 20 cases rendered only for the fit
+  (results/e5fit, cases 100-119): props P(z > 4 | r) 0.92 up to 2 km, 0.47 at 4 km, ~0 at 8 km; jets 0.83 up
+  to 1 km, 0.45 at 2 km, 0.12 at 4 km. Logistic in log r, capped at the close-range posterior mean (k+1)/(n+2)
+  (a fit reaching 1.00 from 5 passes would make one close miss cost ~10). Real-data cross-check (Eclipse T5,
+  a different detector): 95 % at 1 km, 46 % at 5 km for props.
+- **Law of timing errors** (`scripts/timing_error_law.py`): 29 real Eclipse passes (offset minus recorder offset,
+  anchors dropped): Laplace, b = 5.0 s, preferred by AIC over Normal (AIC 201) and Student-t (196); half within
+  3.4 s, tails to 20 s. Synthetic detector: best shift sd 1 s, z peak 5 s wide. Props are tested at shifts
+  -8..+8 s (2 s) and each flight's LR is **averaged over the Laplace prior** (mean 1 under H0 by linearity; taking
+  the best shift instead let a place 1.6 km off score as well as the truth). Jets: Laplace kernel.
+- **Chance rate of the tonal test by range**, measured at wrong hypotheses (random, and 200-1500 m from real
+  tracks), per shift, exact upper 95 %: < 0.5 km 0.86 %, 0.5-1 km **2.0 %**, 1-2 km 0.68 %, 2-4 km 0.15 %,
+  4-9 km 0.10 % (T8's 0.12 % at random places agrees for the far bins). A single rate let 7 trainers 0.5-1 km
+  away in an airport pattern score 19.97 on a null (Atlanta vs 07-12, against helicopter sweeps); by range: 7.1.
+`scripts/quick_check.py` (truth vs best false estimate, plus the truth with errors; minutes per case), LA:
+truth 43.3, best false 8.0; start -5 / +5 s: 38.1 / 34.8 (before the allowance 8.4 / -6.8); 500 m off: 16.0.
+
+**Re-scoring of the v5 runs** (`scripts/rescore_v6.py`: the v5 candidates of each run re-scored, the top 5
+refined locally; no new search; `results/v6/SUMMARY.txt`):
+
+| | v5 | v6 |
+|---|---|---|
+| nulls (30): false located | 1 | **0** |
+| nulls: highest score | 18.9 | **9.9** (threshold 20.1) |
+| nulls: ambiguous | 7 | 0 |
+| true cases located (all correct) | 3 | 3: LA 79 m (51.0), Chicago 183 m (38.1), Wichita 222 m (27.3) |
+| correct, just under the threshold | | Phoenix 144 m (19.1), New York 760 m (18.5) |
+| honesty check, 6,000 random wrong hypotheses | | mean LR 0.42; P(llr >= 3) 0.0010 (bound 0.050), P(llr >= 5) 0.0002 (0.0067) |
+
+Not located: Dallas, Atlanta, Ames, Denver score below 20.1 even at the truth (17.1, 9.2, 8.2, 13.7): too little
+evidence, the honest answer. **Seattle's truth scores 38.7 but no v5 candidate came near it** (14.5 km off): a
+search miss (shortlist recall), which a full v6 search may fix. The null margin is now large (max 9.9 vs 20.1),
+so the threshold could be lowered only by a smaller N (a smaller box or window), never by tuning.
+Caveats: the detection curves are fitted on renders (the renderer's physics), the timing law on 29 real passes;
+re-scoring is not a fresh search (a v6 search explores more and its maximum over wrong answers is still bounded,
+since N counts all hypotheses); the union bound is conservative (correlated hypotheses), so p is an upper bound.
+
 ## 5. Distribution assumptions to test
 
 - **Flyby counts per 30 min are Poisson?** Traffic is bursty (training circuits, morning peaks, weekends,

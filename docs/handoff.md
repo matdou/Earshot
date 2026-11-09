@@ -21,14 +21,23 @@ State on 2026-11-09 (second session). Everything below is committed on branch `c
   command line contains PATTERN (it matches itself and never ends).
 - `git config user.name "Mathis Doutre"`, `user.email mathis.doutre@gmail.com`.
 
+## v6 (done, later in the same session): honest likelihood ratios + union-bound verdict
+See `docs/data_science.md` 4.2. Score terms in `earshot/evidence.py` (point-process loudness, fitted detection
+curves, Laplace timing law with prior-averaged shifts, chance rate by range); verdict `earshot.verdict.bound_verdict`
+(p = N exp(-score), located needs > 20.1 for 60 km / +-1 h). Re-scoring the v5 runs: 0 of 30 nulls located (max 9.9),
+3 of 10 cases located (all correct), honesty check passes. Fits: `scripts/fit_likelihoods.py`,
+`scripts/timing_error_law.py` (params in `results/likelihood_fit/`; fit cases `results/e5fit`, cases 100-119,
+re-render with `scripts/render_e5_cases.py ... --first 100 --cases 20`). Fast check: `scripts/quick_check.py CASE_DIR`.
+
 ## Next steps
-1. v6 verdict: "located" = score > 20 and empirical p <= 0.05 against the null set (data_science 4.1); report
-   p_emp instead of the tail fit. Consider capping / null-calibrating the loudness term, which carries all the
-   high null scores.
-2. v6 search: random start jitter in `benchmark.py` too; time slack in the probe; penalty for unexplained strong
-   sweeps (T10); stronger miss penalty (T9); optionally a render-and-compare final check (`scripts/simulate_compare.py`).
-3. Merge T18 (40 new cases) once its full 30 min renderer parity test passes; run the 50 cases (check that the
-   floor of 20 holds; per-region nulls for busy hubs); then T11 (Eclipse real blind test) with the code frozen.
+1. Full v6 search on the 10 cases (`scripts/e5_blind_synthetic.py`, new TAG) and the 30 nulls: does Seattle (truth
+   scores 38.7) get found? Search cost went up (9 timing shifts per prop): profile, maybe shifts only for props
+   within ~5 km.
+2. Shortlist recall (Seattle, Denver: the true area never reaches the refined candidates).
+3. Merge T18 (40 cases) and run them with the code frozen; then T11 (Eclipse real blind test). On real data, check
+   the detection curves (fitted on renders) against Eclipse labels (T5) and refit if they differ.
+4. Remaining v6 list: random start jitter in `benchmark.py`; penalty for unexplained strong sweeps (T10, the tonal
+   analogue of the point-process term); render-and-compare final check (`scripts/simulate_compare.py`).
 
 Findings: `docs/data_science.md`. Intern tasks: `docs/intern_tasks.md`, `docs/intern_tasks_next.md`.
 Privacy: never commit audio, ADS-B data, or the user's recording results or coordinates (`results/user_rec/` is gitignored).
