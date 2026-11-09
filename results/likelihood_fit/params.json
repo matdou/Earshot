@@ -1,14 +1,13 @@
 {
  "source": "results/e5fit at the truth, 20 cases; scripts/fit_likelihoods.py",
  "jet": {
-  "sigma_t_s": 2.532298110234224,
   "sigma_render_s": 1.5532333112239838,
-  "sigma_real_s": 2.0,
+  "hit_window_s": 3.8830832780599596,
   "n_timing": 55,
-  "a": 1.6219035983343315,
-  "b": -2.4716649321664983,
-  "se_a": 0.5185945895336327,
-  "se_b": 0.4379868824409689,
+  "a": 1.5645729201287704,
+  "b": -2.5341138364915494,
+  "se_a": 0.5097228233375938,
+  "se_b": 0.436258540249535,
   "n": 272,
   "p_max": 0.8333333333333334,
   "by_range": [
@@ -34,13 +33,13 @@
     "r_lo": 2000,
     "r_hi": 3000,
     "n": 58,
-    "observed": 0.3275862068965517
+    "observed": 0.29310344827586204
    },
    {
     "r_lo": 3000,
     "r_hi": 4000,
     "n": 35,
-    "observed": 0.5714285714285714
+    "observed": 0.4857142857142857
    },
    {
     "r_lo": 4000,
@@ -52,18 +51,18 @@
     "r_lo": 6000,
     "r_hi": 8000,
     "n": 74,
-    "observed": 0.08108108108108109
+    "observed": 0.05405405405405406
    }
   ]
  },
  "prop": {
   "z_found": 4.0,
-  "a": 10.196607521703202,
-  "b": -7.454162122185972,
-  "se_a": 2.1615919483667714,
-  "se_b": 1.4884771877883802,
-  "n": 112,
-  "p_max": 0.9285714285714286,
+  "a": 10.174093783184624,
+  "b": -7.437756315327195,
+  "se_a": 2.171815102728908,
+  "se_b": 1.498957466088291,
+  "n": 110,
+  "p_max": 0.9230769230769231,
   "by_range": [
    {
     "r_lo": 0,
@@ -86,7 +85,7 @@
    {
     "r_lo": 1500,
     "r_hi": 2000,
-    "n": 7,
+    "n": 6,
     "observed": 1.0
    },
    {
@@ -110,7 +109,7 @@
    {
     "r_lo": 6000,
     "r_hi": 8000,
-    "n": 30,
+    "n": 29,
     "observed": 0.0
    },
    {
@@ -120,8 +119,10 @@
     "observed": 0.0
    }
   ],
-  "p_chance": 0.00211,
-  "p_chance_note": "T8 upper 95 % limit of 0.00116 (results/chance_hits)"
+  "p_chance": 0.0022162609540351723,
+  "p_chance_hits": 3,
+  "p_chance_tests": 3953,
+  "p_chance_note": "exact (Clopper-Pearson) 95 % upper limit of found / tested at wrong hypotheses, same windowed test (scripts/fit_likelihoods.py)"
  },
  "recordings": [
   {

@@ -10,3 +10,6 @@
 /home/user/Earshot/earshot/physics.py:46: RuntimeWarning: invalid value encountered in log
   return tr, -np.log(dtr)
 {"name": "synth_day0712_case003_atlanta", "kind": "null", "verdict": "no match", "p": 1.0, "posterior": 8.356900154451267e-05, "threshold": 20.08467862695862, "score": 7.699192024341106, "runner_up": 5.680694921578453, "lat": 33.875905024828626, "lon": -84.30076759584415, "start": 1752349275.9190452, "v5_verdict": "no match", "v5_score": 3.740172748501487}
+{"name": "synth_day0712_case004_chicago", "kind": "null", "verdict": "no match", "p": 1.0, "posterior": 0.0003603248784873498, "threshold": 20.08467862695862, "score": 9.160802249989864, "runner_up": 6.46469022876842, "lat": 41.830537311674476, "lon": -87.54242859753988, "start": 1752340099.6296055, "v5_verdict": "ambiguous", "v5_score": 14.818205221039547}
+/home/user/Earshot/earshot/physics.py:46: RuntimeWarning: invalid value encountered in log
+  return tr, -np.log(dtr)

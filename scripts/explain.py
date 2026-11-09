@@ -75,9 +75,9 @@ def terms(sp, logpow, ld, props, jets, O, start, exclusive_s=20.0):
     for seg in jets:
         h, r = heard_cpa(seg, O, C)
         h -= start
-        if r > ev.JET_R or not (-3 * ev.SIGMA_T <= h <= dur + 3 * ev.SIGMA_T):
+        if r > ev.JET_R or not (-5 * ev.TIME_B <= h <= dur + 5 * ev.TIME_B):
             continue
-        hit = bool(np.any(np.abs(ld.peaks - h) < 2.5 * ev.SIGMA_T))
+        hit = bool(np.any(np.abs(ld.peaks - h) < ev.TIME_SLACK))
         tested.append(dict(kind="jet", hex=seg.hex, type=seg.type, heard_s=float(h), z=np.nan, r=float(r), heard=hit,
                            points=0.0, p_detect=float(ev.p_jet(r)), note="loudness peak" if hit else ""))
     tested.append(dict(kind="loudness", hex="", type="", heard_s=np.nan, z=np.nan, r=np.nan, heard=False,

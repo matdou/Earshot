@@ -4,14 +4,17 @@ The score of a hypothesis H = (place O, start T) is log P(audio evidence | H) / 
 says the audio is unrelated to the traffic. For the union bound in earshot.verdict to hold, each term must be an
 honest likelihood ratio: E[LR | H0] = 1, so nothing here is a hand-set reward or penalty.
 
-Props (tonal evidence): each aircraft within 9 km is tested once (spatial contrast z > Z_FOUND = found).
+Props (tonal evidence): each aircraft within 9 km is tested at time shifts within +-TIME_SLACK of its predicted
+curve (spatial contrast z > Z_FOUND = found at that shift), and its likelihood ratio is averaged over the
+measured law of timing errors (prop_llr_marginal).
   found:     log(p_prop(r) / p_chance)        not found:  log((1 - p_prop(r)) / (1 - p_chance))
   p_prop(r) = P(found | right place, slant range r), fitted (scripts/fit_likelihoods.py); p_chance =
   P(found | wrong place) at random wrong places (T8, upper 95 % limit).
 
 Jets (loudness peaks): the recording's peak times are a point process. H0: homogeneous Poisson at the rate the
 recording itself shows (n / dur). H: background Poisson (rate fitted, profile likelihood) plus, for each jet,
-one peak with probability p_jet(r) at its heard closest approach, timing error Normal(0, sigma_t). The log
+one peak with probability p_jet(r) at its heard closest approach, timing error Laplace(0, b) (the law of timing
+errors measured on real recordings, scripts/timing_error_law.py). The log
 likelihood ratio of the two point processes counts both missing peaks (a predicted jet with no peak costs about
 p_jet) and unexplained peaks (they force a background rate, each costs log(lambda_b / lambda_0)), in one formula.
 """
@@ -35,8 +38,42 @@ def load_params(path=_FIT):
 
 
 P = load_params()
-SIGMA_T = float(P["jet"]["sigma_t_s"])
 P_CHANCE_PROP = float(P["prop"]["p_chance"])
+
+
+def _timing_law(path=os.path.join(os.path.dirname(_FIT), "timing_law.json")):
+    """Laplace scale (s) of the timing error of a heard flyby vs its ADS-B prediction, measured on real recordings
+    (scripts/timing_error_law.py: Eclipse passes, Laplace preferred over Normal and Student-t by AIC)."""
+    if os.path.exists(path):
+        law = json.load(open(path))["real"]["laws"]["laplace"]
+        return float(law["scale"])
+    return 5.0
+
+
+TIME_B = _timing_law()
+# the tonal test looks for each flight's curve at shifts within +-TIME_SLACK of its predicted time (the central
+# ~85 % of the Laplace law); the step is under half the 5 s width of a flight's z peak (synthetic, timing_law.json)
+TIME_SLACK = 2.0 * TIME_B
+SLACK_STEP = 2.0
+SLACK_SHIFTS = np.arange(-np.floor(TIME_SLACK / SLACK_STEP), np.floor(TIME_SLACK / SLACK_STEP) + 1) * SLACK_STEP
+SIGMA_T = TIME_B  # kept for callers: the jet kernel scale (Laplace b)
+
+
+def _shift_weights(shifts=SLACK_SHIFTS, b=TIME_B, step=SLACK_STEP):
+    """Prior probability of each timing shift (Laplace(0, b) mass of its +-step/2 bin) and of the rest (|error|
+    beyond the window, where the curve is not looked for)."""
+    lo, hi = shifts - step / 2, shifts + step / 2
+    w = _cdf(hi, b) - _cdf(lo, b)
+    return w, float(1.0 - w.sum())
+
+
+def _cdf(x, b):
+    """Laplace(0, b) cumulative distribution."""
+    x = np.asarray(x, float)
+    return np.where(x < 0, 0.5 * np.exp(x / b), 1 - 0.5 * np.exp(-x / b))
+
+
+SHIFT_W, SHIFT_W_OUT = _shift_weights()
 
 
 def _logistic(x):
@@ -66,25 +103,21 @@ def jet_range(p_min=0.05):
 JET_R = min(jet_range(), 10000.0)
 
 
-def _phi(x):
-    from scipy.special import ndtr
-    return ndtr(x)
-
-
-def jet_llr(peaks, dur, h, p, sigma=None):
+def jet_llr(peaks, dur, h, p, b=None):
     """Point-process log likelihood ratio of the peak times `peaks` (s, in [0, dur]) for predicted jet arrivals
-    at times h with detection probabilities p, against a homogeneous Poisson process. Returns (llr, explained)
-    with `explained` = expected number of peaks attributed to the jets."""
-    sigma = SIGMA_T if sigma is None else sigma
+    at times h with detection probabilities p, against a homogeneous Poisson process. A caused peak lies at
+    h + e, e ~ Laplace(0, b) (the measured law of timing errors). Returns (llr, explained) with `explained` =
+    expected number of peaks attributed to the jets."""
+    b = TIME_B if b is None else b
     peaks = np.asarray(peaks, float)
     h, p = np.asarray(h, float), np.asarray(p, float)
     n = len(peaks)
-    mass = p * (_phi((dur - h) / sigma) - _phi(-h / sigma)) if len(h) else np.zeros(0)  # expected jet peaks inside
+    mass = p * (_cdf(dur - h, b) - _cdf(-h, b)) if len(h) else np.zeros(0)  # expected jet peaks inside
     if n == 0:
         return -float(mass.sum()), 0.0
     lam0 = n / dur
     if len(h):
-        g = np.exp(-0.5 * ((peaks[:, None] - h[None, :]) / sigma) ** 2) / (np.sqrt(2 * np.pi) * sigma)
+        g = np.exp(-np.abs(peaks[:, None] - h[None, :]) / b) / (2 * b)
         a = (g * p[None, :]).sum(1)  # jet intensity at each peak
     else:
         a = np.zeros(n)
@@ -107,8 +140,28 @@ def jet_llr(peaks, dur, h, p, sigma=None):
 
 
 def prop_llr(found, r, p_chance=None):
-    """Sum over tested aircraft of the found / not-found log likelihood ratio."""
+    """Sum over tested aircraft of the found / not-found log likelihood ratio, at the predicted time only."""
     pc = P_CHANCE_PROP if p_chance is None else p_chance
     ph = np.clip(p_prop(np.asarray(r, float)), 1e-6, 1 - 1e-6)
     f = np.asarray(found, bool)
     return float(np.sum(np.where(f, np.log(ph / pc), np.log((1 - ph) / (1 - pc)))))
+
+
+def prop_llr_marginal(found, r, p_chance=None):
+    """Per-aircraft likelihood ratio averaged over the law of timing errors.
+
+    found[i, s]: aircraft i's curve found (z > Z_FOUND) at timing shift SLACK_SHIFTS[s]. If the true timing error
+    is the shift s, the test at s is the right-place test (found with p_prop(r)) and its chance rate is the
+    single-test rate p_chance; errors beyond the window leave the flight unheard. So
+        LR_i = sum_s pi_s LR(found[i, s]) + pi_out LR(not found)
+    with pi the Laplace prior. E[LR_i | wrong place] = 1 by linearity, whatever the correlation between nearby
+    shifts, so the union bound stays valid; large shifts get small weight, so timing still pins the place.
+    Returns the sum of log LR_i."""
+    pc = P_CHANCE_PROP if p_chance is None else p_chance
+    if len(r) == 0:
+        return 0.0
+    f = np.asarray(found, bool).reshape(len(r), -1)
+    ph = np.clip(p_prop(np.asarray(r, float)), 1e-6, 1 - 1e-6)[:, None]
+    lr_s = np.where(f, ph / pc, (1 - ph) / (1 - pc))
+    lr = (lr_s * SHIFT_W[None, :]).sum(1) + SHIFT_W_OUT * ((1 - ph[:, 0]) / (1 - pc))
+    return float(np.log(lr).sum())
