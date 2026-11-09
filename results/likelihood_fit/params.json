@@ -119,10 +119,55 @@
     "observed": 0.0
    }
   ],
-  "p_chance": 0.0022162609540351723,
-  "p_chance_hits": 3,
-  "p_chance_tests": 3953,
-  "p_chance_note": "exact (Clopper-Pearson) 95 % upper limit of found / tested at wrong hypotheses, same windowed test (scripts/fit_likelihoods.py)"
+  "p_chance": 0.020411400113710412,
+  "p_chance_by_range": [
+   {
+    "r_lo": 0.0,
+    "r_hi": 500.0,
+    "flights": 1695,
+    "tests": 15255,
+    "found": 96,
+    "rate": 0.006293018682399214,
+    "upper95": 0.008613466564333204
+   },
+   {
+    "r_lo": 500.0,
+    "r_hi": 1000.0,
+    "flights": 2515,
+    "tests": 22635,
+    "found": 396,
+    "rate": 0.01749502982107356,
+    "upper95": 0.020411400113710412
+   },
+   {
+    "r_lo": 1000.0,
+    "r_hi": 2000.0,
+    "flights": 2924,
+    "tests": 26316,
+    "found": 137,
+    "rate": 0.005205958352333181,
+    "upper95": 0.006774168976341431
+   },
+   {
+    "r_lo": 2000.0,
+    "r_hi": 4000.0,
+    "flights": 4234,
+    "tests": 38106,
+    "found": 33,
+    "rate": 0.0008660053534876398,
+    "upper95": 0.0014745793563564165
+   },
+   {
+    "r_lo": 4000.0,
+    "r_hi": 9000.0,
+    "flights": 6782,
+    "tests": 61038,
+    "found": 35,
+    "rate": 0.0005734132835282939,
+    "upper95": 0.0009619030837225206
+   }
+  ],
+  "p_chance_note": "per test (one timing shift), by slant range: exact 95 % upper limit at wrong hypotheses (random and 200-1500 m from real tracks); p_chance = the largest"
  },
  "recordings": [
   {
