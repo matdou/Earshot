@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -50,6 +51,28 @@ def download(url, path, expected_size=None, refresh=False):
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)
+
+
+def probe_release(year, stem):
+    """Release metadata without the GitHub API (some proxies refuse api.github.com for unattached repositories):
+    the archive parts are found by their direct download URLs, .tar.aa, .tar.ab, ... until one is missing."""
+    import urllib.error
+    base = f"https://github.com/adsblol/globe_history_{year}/releases/download/{stem}/{stem}"
+    assets = []
+    for i in range(26 * 26):
+        name = f"{stem}.tar.{chr(ord('a') + i // 26)}{chr(ord('a') + i % 26)}"
+        req = urllib.request.Request(f"{base}.tar.{name[-2:]}", method="HEAD", headers={"User-Agent": "earshot-research"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                size = int(r.headers.get("Content-Length", 0)) or None
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                break
+            raise
+        assets.append(dict(name=name, size=size, browser_download_url=f"{base}.tar.{name[-2:]}"))
+    if not assets:
+        raise ValueError(f"no archive parts found for {stem}")
+    return dict(assets=assets, probed=True)
 
 
 def select_assets(release, stem):
@@ -109,8 +132,14 @@ def main():
     stem = f"v{a.day}-planes-readsb-prod-0"
     release_path = directory / f"{a.day}.release.json"
     tic = time.perf_counter()
-    _, hit = download(f"https://api.github.com/repos/adsblol/globe_history_{year}/releases/tags/{stem}",
-                      release_path, refresh=a.refresh)
+    try:
+        _, hit = download(f"https://api.github.com/repos/adsblol/globe_history_{year}/releases/tags/{stem}",
+                          release_path, refresh=a.refresh)
+    except urllib.error.HTTPError as e:  # API refused (e.g. 403 through a proxy): find the parts directly
+        print(f"GitHub API refused ({e.code}); probing release assets by direct URL", flush=True)
+        release_path.parent.mkdir(parents=True, exist_ok=True)
+        release_path.write_text(json.dumps(probe_release(year, stem)))
+        hit = False
     cache.record("release metadata", tic, "cached" if hit else "done")
     assets = select_assets(json.loads(release_path.read_text()), stem)
     paths, hashes = [], []

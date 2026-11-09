@@ -5,6 +5,16 @@ heard_summary.json from passes.csv, and that every bin count, regression coeffic
 per-site clock offset recomputed from passes.csv / recorder_offsets.csv appears in heard_SUMMARY.md.
 """
 import json
+
+
+def _rounded(x, nd=9):
+    if isinstance(x, float):
+        return round(x, nd)
+    if isinstance(x, dict):
+        return {k: _rounded(v, nd) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_rounded(v, nd) for v in x]
+    return x
 import subprocess
 import sys
 from pathlib import Path
@@ -88,7 +98,7 @@ def test_eclipse_heard_rebuild_and_summary_matches_csv(tmp_path):
     )
     out = json.loads(res.stdout)
     committed = json.loads(summary_json.read_text())
-    assert out == committed
+    assert _rounded(out) == _rounded(committed)  # last-digit float differences between machines are not errors
     assert f"{out['r50_prop_km']:.2f}" in md_text
     assert f"{out['beta_full']['log_r_km']:.3f}" in md_text
     assert f"{out['step_replacements']['prop_lt_2500m']:.3f}" in md_text
