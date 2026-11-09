@@ -186,6 +186,40 @@ answer. Plan: an empirical p-value from full-pipeline null runs (wrong time, oth
 lead and on the score, with the same search effort as the real run. Extreme-value (Gumbel) fits only if the
 empirical tail is too thin.
 
+### 4.1 v5 null runs: 30 full-pipeline nulls (2026-11-09)
+`results/e5c_runs/negatives_v5_probe.json`, compared with the true cases by `scripts/null_calibration.py`.
+Each of the 10 synthetic recordings searched exactly as in e5 (same 60 km box, 2 h window), three ways with every
+answer wrong: window 4 h early (10), traffic of 2025-07-12 (10) and of 2025-01-15 (10), same clock time.
+- Null winning score: max 18.9, 90th percentile 10.3, median 5.5. Lead: max 6.9.
+- The busy-jet regions dominate the tail: the three Chicago nulls are the top three (18.9, 14.8, 13.6), then
+  Dallas 9.9 and New York 9.6. Their winners are jet/loudness matches (`found` empty, `jets` 7/8 to 13/16), not
+  prop hits. Their score is almost all the loudness term (18.9 of 18.9, 17.4 of 14.8 with a negative rest,
+  13.6 of 13.6, 10.3 of 9.9, 10.3 of 9.6): in dense jet traffic the loudness-vs-jets agreement alone reaches
+  ~19 by chance. A cap or a null-calibrated weight on the loudness term (T10 area) is the direct fix.
+- The old tail-fit verdict gave **1 false "located" in 30** (Dallas -4 h: score 8.4, p 0.021), and "ambiguous"
+  on the 18.9 Chicago null (p 0.076). It is not calibrated: p 0.02 at a score below the null median of busy
+  regions.
+- True cases (v5): LA 35.5 (79 m), Chicago 34.8 (209 m), Wichita 20.7 (218 m) are above every null in both
+  score and lead (empirical p = 1/31 = 0.032 each, the floor with 30 nulls). Next: Dallas 15.9 (wrong, 2.8 km),
+  Phoenix 11.5 (correct, 222 m, lead 1.0), New York 10.3 (wrong, 1.9 km): all inside the null range.
+
+| rule for "located" | correct / wrong cases | false located in 30 nulls |
+|---|---|---|
+| old tail-fit p < 0.05 | 3 / 0 | 1 |
+| score > 10 | 4 / 2 | 3 |
+| score > 15 | 3 / 1 | 1 |
+| **score > 20** | **3 / 0** | **0** |
+| score > max null score and lead > max null lead | 3 / 0 | 0 |
+
+Decision for v6: "located" requires score > 20 (above the null maximum 18.9 with a small margin) **and** an
+empirical p <= 0.05 on the score against the null set; report p_emp = (1 + #nulls >= s) / (N + 1) instead of the
+tail fit. Phoenix (correct, 11.5) becomes "ambiguous": the price of the floor. Caveats: 30 nulls bound the
+false-located rate per run only to about 0-10 % (95 % upper limit 3/30 by the rule of three); the null tail
+is region-dependent (busy jet airspace scores higher by chance), so a single global floor is conservative in
+quiet regions and may be too low in busier ones than Chicago (New York at -4 h only reached 9.6, but
+heavier hubs are untested). A per-region null (or a jet-density covariate) is the next refinement; the
+50-case set (T18) will tell whether 20 holds.
+
 ## 5. Distribution assumptions to test
 
 - **Flyby counts per 30 min are Poisson?** Traffic is bursty (training circuits, morning peaks, weekends,
