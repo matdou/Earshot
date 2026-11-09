@@ -1,0 +1,5 @@
+/home/user/Earshot/earshot/physics.py:46: RuntimeWarning: invalid value encountered in log
+  return tr, -np.log(dtr)
+{"name": "case000_centre_island_ny", "kind": "true", "verdict": "located", "p": 0.031198180160964855, "posterior": 0.9697456989731159, "threshold": 20.08467862695862, "score": 20.556341867446687, "runner_up": 3.8448609617886094, "lat": 40.825805967511705, "lon": -73.60626118565138, "start": 1752603472.7332926, "v5_verdict": "ambiguous", "v5_score": 10.277104154927496, "err_m": 759.4828843606549, "start_err_s": 5.0, "truth_score": 21.981201419736227}
+/home/user/Earshot/earshot/physics.py:46: RuntimeWarning: invalid value encountered in log
+  return tr, -np.log(dtr)
