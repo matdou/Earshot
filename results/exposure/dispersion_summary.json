@@ -1,0 +1,69 @@
+{
+  "n_eligible_cells": 3953,
+  "n_sampled_cells": 200,
+  "strata": [
+    {
+      "region": "west",
+      "eligible_cells": 1238,
+      "sampled": 50
+    },
+    {
+      "region": "central",
+      "eligible_cells": 928,
+      "sampled": 50
+    },
+    {
+      "region": "northeast",
+      "eligible_cells": 902,
+      "sampled": 50
+    },
+    {
+      "region": "southeast",
+      "eligible_cells": 885,
+      "sampled": 50
+    }
+  ],
+  "windows_per_cell": 60,
+  "dispersion_median": 1.307,
+  "dispersion_quartiles": [
+    1.137,
+    1.574
+  ],
+  "share_cells_dispersion_gt1_p05": 0.495,
+  "share_cells_lr_nb_p05": 0.445,
+  "models": [
+    {
+      "model": "cell mean",
+      "n_mean_parameters": 200,
+      "pearson_dispersion": 1.459,
+      "alpha": 0.4241,
+      "alpha_lo": 0.3481,
+      "alpha_hi": 0.499,
+      "lr_vs_poisson": 1223.0,
+      "p_lr": 3.0152806109513453e-268
+    },
+    {
+      "model": "cell x hour-of-day mean",
+      "n_mean_parameters": 2000,
+      "pearson_dispersion": 1.347,
+      "alpha": 0.1664,
+      "alpha_lo": 0.0975,
+      "alpha_hi": 0.2195,
+      "lr_vs_poisson": 349.2,
+      "p_lr": 3.177116906137072e-78
+    },
+    {
+      "model": "cell x day mean",
+      "n_mean_parameters": 600,
+      "pearson_dispersion": 1.283,
+      "alpha": 0.211,
+      "alpha_lo": 0.1454,
+      "alpha_hi": 0.2652,
+      "lr_vs_poisson": 500.4,
+      "p_lr": 3.815128326714077e-111
+    }
+  ],
+  "mean_obs_ge2": 0.2591,
+  "mean_poisson_ge2": 0.2664,
+  "mean_nb_ge2": 0.2547
+}
