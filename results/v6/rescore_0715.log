@@ -4,3 +4,6 @@
 /home/user/Earshot/earshot/physics.py:46: RuntimeWarning: invalid value encountered in log
   return tr, -np.log(dtr)
 {"name": "case001_los_angeles", "kind": "true", "verdict": "located", "p": 1.7432390191557357e-20, "posterior": 1.0, "threshold": 20.08467862695862, "score": 62.58490332525094, "runner_up": 5.15656365139544, "lat": 34.154770967089526, "lon": -118.23806041108922, "start": 1752607129.7773373, "v5_verdict": "located", "v5_score": 35.53112259885965, "err_m": 79.2785005330169, "start_err_s": 0.0, "truth_score": 54.112698084222274}
+/home/user/Earshot/earshot/physics.py:46: RuntimeWarning: invalid value encountered in log
+  return tr, -np.log(dtr)
+{"name": "case002_dallas", "kind": "true", "verdict": "no match", "p": 1.0, "posterior": 0.38156022386700045, "threshold": 20.08467862695862, "score": 16.606015236148814, "runner_up": 10.327104452174364, "lat": 32.748523743792845, "lon": -96.73314633001502, "start": 1752614024.8303902, "v5_verdict": "no match", "v5_score": 15.912122684773877, "err_m": 2492.25242863481, "start_err_s": -15.0, "truth_score": 19.962707788180474}
