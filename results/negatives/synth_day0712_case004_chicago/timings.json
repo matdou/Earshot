@@ -1,5 +1,5 @@
 {
-  "elapsed_seconds": 10.057616686999836,
+  "elapsed_seconds": 57.567937605,
   "stages": [
     {
       "stage": "fingerprint inputs and code",
@@ -29,6 +29,36 @@
     {
       "stage": "jet closest approach table",
       "seconds": 2.099675407000177,
+      "status": "done"
+    },
+    {
+      "stage": "shortlist proxy",
+      "seconds": 45.583967573000336,
+      "status": "done"
+    },
+    {
+      "stage": "score candidate 1/100",
+      "seconds": 0.1515346179999142,
+      "status": "done"
+    },
+    {
+      "stage": "score candidate 2/100",
+      "seconds": 0.12615582300031747,
+      "status": "done"
+    },
+    {
+      "stage": "score candidate 3/100",
+      "seconds": 0.515213575999951,
+      "status": "done"
+    },
+    {
+      "stage": "score candidate 4/100",
+      "seconds": 0.2426210369999353,
+      "status": "done"
+    },
+    {
+      "stage": "score candidate 5/100",
+      "seconds": 0.20573258800004623,
       "status": "done"
     }
   ]
