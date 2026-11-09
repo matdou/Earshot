@@ -738,5 +738,32 @@
    "score_and_probe_shortlist": 530.368406534195,
    "local_search": 232.6272382736206
   }
+ },
+ {
+  "name": "synth_day0115_case008_wichita_ks",
+  "verdict": "no match",
+  "p": 0.534904925744471,
+  "margin": 1.336484309049712,
+  "best_score": 4.401672808507282,
+  "best": {
+   "score": 4.401672808507282,
+   "proxy": 4.186752171935077,
+   "probe": 4.401672808507282,
+   "refined": true,
+   "lat": 37.806911808769435,
+   "lon": -97.19225914414713,
+   "start": 1736962484.3072963,
+   "found": [
+    "PA44:a298ff@1031m z6.6"
+   ],
+   "missed": 3,
+   "jets": "1/1",
+   "loudness": 1.6739764335716716
+  },
+  "timings": {
+   "load_and_proxy": 27.63438868522644,
+   "score_and_probe_shortlist": 100.30341529846191,
+   "local_search": 103.67298412322998
+  }
  }
 ]
