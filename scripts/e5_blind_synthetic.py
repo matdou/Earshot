@@ -84,7 +84,7 @@ def main():
             if not os.path.exists(f"{case}/loudness.npz"):
                 Loudness.from_audio(decode(wav, 8000), 8000).save(f"{case}/loudness.npz")
             os.makedirs(f"{case}/tbd", exist_ok=True)
-            with open(f"{case}/tbd/run.log", "w") as log:  # live progress: tail -f, or scripts/progress.py
+            with open(f"{case}/tbd/run.log", "a") as log:  # live progress: tail -f, or scripts/progress.py
                 proc = subprocess.run([sys.executable, "-u", f"{HERE}/tbd_search.py", f"{case}/spec.npz",
                                        f"{case}/loudness.npz", a.day, "--center", str(lat0), str(lon0), "--half-km",
                                        str(a.half_km), *window, "--dur", str(a.dur), "--grid-m", "500", *known, "--out",
