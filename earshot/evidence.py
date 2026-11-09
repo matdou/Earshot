@@ -45,15 +45,17 @@ def _logistic(x):
 
 def p_jet(r):
     """P(a jet at slant range r makes a loudness peak at its heard closest approach)."""
-    return _logistic(P["jet"]["a"] + P["jet"]["b"] * np.log(np.maximum(r, 50.0) / 1000.0))
+    p = _logistic(P["jet"]["a"] + P["jet"]["b"] * np.log(np.maximum(r, 50.0) / 1000.0))
+    return np.minimum(p, P["jet"].get("p_max", 0.95))
 
 
 def p_prop(r):
     """P(spatial contrast z > Z_FOUND | right place, slant range r)."""
-    return _logistic(P["prop"]["a"] + P["prop"]["b"] * np.log(np.maximum(r, 50.0) / 1000.0))
+    p = _logistic(P["prop"]["a"] + P["prop"]["b"] * np.log(np.maximum(r, 50.0) / 1000.0))
+    return np.minimum(p, P["prop"].get("p_max", 0.95))
 
 
-def jet_range(p_min=0.01):
+def jet_range(p_min=0.05):
     """Slant range beyond which p_jet < p_min (jets farther away are left out of the score)."""
     a, b = P["jet"]["a"], P["jet"]["b"]
     if b >= 0:

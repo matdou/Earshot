@@ -22,7 +22,8 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from tbd_search import C, P_CHANCE, Z_FOUND, curve_map, flight_z, p_heard, trim  # noqa: E402
+from tbd_search import C, Z_FOUND, curve_map, flight_z, jet_score, trim  # noqa: E402
+from earshot import evidence as ev  # noqa: E402
 from earshot.adsb import engine_class, flights  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
 from earshot.loudness import Loudness, heard_cpa  # noqa: E402
@@ -61,21 +62,27 @@ def terms(sp, logpow, ld, props, jets, O, start, exclusive_s=20.0):
         if tested[i]["z"] > Z_FOUND and all(abs(tested[i]["heard_s"] - tested[j]["heard_s"]) > exclusive_s for j in credited):
             credited.add(i)
     for i, e in enumerate(tested):
-        ph = p_heard(e["r"])
         e["heard"] = i in credited
-        e["points"] = float(np.log(ph / P_CHANCE) if e["heard"] else np.log((1 - ph) / (1 - P_CHANCE)))
+        e["points"] = ev.prop_llr([e["heard"]], [e["r"]])
         e["note"] = "" if e["heard"] or e["z"] <= Z_FOUND else "z > 4 but its sweep is claimed by a stronger flight"
     for e in dropped:
         e.update(heard=False, points=0.0, note="same sound source as a stronger piece / aircraft")
-    dur = ld.t[-1]
+    # jets: the loudness evidence is one point-process likelihood ratio (earshot.evidence.jet_llr), which does not
+    # split exactly into per-jet terms; each jet is listed with its detection probability and timing, and the
+    # total is one "loudness" term
+    dur = float(ld.t[-1])
+    llr, n_jets, explained = jet_score(ld, jets, O, start)
     for seg in jets:
         h, r = heard_cpa(seg, O, C)
         h -= start
-        if r > 3000.0 or not (10.0 <= h <= dur - 10.0):
+        if r > ev.JET_R or not (-3 * ev.SIGMA_T <= h <= dur + 3 * ev.SIGMA_T):
             continue
-        hit = bool(np.any(np.abs(ld.peaks - h) < 10.0))
+        hit = bool(np.any(np.abs(ld.peaks - h) < 2.5 * ev.SIGMA_T))
         tested.append(dict(kind="jet", hex=seg.hex, type=seg.type, heard_s=float(h), z=np.nan, r=float(r), heard=hit,
-                           points=float(np.log(0.8 / 0.15) if hit else np.log(0.2 / 0.85)), note="loudness peak" if hit else ""))
+                           points=0.0, p_detect=float(ev.p_jet(r)), note="loudness peak" if hit else ""))
+    tested.append(dict(kind="loudness", hex="", type="", heard_s=np.nan, z=np.nan, r=np.nan, heard=False,
+                       points=float(llr), note=f"point-process LLR: {n_jets} jets, {explained:.1f} of "
+                                               f"{len(ld.peaks)} peaks explained"))
     return tested + dropped
 
 
