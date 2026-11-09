@@ -30,7 +30,7 @@ from earshot.audio import Spectrogram  # noqa: E402
 from earshot.loudness import Loudness  # noqa: E402
 from earshot.terrain import elevation  # noqa: E402
 from earshot.adsb import blade_pass_range  # noqa: E402
-from earshot.trackscore import _brightness  # noqa: E402
+from earshot.trackscore import _brightness, brightness_shifts  # noqa: E402
 from earshot.score import predict_curve  # noqa: E402
 from earshot.traffic import Segment, project  # noqa: E402
 from earshot.verdict import bound_verdict, n_hypotheses, verdict  # noqa: E402
@@ -223,20 +223,32 @@ def flight_z(sp, logpow, seg, O, start, base=None, ring=1500.0):
 
 def flight_zs(sp, logpow, seg, O, start, base=None, shifts=None):
     """flight_z at each timing shift in `shifts` (default ev.SLACK_SHIFTS), with the baseline of the predicted
-    time. Returns (z per shift, slant range, base)."""
-    shifts = ev.SLACK_SHIFTS if shifts is None else shifts
-    z0, rmin, base = flight_z(sp, logpow, seg, O, start, base)
+    time, all shifts in one pass (earshot.trackscore.brightness_shifts). Returns (z per shift, slant range, base)."""
+    shifts = ev.SLACK_SHIFTS if shifts is None else np.asarray(shifts, float)
+    if base is None:
+        _, _, base = flight_z(sp, logpow, seg, O, start)
     zs = np.full(len(shifts), np.nan)
+    lr, r = predict_curve(seg, O, start, sp.t, c=C)
+    if not np.isfinite(r).any():
+        return zs, np.inf, base
+    rmin = float(np.nanmin(r))
     if not np.isfinite(base[0]):
         return zs, rmin, base
-    for i, d in enumerate(shifts):
-        zs[i] = z0 if d == 0 else (_bright(sp, logpow, seg, O, start + d, base[2])[0] - base[0]) / base[1]
+    m = np.isfinite(lr) & (r < min(9000.0, max(1500.0, 2.0 * rmin)))
+    if m.sum() < 20:
+        return zs, rmin, base
+    b = brightness_shifts(logpow, sp, sp.t[m], lr[m], base[2], shifts)
+    zs = np.where(np.isfinite(b), (b - base[0]) / base[1], np.nan)
     return zs, rmin, base
 
 
 def p_heard(r):
     """P(spatial z > Z_FOUND | right place) by slant range, fitted (earshot.evidence.p_prop)."""
     return ev.p_prop(r)
+
+
+PROP_P_MIN = 0.03
+PROP_R = float(min(9000.0, next((r for r in np.arange(500.0, 9001.0, 50.0) if ev.p_prop(r) < PROP_P_MIN), 9000.0)))
 
 
 def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20.0, p_chance=None):
@@ -250,7 +262,9 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
     bases = {} if bases is None else bases
     tested = []  # (heard time, z, range, label, aircraft)
     for seg in props:
-        if np.linalg.norm(seg.xyz[:, :2] - O[:2], axis=1).min() > 9000:
+        # flights the test can hardly hear (P(found) < PROP_P_MIN) are left out: their likelihood ratio is ~1
+        # either way, and leaving a factor out keeps the product an honest likelihood ratio
+        if np.linalg.norm(seg.xyz - O, axis=1).min() > PROP_R:
             continue
         tseg = trim(seg, O)
         if len(tseg.t) < 3:
