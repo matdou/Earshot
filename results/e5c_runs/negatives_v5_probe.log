@@ -39,3 +39,4 @@ OSError: [Errno 28] {"name": "synth_day0712_case009_ames_ia", "verdict": "error"
 27 runs to do
 27 runs to do
 {"name": "synth_wrong_time_case004_chicago", "verdict": "ambiguous", "p": 0.07620394777140527, "margin": 3.5750103177786876, "best_score": 18.867855670559074, "best": {"score": 18.867855670559074, "proxy": 15.746960254051082, "probe": 15.746960254051078, "refined": true, "lat": 41.98926757511913, "lon": -87.48807393394394, "start": 1752581909.6296055, "found": [], "missed": 0, "jets": "13/15", "loudness": 18.867855670559074}, "timings": {"load_and_proxy": 67.9621000289917, "score_and_probe_shortlist": 3.0169689655303955, "local_search": 53.69759488105774}}
+26 runs to do
