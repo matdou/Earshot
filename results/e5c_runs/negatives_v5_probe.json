@@ -765,5 +765,32 @@
    "score_and_probe_shortlist": 100.30341529846191,
    "local_search": 103.67298412322998
   }
+ },
+ {
+  "name": "synth_day0115_case009_ames_ia",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 0.0,
+  "best_score": 3.740172748501487,
+  "best": {
+   "score": 3.740172748501487,
+   "proxy": 3.914381019237073,
+   "probe": 3.740172748501487,
+   "refined": true,
+   "lat": 41.76919673428357,
+   "lon": -93.46865905608009,
+   "start": 1736959451.2568443,
+   "found": [
+    "C172:a993f5@376m z4.7"
+   ],
+   "missed": 0,
+   "jets": "0/0",
+   "loudness": 0.0
+  },
+  "timings": {
+   "load_and_proxy": 8.84800934791565,
+   "score_and_probe_shortlist": 60.861804485321045,
+   "local_search": 75.76149225234985
+  }
  }
 ]
