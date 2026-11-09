@@ -1,0 +1,30 @@
+{
+ "spec": "/Users/matdou/earshot/results/e5c/case005_denver/spec.npz",
+ "seed": 5,
+ "points": [
+  {
+   "name": "truth",
+   "lat": 39.77511872963953,
+   "lon": -105.01129438467763,
+   "start": 1752606039.557515,
+   "similarity": 0.9784728417021618,
+   "recall": 0.9269662921348315,
+   "precision": 0.9243697478991597,
+   "n_tonal": 2,
+   "n_jets": 1,
+   "props_within_2_5km": 2
+  },
+  {
+   "name": "answer_v4 (baseline)",
+   "lat": 39.63792699772823,
+   "lon": -105.12859046210265,
+   "start": 1752604602.557515,
+   "similarity": 0.45817427391434307,
+   "recall": 0.3792134831460674,
+   "precision": 0.375,
+   "n_tonal": 6,
+   "n_jets": 0,
+   "props_within_2_5km": 4
+  }
+ ]
+}
