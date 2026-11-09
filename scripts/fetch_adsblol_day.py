@@ -53,23 +53,38 @@ def download(url, path, expected_size=None, refresh=False):
             os.unlink(tmp)
 
 
+def _head_size(url, tries=5):
+    """Content-Length of `url` by a HEAD request; retries 5xx and network errors (GitHub's release CDN answers
+    502/504 now and then). A 4xx (404 = no such part) is raised at once."""
+    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "earshot-research"})
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return int(r.headers.get("Content-Length", 0)) or None
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or attempt == tries - 1:
+                raise
+        except urllib.error.URLError:
+            if attempt == tries - 1:
+                raise
+        time.sleep(2 ** (attempt + 1))
+
+
 def probe_release(year, stem):
     """Release metadata without the GitHub API (some proxies refuse api.github.com for unattached repositories):
     the archive parts are found by their direct download URLs, .tar.aa, .tar.ab, ... until one is missing."""
-    import urllib.error
     base = f"https://github.com/adsblol/globe_history_{year}/releases/download/{stem}/{stem}"
     assets = []
     for i in range(26 * 26):
         name = f"{stem}.tar.{chr(ord('a') + i // 26)}{chr(ord('a') + i % 26)}"
-        req = urllib.request.Request(f"{base}.tar.{name[-2:]}", method="HEAD", headers={"User-Agent": "earshot-research"})
+        url = f"{base}.tar.{name[-2:]}"
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                size = int(r.headers.get("Content-Length", 0)) or None
+            size = _head_size(url)
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 break
             raise
-        assets.append(dict(name=name, size=size, browser_download_url=f"{base}.tar.{name[-2:]}"))
+        assets.append(dict(name=name, size=size, browser_download_url=url))
     if not assets:
         raise ValueError(f"no archive parts found for {stem}")
     return dict(assets=assets, probed=True)
