@@ -127,5 +127,33 @@
    "score_and_probe_shortlist": 63.53964018821716,
    "local_search": 262.04685854911804
   }
+ },
+ {
+  "name": "synth_wrong_time_case005_denver",
+  "verdict": "ambiguous",
+  "p": 0.053415508297267725,
+  "margin": 6.92068293453614,
+  "best_score": 7.1428533724810155,
+  "best": {
+   "score": 7.1428533724810155,
+   "proxy": 3.553807857898436,
+   "probe": 0.8315962779504755,
+   "refined": true,
+   "lat": 39.46795521420959,
+   "lon": -105.01631464470303,
+   "start": 1752588609.557515,
+   "found": [
+    "C172:a40ecc@1751m z4.3",
+    "C172:a67170@791m z5.0"
+   ],
+   "missed": 1,
+   "jets": "0/0",
+   "loudness": 0.0
+  },
+  "timings": {
+   "load_and_proxy": 8.104557037353516,
+   "score_and_probe_shortlist": 462.8131411075592,
+   "local_search": 185.6374773979187
+  }
  }
 ]
