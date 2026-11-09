@@ -9,7 +9,7 @@ import json
 
 def _rounded(x, nd=9):
     if isinstance(x, float):
-        return round(x, nd)
+        return "nan" if x != x else round(x, nd)  # NaN != NaN
     if isinstance(x, dict):
         return {k: _rounded(v, nd) for k, v in x.items()}
     if isinstance(x, list):
