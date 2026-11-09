@@ -290,5 +290,30 @@
    "score_and_probe_shortlist": 347.6973080635071,
    "local_search": 177.84840965270996
   }
+ },
+ {
+  "name": "synth_day0712_case002_dallas",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 0.0,
+  "best_score": 7.150020635557378,
+  "best": {
+   "score": 7.150020635557378,
+   "proxy": 7.150020635557379,
+   "probe": 7.150020635557378,
+   "refined": true,
+   "lat": 32.737282223718864,
+   "lon": -97.10217858833211,
+   "start": 1752356989.8303902,
+   "found": [],
+   "missed": 0,
+   "jets": "6/8",
+   "loudness": 7.150020635557378
+  },
+  "timings": {
+   "load_and_proxy": 7.665029287338257,
+   "score_and_probe_shortlist": 80.17319774627686,
+   "local_search": 40.64718270301819
+  }
  }
 ]
