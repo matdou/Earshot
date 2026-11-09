@@ -52,26 +52,6 @@
   }
  },
  {
-  "name": "synth_wrong_time_case003_atlanta",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_wrong_time_case004_chicago",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_wrong_time_case005_denver",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_wrong_time_case006_phoenix",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
   "name": "synth_wrong_time_case002_dallas",
   "verdict": "located",
   "p": 0.021392442735246275,
@@ -97,118 +77,28 @@
   }
  },
  {
-  "name": "synth_wrong_time_case007_seattle",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_wrong_time_case009_ames_ia",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_wrong_time_case008_wichita_ks",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0712_case000_centre_island_ny",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0712_case001_los_angeles",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0712_case002_dallas",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0712_case003_atlanta",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0712_case005_denver",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0712_case004_chicago",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0712_case006_phoenix",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0712_case007_seattle",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0712_case008_wichita_ks",
-  "verdict": "error",
-  "detail": "    \"stages\": self.timings,\n        ^^^^^^^^^^^^^^^^^^^^^^^\n    }, indent=2).encode())\n    ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 48, in atomic_write\n    with os.fdopen(fd, \"wb\") as stream:\n         ~~~~~~~~~^^^^^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0712_case009_ames_ia",
-  "verdict": "error",
-  "detail": "    \"stages\": self.timings,\n        ^^^^^^^^^^^^^^^^^^^^^^^\n    }, indent=2).encode())\n    ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 48, in atomic_write\n    with os.fdopen(fd, \"wb\") as stream:\n         ~~~~~~~~~^^^^^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0115_case001_los_angeles",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0115_case000_centre_island_ny",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0115_case002_dallas",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0115_case003_atlanta",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0115_case004_chicago",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0115_case005_denver",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0115_case006_phoenix",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0115_case007_seattle",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0115_case008_wichita_ks",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
- },
- {
-  "name": "synth_day0115_case009_ames_ia",
-  "verdict": "error",
-  "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"
+  "name": "synth_wrong_time_case004_chicago",
+  "verdict": "ambiguous",
+  "p": 0.07620394777140527,
+  "margin": 3.5750103177786876,
+  "best_score": 18.867855670559074,
+  "best": {
+   "score": 18.867855670559074,
+   "proxy": 15.746960254051082,
+   "probe": 15.746960254051078,
+   "refined": true,
+   "lat": 41.98926757511913,
+   "lon": -87.48807393394394,
+   "start": 1752581909.6296055,
+   "found": [],
+   "missed": 0,
+   "jets": "13/15",
+   "loudness": 18.867855670559074
+  },
+  "timings": {
+   "load_and_proxy": 67.9621000289917,
+   "score_and_probe_shortlist": 3.0169689655303955,
+   "local_search": 53.69759488105774
+  }
  }
 ]
