@@ -607,5 +607,30 @@
    "score_and_probe_shortlist": 502.3600070476532,
    "local_search": 333.9598379135132
   }
+ },
+ {
+  "name": "synth_day0115_case004_chicago",
+  "verdict": "no match",
+  "p": 0.8840008669636438,
+  "margin": 0.22705745063534444,
+  "best_score": 13.618868919208714,
+  "best": {
+   "score": 13.618868919208714,
+   "proxy": 10.49797350270072,
+   "probe": 10.725030953336065,
+   "refined": true,
+   "lat": 42.01714654490261,
+   "lon": -87.51343944362205,
+   "start": 1736960941.6296055,
+   "found": [],
+   "missed": 0,
+   "jets": "9/10",
+   "loudness": 13.618868919208714
+  },
+  "timings": {
+   "load_and_proxy": 41.09856176376343,
+   "score_and_probe_shortlist": 56.76393246650696,
+   "local_search": 34.793834924697876
+  }
  }
 ]
