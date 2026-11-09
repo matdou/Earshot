@@ -22,7 +22,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from tbd_search import C, Z_FOUND, curve_map, flight_z, jet_score, trim  # noqa: E402
+from tbd_search import C, PROP_R, Z_FOUND, curve_map, flight_zs, jet_score, trim  # noqa: E402
 from earshot import evidence as ev  # noqa: E402
 from earshot.adsb import engine_class, flights  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
@@ -36,21 +36,27 @@ STRONG_Z = 10.0  # curve-template z counted as a strong sweep
 EXPLAIN_S = 10.0  # a strong sweep is explained by a heard flight whose closest approach is within this
 
 
+def shift_note(e):
+    return f"best shift {e['shift_s']:+.0f} s " if "shift_s" in e else ""
+
+
 def terms(sp, logpow, ld, props, jets, O, start, exclusive_s=20.0):
     """The terms full_score sums (same rules, same order), one dict per tested flight."""
     tested = []
     for seg in props:
-        if np.linalg.norm(seg.xyz[:, :2] - O[:2], axis=1).min() > 9000:
+        if np.linalg.norm(seg.xyz - O, axis=1).min() > PROP_R:
             continue
         tseg = trim(seg, O)
         if len(tseg.t) < 3:
             continue
-        z, r, _ = flight_z(sp, logpow, tseg, O, start)
-        if not np.isfinite(z):
+        zs, r, _ = flight_zs(sp, logpow, tseg, O, start)
+        if not np.isfinite(zs).any():
             continue
+        zs = np.where(np.isfinite(zs), zs, -np.inf)
         k = int(np.argmin(np.linalg.norm(tseg.xyz - O, axis=1)))
         tested.append(dict(kind="prop", hex=seg.hex, type=seg.type, source=seg.source or seg.hex,
-                           heard_s=float(tseg.t[k] + r / C - start), z=float(z), r=float(r), seg=tseg))
+                           heard_s=float(tseg.t[k] + r / C - start), z=float(zs.max()), zs=zs,
+                           shift_s=float(ev.SLACK_SHIFTS[int(np.argmax(zs))]), r=float(r), seg=tseg))
     best = {}
     for e in tested:
         if e["source"] not in best or e["z"] > best[e["source"]]["z"]:
@@ -63,7 +69,8 @@ def terms(sp, logpow, ld, props, jets, O, start, exclusive_s=20.0):
             credited.add(i)
     for i, e in enumerate(tested):
         e["heard"] = i in credited
-        e["points"] = ev.prop_llr([e["heard"]], [e["r"]])
+        fm = (e["zs"] > Z_FOUND) if e["heard"] else np.zeros(len(e["zs"]), bool)
+        e["points"] = ev.prop_llr_marginal(fm[None, :], np.array([e["r"]]))
         e["note"] = "" if e["heard"] or e["z"] <= Z_FOUND else "z > 4 but its sweep is claimed by a stronger flight"
     for e in dropped:
         e.update(heard=False, points=0.0, note="same sound source as a stronger piece / aircraft")
@@ -121,10 +128,11 @@ def plot_data(sp, logpow, points, sweeps, path):
         for e in p["terms"]:
             if e["kind"] != "prop" or e.get("note", "").startswith("same sound"):
                 continue
-            f0, lr, m = best_f0(sp, logpow, e["seg"], p["O"], p["start"])
+            d = e.get("shift_s", 0.0)  # drawn where its best timing shift puts it
+            f0, lr, m = best_f0(sp, logpow, e["seg"], p["O"], p["start"] + d)
             if f0 is not None:
-                curves.append(dict(t=sp.t[m], f=f0 * np.exp(lr[m]), heard=e["heard"], label_t=e["heard_s"],
-                                   label=f"{e['type'] or '?'} {e['r'] / 1000:.1f}km z{e['z']:.1f} {e['points']:+.1f}"))
+                curves.append(dict(t=sp.t[m], f=f0 * np.exp(lr[m]), heard=e["heard"], label_t=e["heard_s"] - d,
+                                   label=f"{e['type'] or '?'} {e['r'] / 1000:.1f}km z{e['z']:.1f}{d:+.0f}s {e['points']:+.1f}"))
         pts.append(dict(name=p["name"], curves=curves, unexplained=p["unexplained"],
                         jets=[(e["heard_s"], e["heard"]) for e in p["terms"] if e["kind"] == "jet"],
                         title=f"{p['name']}: score {p['score']:.1f}  ({p['lat']:.5f}, {p['lon']:.5f}, start {p['start']:.0f})"))
@@ -185,7 +193,8 @@ def main():
         print(f"   {'kind':4s} {'type':5s} {'hex':8s} {'range':>7s} {'heard at':>8s} {'z':>6s} {'heard':>5s} {'points':>7s}  note")
         for e in sorted(p["terms"], key=lambda e: -abs(e["points"])):
             print(f"   {e['kind']:4s} {e['type'] or '?':5s} {e['hex']:8s} {e['r']:6.0f}m {e['heard_s']:7.0f}s {e['z']:6.1f} "
-                  f"{'yes' if e['heard'] else 'no':>5s} {e['points']:+7.2f}  {e['note']}")
+                  f"{'yes' if e['heard'] else 'no':>5s} {e['points']:+7.2f}  "
+                  f"{shift_note(e)}{e['note']}")
         print(f"   strong sweeps (z > {STRONG_Z:g}) not explained here: "
               f"{[f'{t:.0f}s z{z:.0f}' for t, z in sweeps if t in p['unexplained']]} of {len(sweeps)}")
     prefix = a.out or os.path.join(os.path.dirname(a.spec), "explain")
@@ -196,6 +205,8 @@ def main():
         p.pop("O")
         for e in p["terms"]:
             e.pop("seg", None)
+            if "zs" in e:
+                e["zs"] = [float(v) if np.isfinite(v) else None for v in e["zs"]]
     json.dump(dict(points=out, strong_sweeps=sweeps), open(prefix + ".json", "w"), indent=1)
     print(f"\nwrote {prefix}.png, {prefix}.json, {prefix}_plot.npz (redraw: python scripts/plot_explain.py "
           f"{prefix}_plot.npz --out NEW.png)")
