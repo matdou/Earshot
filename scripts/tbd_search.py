@@ -9,7 +9,8 @@
 3. Full score for the best distinct (cell, T), with local refinement. Each prop/rotor flight within
    9 km adds its spatial contrast: is its predicted curve brighter from here than from 8 positions
    1.5 km away (clipped z). Jets add loudness-peak timing.
-4. Calibrated verdict over the scored candidates (earshot.verdict).
+4. Verdict from the union bound: p = n_hypotheses x exp(-score), valid because every score term is an honest
+   likelihood ratio (earshot.evidence, earshot.verdict.bound_verdict).
 
 Usage: python scripts/tbd_search.py SPEC.npz LOUDNESS.npz DAY.parquet --center LAT LON --half-km 30
            --t-from UNIX --t-to UNIX --dur S --out DIR [--truth LAT LON --true-start UNIX]
@@ -26,19 +27,20 @@ from scipy.ndimage import median_filter, uniform_filter1d
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from earshot.adsb import engine_class, flights, load_day  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
-from earshot.loudness import Loudness, score as loud_score  # noqa: E402
+from earshot.loudness import Loudness  # noqa: E402
 from earshot.terrain import elevation  # noqa: E402
 from earshot.adsb import blade_pass_range  # noqa: E402
 from earshot.trackscore import _brightness  # noqa: E402
 from earshot.score import predict_curve  # noqa: E402
 from earshot.traffic import Segment, project  # noqa: E402
-from earshot.verdict import verdict  # noqa: E402
+from earshot.verdict import bound_verdict, n_hypotheses, verdict  # noqa: E402
+from earshot import evidence as ev  # noqa: E402
 from earshot.runtime import StageCache  # noqa: E402
 
 C = 346.0
 SD_FLOOR = 0.1  # log-power units; time-shift nulls on real audio had spreads of 0.03-0.2
 Z_FOUND = 4.0
-P_CHANCE = 0.019  # P(spatial z > 4 | wrong place): 733 flight tests at 50 wrong candidates (Oyster Bay)
+P_CHANCE = ev.P_CHANCE_PROP  # P(z > 4 | random wrong place), T8 upper 95 % limit (earshot.evidence)
 
 
 SLOPES = np.array([0.002, 0.004, 0.008, 0.016, 0.032])  # fractional frequency fall rate at CPA (1/s)
@@ -220,14 +222,15 @@ def flight_z(sp, logpow, seg, O, start, base=None, ring=1500.0):
 
 
 def p_heard(r):
-    """P(spatial z > Z_FOUND | right place) by slant range. Close passes: ~0.8 (AeroSonicDB prop recall,
-    the 265 m synthetic helicopter); 2.5-9 km: ~0.3 (1 of 4 non-event props at the Oyster Bay truth)."""
-    return 0.8 if r < 2500.0 else 0.3
+    """P(spatial z > Z_FOUND | right place) by slant range, fitted (earshot.evidence.p_prop)."""
+    return ev.p_prop(r)
 
 
 def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20.0, p_chance=None):
-    """Sum of per-flight likelihood ratios (found / not found, by range) for props within 9 km, plus
-    jet loudness timing. P_CHANCE is P(z > Z_FOUND | wrong place).
+    """Log likelihood ratio of the audio for (O, start) against audio unrelated to the traffic: per-aircraft
+    found / not-found ratios for props within 9 km (fitted p_heard, chance rate at random wrong places) plus the
+    point-process ratio of the loudness peaks for jets (earshot.evidence). Every term is an honest likelihood
+    ratio (mean 1 under the null), which the union-bound verdict needs.
     One sound per aircraft: found flights whose heard closest approaches fall within `exclusive_s` of
     each other are likely claiming the same sweep, so only the strongest keeps the credit."""
     bases = {} if bases is None else bases
@@ -259,17 +262,28 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
         h, z, r, _, _ = tested[i]
         if z > Z_FOUND and all(abs(h - tested[j][0]) > exclusive_s for j in credited):
             credited.add(i)
-    pc = P_CHANCE if p_chance is None else p_chance
-    s, found = 0.0, []
-    for i, (h, z, r, label, _) in enumerate(tested):
-        ph = p_heard(r)
-        if i in credited:
-            s += np.log(ph / pc)
-            found.append(label)
-        else:
-            s += np.log((1 - ph) / (1 - pc))
-    ls, hits, misses = loud_score(ld, jets, O, start, c=C, classes=None)
-    return s + ls, dict(found=found, missed=len(tested) - len(found), jets=f"{hits}/{hits + misses}", loudness=ls), bases
+    found = [tested[i][3] for i in sorted(credited)]
+    s = ev.prop_llr([i in credited for i in range(len(tested))], [e[2] for e in tested], p_chance)
+    ls, n_jets, explained = jet_score(ld, jets, O, start)
+    return s + ls, dict(found=found, missed=len(tested) - len(found), jets=f"{explained:.1f}/{n_jets}", loudness=ls), bases
+
+
+def jet_score(ld, jets, O, start):
+    """Point-process loudness evidence (earshot.evidence.jet_llr) for the jets within JET_R of O.
+    Returns (llr, number of jets used, expected number of peaks they explain)."""
+    dur = float(ld.t[-1])
+    h, p = [], []
+    for seg in jets:
+        d = np.linalg.norm(seg.xyz - O, axis=1)
+        k = int(np.argmin(d))
+        if d[k] > ev.JET_R:
+            continue
+        hk = seg.t[k] + d[k] / C - start
+        if -3 * ev.SIGMA_T <= hk <= dur + 3 * ev.SIGMA_T:
+            h.append(hk)
+            p.append(float(ev.p_jet(d[k])))
+    llr, explained = ev.jet_llr(ld.peaks, dur, h, p)
+    return llr, len(h), explained
 
 
 # Distinct shortlist picks are up to ~3 km / 60 s from the truth (suppression radius), and the score peak is
@@ -318,10 +332,10 @@ def local_search(sp, logpow, ld, props, jets, center, T0, bases=None, p_chance=N
     best coarse areas across +-20 s, followed by `refine` from the best `n_seeds` points with fresh
     baselines. Returns (score, O, start, details)."""
     # exact pre-filter: a flight farther than (reach + scoring radius) from the region centre can never be
-    # scored at any point this search visits (props: 9 km horizontal; jets: 3 km slant for loudness)
+    # scored at any point this search visits (props: 9 km horizontal; jets: ev.JET_R slant for loudness)
     reach = float(np.hypot(DENSE_HALF, DENSE_HALF)) + 1000.0  # grid corner + fine steps (< 500 m)
     props = near(props, center, reach + 9000.0)
-    jets = near(jets, center, reach + 3000.0)
+    jets = near(jets, center, reach + ev.JET_R)
     if bases is None:
         _, _, bases = full_score(sp, logpow, ld, props, jets, np.r_[center[0], center[1], 1.5], T0, p_chance=p_chance)
     seen = {}
@@ -386,7 +400,7 @@ def probe(sp, logpow, ld, props, jets, center, T0, bases, p_chance=None):
     from the truth, so the centre score alone ranks the true area badly (Wichita: 67th of 100 by centre score,
     first by probe). Used to choose which candidates get the local search."""
     reach = float(np.hypot(PROBE_OFFS[-1], PROBE_OFFS[-1]))
-    props, jets = near(props, center, reach + 9000.0), near(jets, center, reach + 3000.0)
+    props, jets = near(props, center, reach + 9000.0), near(jets, center, reach + ev.JET_R)
     best = -np.inf
     for dx in PROBE_OFFS:
         for dy in PROBE_OFFS:
@@ -396,16 +410,24 @@ def probe(sp, logpow, ld, props, jets, center, T0, bases, p_chance=None):
     return best
 
 
-def final_verdict(results):
-    """Verdict of the best result against the other distinct candidates that got the same search effort
-    (locally searched ones, when the best was): a hard-searched winner compared with unrefined scores would
-    look far more exceptional than it is. Returns (label, p, gap, tail rate)."""
+def distinct_others(results, top):
+    """Candidates that are a different answer from `top` (> 2 km or > 60 s away)."""
+    return [r for r in results if r is not top and
+            (np.hypot((r["lat"] - top["lat"]) * 111e3, (r["lon"] - top["lon"]) * 111e3 * np.cos(np.deg2rad(top["lat"])))
+             > 2000 or abs(r["start"] - top["start"]) > 60)]
+
+
+def final_verdict(results, n_hyp):
+    """Union-bound verdict (earshot.verdict.bound_verdict) of the best result, with the best distinct runner-up.
+    Also returns the old tail-fit p (v5) for comparison. Returns (label, p, lead, posterior, threshold, p_tail)."""
     results = sorted(results, key=lambda r: -r["score"])
     top = results[0]
-    other = [r for r in results[1:] if r.get("refined") == top.get("refined") and
-             (np.hypot((r["lat"] - top["lat"]) * 111e3, (r["lon"] - top["lon"]) * 84e3) > 2000
-              or abs(r["start"] - top["start"]) > 60)]
-    return verdict(top["score"], [r["score"] for r in other], n_tail=min(20, len(other)))
+    other = distinct_others(results, top)
+    runner = max((r["score"] for r in other), default=-np.inf)
+    label, p, post, thr = bound_verdict(top["score"], runner, n_hyp)
+    same_effort = [r["score"] for r in other if r.get("refined") == top.get("refined")]
+    p_tail = verdict(top["score"], same_effort, n_tail=min(20, len(same_effort)))[1]
+    return label, p, float(top["score"] - runner), post, thr, p_tail
 
 
 def main():
@@ -474,8 +496,8 @@ def main():
     if a.truth:
         tx, ty = project(np.array([a.truth[0]]), np.array([a.truth[1]]), lat0, lon0)
         truth_xy = np.array([tx[0], ty[0]])
-    # P(z > 4) at the search's own wrong winners (1.9 %, Oyster Bay) is the relevant chance rate; at random
-    # places it is far lower (< 0.5 %), because the search keeps the rare spots where coincidences pile up.
+    # P(z > 4) at random wrong places (T8): the per-hypothesis rate. The search keeps the rare spots where
+    # coincidences pile up; that selection is paid for once, by the number of hypotheses in the verdict.
     pc = P_CHANCE
     # score every shortlisted candidate once, then refine the best few locally
     first = []
@@ -522,9 +544,11 @@ def main():
         print(json.dumps(row), flush=True)
     results.sort(key=lambda r: -r["score"])
     top = results[0]
-    label, p, gap, lam = final_verdict(results)
+    n_hyp = n_hypotheses(a.half_km, a.t_to - a.t_from)
+    label, p, gap, post, thr, p_tail = final_verdict(results, n_hyp)
     timings = dict(load_and_proxy=t_proxy, score_and_probe_shortlist=t_score, local_search=time.time() - tic - t_proxy - t_score)
-    summary = dict(best=top, verdict=label, p_value=p, margin=gap, tail_rate=lam, p_chance=pc, runtime_s=time.time() - tic,
+    summary = dict(best=top, verdict=label, p_value=p, margin=gap, posterior=post, threshold=thr, n_hypotheses=n_hyp,
+                   p_tail_v5=p_tail, p_chance=pc, runtime_s=time.time() - tic,
                    timings=timings,
                    all=results)
     json.dump(summary, open(f"{a.out}/tbd.json", "w"), indent=1)
