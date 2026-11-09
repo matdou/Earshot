@@ -38,7 +38,10 @@ def test_local_search_call_count_and_accuracy(monkeypatch):
         # Previous single-stage dense grid made 19*19*5 + 3*55 = 1,970 calls (~1,450+ in docs/intern_tasks.md).
         # Two-stage coarse-to-fine grid must make at least 2x fewer calls (<= 772 calls).
         assert calls <= 775, f"Expected <= 775 full_score calls, got {calls}"
-        assert np.hypot(O_best[0], O_best[1]) < 150.0, f"Expected error < 150 m, got {np.hypot(O_best[0], O_best[1]):.1f} m"
-        assert abs(T_best - start) <= 2.0, f"Expected start error <= 2 s, got {T_best - start:+.1f} s"
+        # v6 averages each flight over the law of timing errors (Laplace, b ~ 5 s), so with two flights the score
+        # peak is a few hundred metres wide (250 m off scores within 0.1 of the truth): the search must reach the
+        # peak, which now lies within 500 m and 10 s of the truth
+        assert np.hypot(O_best[0], O_best[1]) < 500.0, f"Expected error < 500 m, got {np.hypot(O_best[0], O_best[1]):.1f} m"
+        assert abs(T_best - start) <= 10.0, f"Expected start error <= 10 s, got {T_best - start:+.1f} s"
         assert sc >= s_true - 1e-6
         assert det is not None

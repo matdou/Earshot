@@ -221,6 +221,19 @@ def flight_z(sp, logpow, seg, O, start, base=None, ring=1500.0):
     return (b - base[0]) / base[1], rmin, base
 
 
+def flight_zs(sp, logpow, seg, O, start, base=None, shifts=None):
+    """flight_z at each timing shift in `shifts` (default ev.SLACK_SHIFTS), with the baseline of the predicted
+    time. Returns (z per shift, slant range, base)."""
+    shifts = ev.SLACK_SHIFTS if shifts is None else shifts
+    z0, rmin, base = flight_z(sp, logpow, seg, O, start, base)
+    zs = np.full(len(shifts), np.nan)
+    if not np.isfinite(base[0]):
+        return zs, rmin, base
+    for i, d in enumerate(shifts):
+        zs[i] = z0 if d == 0 else (_bright(sp, logpow, seg, O, start + d, base[2])[0] - base[0]) / base[1]
+    return zs, rmin, base
+
+
 def p_heard(r):
     """P(spatial z > Z_FOUND | right place) by slant range, fitted (earshot.evidence.p_prop)."""
     return ev.p_prop(r)
@@ -228,7 +241,8 @@ def p_heard(r):
 
 def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20.0, p_chance=None):
     """Log likelihood ratio of the audio for (O, start) against audio unrelated to the traffic: per-aircraft
-    found / not-found ratios for props within 9 km (fitted p_heard, chance rate at random wrong places) plus the
+    found / not-found ratios for props within 9 km, averaged over the law of timing errors (fitted p_heard,
+    single-test chance rate at random wrong places; earshot.evidence.prop_llr_marginal), plus the
     point-process ratio of the loudness peaks for jets (earshot.evidence). Every term is an honest likelihood
     ratio (mean 1 under the null), which the union-bound verdict needs.
     One sound per aircraft: found flights whose heard closest approaches fall within `exclusive_s` of
@@ -242,11 +256,14 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
         if len(tseg.t) < 3:
             continue
         key = (seg.hex, float(seg.t[0]))  # per track piece: pieces of one aircraft fly different paths
-        z, r, bases[key] = flight_z(sp, logpow, tseg, O, start, bases.get(key))
-        if not np.isfinite(z):
+        zs, r, bases[key] = flight_zs(sp, logpow, tseg, O, start, bases.get(key))
+        if not np.isfinite(zs).any():
             continue
+        zs = np.where(np.isfinite(zs), zs, -np.inf)
+        z, d = float(zs.max()), float(ev.SLACK_SHIFTS[int(np.argmax(zs))])
         k = int(np.argmin(np.linalg.norm(tseg.xyz - O, axis=1)))
-        tested.append((tseg.t[k] + r / C - start, z, r, f"{seg.type}:{seg.hex}@{r:.0f}m z{z:.1f}", seg.source or seg.hex))
+        tested.append((tseg.t[k] + r / C - start, z, r, f"{seg.type}:{seg.hex}@{r:.0f}m z{z:.1f}{d:+.0f}s",
+                       seg.source or seg.hex, zs))
     # One piece of evidence per aircraft: a circling aircraft (trainer in the pattern) is split into several
     # track pieces, which are not independent tests; only its best-matching piece is kept. Without this,
     # one trainer credited 4-6 times produced all three false "located" in the e5c batch. Aircraft flying in
@@ -259,11 +276,13 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
     tested = list(best.values())
     credited = set()
     for i in sorted(range(len(tested)), key=lambda i: -tested[i][1]):
-        h, z, r, _, _ = tested[i]
+        h, z, r, _, _, _ = tested[i]
         if z > Z_FOUND and all(abs(h - tested[j][0]) > exclusive_s for j in credited):
             credited.add(i)
     found = [tested[i][3] for i in sorted(credited)]
-    s = ev.prop_llr([i in credited for i in range(len(tested))], [e[2] for e in tested], p_chance)
+    # a flight whose sweep is claimed by a stronger one counts as not found at every shift
+    fm = np.array([(e[5] > Z_FOUND) if i in credited else np.zeros(len(e[5]), bool) for i, e in enumerate(tested)])
+    s = ev.prop_llr_marginal(fm, np.array([e[2] for e in tested]), p_chance)
     ls, n_jets, explained = jet_score(ld, jets, O, start)
     return s + ls, dict(found=found, missed=len(tested) - len(found), jets=f"{explained:.1f}/{n_jets}", loudness=ls), bases
 
@@ -279,7 +298,7 @@ def jet_score(ld, jets, O, start):
         if d[k] > ev.JET_R:
             continue
         hk = seg.t[k] + d[k] / C - start
-        if -3 * ev.SIGMA_T <= hk <= dur + 3 * ev.SIGMA_T:
+        if -5 * ev.TIME_B <= hk <= dur + 5 * ev.TIME_B:
             h.append(hk)
             p.append(float(ev.p_jet(d[k])))
     llr, explained = ev.jet_llr(ld.peaks, dur, h, p)
