@@ -40,7 +40,7 @@ from earshot.runtime import StageCache  # noqa: E402
 C = 346.0
 SD_FLOOR = 0.1  # log-power units; time-shift nulls on real audio had spreads of 0.03-0.2
 Z_FOUND = 4.0
-P_CHANCE = ev.P_CHANCE_PROP  # P(z > 4 | random wrong place), T8 upper 95 % limit (earshot.evidence)
+P_CHANCE = ev.P_CHANCE_PROP  # largest P(z > 4 | wrong place) of one test; by range: earshot.evidence.p_chance
 
 
 SLOPES = np.array([0.002, 0.004, 0.008, 0.016, 0.032])  # fractional frequency fall rate at CPA (1/s)
@@ -515,9 +515,10 @@ def main():
     if a.truth:
         tx, ty = project(np.array([a.truth[0]]), np.array([a.truth[1]]), lat0, lon0)
         truth_xy = np.array([tx[0], ty[0]])
-    # P(z > 4) at random wrong places (T8): the per-hypothesis rate. The search keeps the rare spots where
-    # coincidences pile up; that selection is paid for once, by the number of hypotheses in the verdict.
-    pc = P_CHANCE
+    # P(z > 4 | wrong place) of one test, by slant range (earshot.evidence.p_chance): the per-hypothesis rate. The
+    # search keeps the rare spots where coincidences pile up; that selection is paid for once, by the number of
+    # hypotheses in the verdict.
+    pc = None
     # score every shortlisted candidate once, then refine the best few locally
     first = []
     for i, (c, k) in enumerate(picked):

@@ -139,9 +139,21 @@ def jet_llr(peaks, dur, h, p, b=None):
     return ll1 - ll0, explained
 
 
+def p_chance(r):
+    """P(found | wrong place) of one test (one timing shift) by slant range: the measured upper limit of its range
+    bin (results/likelihood_fit/params.json p_chance_by_range; close passes are more often matched by chance)."""
+    bins = P["prop"].get("p_chance_by_range")
+    r = np.asarray(r, float)
+    if not bins:
+        return np.full(r.shape, P_CHANCE_PROP)
+    edges = np.array([b["r_hi"] for b in bins[:-1]])
+    vals = np.array([b["upper95"] for b in bins])
+    return vals[np.searchsorted(edges, r, side="right")]
+
+
 def prop_llr(found, r, p_chance=None):
     """Sum over tested aircraft of the found / not-found log likelihood ratio, at the predicted time only."""
-    pc = P_CHANCE_PROP if p_chance is None else p_chance
+    pc = globals()["p_chance"](r) if p_chance is None else p_chance
     ph = np.clip(p_prop(np.asarray(r, float)), 1e-6, 1 - 1e-6)
     f = np.asarray(found, bool)
     return float(np.sum(np.where(f, np.log(ph / pc), np.log((1 - ph) / (1 - pc)))))
@@ -157,11 +169,11 @@ def prop_llr_marginal(found, r, p_chance=None):
     with pi the Laplace prior. E[LR_i | wrong place] = 1 by linearity, whatever the correlation between nearby
     shifts, so the union bound stays valid; large shifts get small weight, so timing still pins the place.
     Returns the sum of log LR_i."""
-    pc = P_CHANCE_PROP if p_chance is None else p_chance
     if len(r) == 0:
         return 0.0
+    pc = (globals()["p_chance"](r) if p_chance is None else np.full(len(r), p_chance))[:, None]
     f = np.asarray(found, bool).reshape(len(r), -1)
     ph = np.clip(p_prop(np.asarray(r, float)), 1e-6, 1 - 1e-6)[:, None]
     lr_s = np.where(f, ph / pc, (1 - ph) / (1 - pc))
-    lr = (lr_s * SHIFT_W[None, :]).sum(1) + SHIFT_W_OUT * ((1 - ph[:, 0]) / (1 - pc))
+    lr = (lr_s * SHIFT_W[None, :]).sum(1) + SHIFT_W_OUT * ((1 - ph[:, 0]) / (1 - pc[:, 0]))
     return float(np.log(lr).sum())
