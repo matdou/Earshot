@@ -394,5 +394,30 @@
    "score_and_probe_shortlist": 220.0633523464203,
    "local_search": 231.0732386112213
   }
+ },
+ {
+  "name": "synth_day0712_case006_phoenix",
+  "verdict": "no match",
+  "p": 0.921453643806254,
+  "margin": 0.22705745063534533,
+  "best_score": 5.24898675135036,
+  "best": {
+   "score": 5.24898675135036,
+   "proxy": 5.248986751350361,
+   "probe": 3.8020677684140343,
+   "refined": true,
+   "lat": 33.37355766349691,
+   "lon": -112.16431176615713,
+   "start": 1752343765.348745,
+   "found": [],
+   "missed": 0,
+   "jets": "4/5",
+   "loudness": 5.24898675135036
+  },
+  "timings": {
+   "load_and_proxy": 68.0676691532135,
+   "score_and_probe_shortlist": 315.82871985435486,
+   "local_search": 174.5034739971161
+  }
  }
 ]
