@@ -55,3 +55,40 @@ OSError: [Errno 28] {"name": "synth_day0712_case009_ames_ia", "verdict": "error"
 18 runs to do
 {"name": "synth_day0712_case001_los_angeles", "verdict": "no match", "p": 0.5078857685971128, "margin": 2.727696374935612, "best_score": 2.390204250413653, "best": {"score": 2.390204250413653, "proxy": 6.399284281574219, "probe": 4.137071372337538, "refined": true, "lat": 34.01177883174845, "lon": -118.08990096687818, "start": 1752350249.7773373, "found": ["BE65:a88c3c@671m z18.2"], "missed": 4, "jets": "0/0", "loudness": 0.0}, "timings": {"load_and_proxy": 4.826341152191162, "score_and_probe_shortlist": 0.879624605178833, "local_search": 154.1508436203003}}
 17 runs to do
+Traceback (most recent call last):
+  File "/home/user/Earshot/scripts/negatives.py", line 129, in <module>
+    main()
+    ~~~~^^
+  File "/home/user/Earshot/scripts/negatives.py", line 113, in main
+    todo += synth_jobs(shift_h=0.0, day=day, tag=tag)
+            ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Earshot/scripts/negatives.py", line 56, in synth_jobs
+    d0 = float(pd.read_parquet(day, columns=["t"]).t.median() // 86400 * 86400) if shift_h == 0 else None
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/pandas/io/parquet.py", line 671, in read_parquet
+    return impl.read(
+           ~~~~~~~~~^
+        path,
+        ^^^^^
+    ...<6 lines>...
+        **kwargs,
+        ^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.13/site-packages/pandas/io/parquet.py", line 253, in read
+    path_or_handle, handles, filesystem = _get_path_or_handle(
+                                          ~~~~~~~~~~~~~~~~~~~^
+        path,
+        ^^^^^
+    ...<2 lines>...
+        mode="rb",
+        ^^^^^^^^^^
+    )
+    ^
+  File "/usr/local/lib/python3.13/site-packages/pandas/io/parquet.py", line 141, in _get_path_or_handle
+    handles = get_handle(
+        path_or_handle, mode, is_text=False, storage_options=storage_options
+    )
+  File "/usr/local/lib/python3.13/site-packages/pandas/io/common.py", line 939, in get_handle
+    handle = open(handle, ioargs.mode)
+FileNotFoundError: [Errno 2] No such file or directory: 'data/adsb_20250115_conus_low.parquet'
