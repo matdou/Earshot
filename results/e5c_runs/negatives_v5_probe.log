@@ -36,3 +36,4 @@ OSError: [Errno 28] {"name": "synth_day0712_case009_ames_ia", "verdict": "error"
 {"name": "synth_day0115_case009_ames_ia", "verdict": "error", "detail": "th, pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))\n    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/earshot/earshot/runtime.py\", line 49, in atomic_write\n    stream.write(data)\n    ~~~~~~~~~~~~^^^^^^\nOSError: [Errno 28] No space left on device\n"}
 
 30 negative runs; false 'located': 1
+27 runs to do
