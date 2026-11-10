@@ -1,5 +1,9 @@
 # Audit of v6 (2026-11-10): errors, risks, what to fix, what to test
 
+**Status (same day): the fixes of 5.1 are applied (v6.1) and the per-recording chance rate of 5.2 item 2 is in
+(v6.2, after measuring that the rate differs 0.2x to 9x between recordings). Results: `docs/data_science.md`
+4.3-4.5. Open: 5.2 items 1, 3, 4, 5 and the held-out cases.**
+
 Self-review of the v6 score (`earshot/evidence.py`), verdict (`earshot/verdict.py`), search (`scripts/tbd_search.py`)
 and fits (`scripts/fit_likelihoods.py`, `scripts/timing_error_law.py`), against the full v6 search of the 10 cases
 (`results/e5c_runs/cases_dense_v6_bound.jsonl`). Nothing in the scoring code was changed for this audit (the 30
