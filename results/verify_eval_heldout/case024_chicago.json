@@ -1,0 +1,1075 @@
+{
+ "case": "case024_chicago",
+ "n_tonal": 0,
+ "n_jets": 20,
+ "true_exact": {
+  "verdict": "supported",
+  "p": 7.076529651094108e-10,
+  "score": 21.06906730467847
+ },
+ "true_sloppy": {
+  "verdict": "supported",
+  "p": 2.3893981065782576e-08,
+  "score": 22.203599598134822
+ },
+ "false_random": [
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.0969861844218616
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.703508809012547
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.9704000989749417
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.6155434352950727
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.6702493272579488
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.363222750386293
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.2128258031835428
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.1225365047150029
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.4907887098332395
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.3403748580103212
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.34684800713540603,
+   "score": 1.0588686147766566
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.0804668609901285
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.43517699034116786,
+   "score": 0.8320024562968626
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -14.126420554720886
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.259444892082186
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.0949945686679485
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.139916592574673
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.1368263767283366
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.6856074322111794
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.314239760613406
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.3169270100874106
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.57510219252823
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -5.832511489177559
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.8888010862267586
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.0121771571516405
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.7834568963008337
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.21446962876210307
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.6589344530659575
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.6032807370317006
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -5.31927341606508
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.014361049719113339
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.6115458484506975
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.1221082503412396
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.0957075510435677
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.3946611242723534
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.7396462207646266
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.17919758542549
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.702239886245664
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -6.322781857035309
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.6645419811180215
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.9497622608815328,
+   "score": 0.05154357740938287
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.4438537475973234
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.9497169252713262
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -5.782188282544637
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -5.399050196213781
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.119992744248009
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.8053728010921191
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.33337037382336115,
+   "score": 1.0985011733715595
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.599954963533095
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.6295785209711812
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.2076508675582147
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.6092210631117323
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.981802255928822
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.678706772433669
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.5739903515814291
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.2206984210761194
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.8927101741962673
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -12.523149521735395
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.8482776643563464
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.9750461409184836
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.28495017909800907
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.277288802283174
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.2449000384661885
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.7752966731717756
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -7.520241246936249
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.7615371863459443
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.5695751815744785
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -7.776099223210352
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.1134858102576715
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.46392784977256
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.4387783380333814,
+   "score": 0.8237609181775127
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -10.58005511215072
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.7887676287434
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.5102836866660092,
+   "score": 0.6727884595478173
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.4796049921154264
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -5.785855888459058
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.28719123900849297
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.2631168637399763,
+   "score": 1.3351569966768722
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.6968960538740605
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.6701402933374365
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.573027445471939
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.51490707778076
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.41244921987754607,
+   "score": 0.8856421841123989
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.4278057488021267
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.822337181464988
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.27435387851319604
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -9.589153006901915
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.4985748309268274
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.9532168310478397
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.9515141116029042
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.47965026736112293
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.5144042281137553
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -5.0122918368879965
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -5.9059684349374955
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.3637688729040036
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.3010072443503
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.1220136722126353
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.3033161188667437
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -6.07044534296498
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.6510937411041143,
+   "score": 0.4291016515882973
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.6031565799923158
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.7995460832867778
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -12.205885607703737
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.154459973129491
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.009491178424497
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.930911787143313
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.433695241114627
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.7058350192586129,
+   "score": 0.34837375256687153
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.2767213324104259
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.9298675444018936
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.2147679699137086
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.7664817921600773
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -9.051006183141524
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.053653495692755
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.305201379140854
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -6.166215673510777
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.0422396263668627
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -5.884090725632508
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.6467287075586654
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.0904500027301554
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -6.051268236809719
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.9158938109722499
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.605361106538142
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.5642771232007397,
+   "score": 0.5722097949657297
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.6318814225245162
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -16.378578961488376
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.8964545212227364
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.5788828326676129,
+   "score": 0.5466551834282569
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.295691880800206
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.39179497597530644,
+   "score": 0.9370165964857478
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.8060787094068748
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.223540830392209
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.8536994827734485
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.4896608351975402
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.0908940103476965
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.2992227369189644
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -18.24027513021404
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -6.490558978838623
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.0191354370791286
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.1190156049352087
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -17.33277083806732
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -6.568728221606053
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -9.780978039096947
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.481848132550013
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.4676145843436643
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.43153021477778
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.242531994176954
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.202340231557683
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.9402350180984174
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.48652858476626193
+  }
+ ],
+ "false_random_tol": [
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.0042924335046783
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.256464844349857
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.2076774935714076
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.08807380108131606
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.24916705410478812
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.7505144717660004
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.9071066340583138
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.4549990630946518
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.2622668372441836
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.8250396644775435
+  },
+  {
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": 1.1726239208223035
+  },
+  {
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.0285955785107745
+  }
+ ],
+ "false_time": [
+  {
+   "dt": -2700,
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.47783439812579
+  },
+  {
+   "dt": -1800,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.713993229409037
+  },
+  {
+   "dt": -1200,
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.6486855758376584
+  },
+  {
+   "dt": -600,
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -6.781774986001935
+  },
+  {
+   "dt": 600,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.1569165002498623
+  },
+  {
+   "dt": 1200,
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.045520541492671
+  },
+  {
+   "dt": 1800,
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -5.335930930858548
+  },
+  {
+   "dt": 2700,
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -5.829891375966723
+  }
+ ],
+ "false_place": [
+  {
+   "r": 12650.784393765576,
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -3.98261997540466
+  },
+  {
+   "r": 22868.064989488128,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.07263774957650071
+  },
+  {
+   "r": 20070.16400204912,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.2007971745878423
+  },
+  {
+   "r": 18671.90680837936,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.03996721198222
+  },
+  {
+   "r": 13756.389539485393,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -2.624243117801214
+  },
+  {
+   "r": 9321.109828210158,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.793285127046758
+  },
+  {
+   "r": 13980.803220502443,
+   "verdict": "undetermined",
+   "p": 0.6995956051948851,
+   "score": 0.35725281774008977
+  },
+  {
+   "r": 10643.13190621023,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.26355962432865
+  },
+  {
+   "r": 13247.191527764584,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -1.2694129781117596
+  },
+  {
+   "r": 5080.841554271433,
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -5.536720367825751
+  },
+  {
+   "r": 6654.1469041515065,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.9709431759609686
+  },
+  {
+   "r": 12161.451249362834,
+   "verdict": "undetermined",
+   "p": 0.8567926595878294,
+   "score": 0.15455932712639253
+  },
+  {
+   "r": 17993.682418333294,
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -4.17900921552166
+  },
+  {
+   "r": 3866.368395796239,
+   "verdict": "contradicted",
+   "p": 1.0,
+   "score": -7.239237125602216
+  },
+  {
+   "r": 21343.607773813914,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.6518296497823428
+  },
+  {
+   "r": 16879.132344159632,
+   "verdict": "undetermined",
+   "p": 0.9999999999999858,
+   "score": 1.4210854715202004e-14
+  },
+  {
+   "r": 16056.634062445246,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.227824270958223
+  },
+  {
+   "r": 19368.04364056704,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.5352241283824978
+  },
+  {
+   "r": 12773.895658246443,
+   "verdict": "undetermined",
+   "p": 1.0,
+   "score": -0.13795368378541184
+  },
+  {
+   "r": 15202.595451054067,
+   "verdict": "undetermined",
+   "p": 0.9999999999999858,
+   "score": 1.4210854715202004e-14
+  }
+ ],
+ "near_place": {
+  "100": [
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "250": [
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "500": [
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "1000": [
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "2000": [
+   "supported",
+   "supported",
+   "supported",
+   "undetermined",
+   "undetermined",
+   "supported",
+   "supported",
+   "supported"
+  ]
+ },
+ "near_time": {
+  "5": [
+   "supported",
+   "supported"
+  ],
+  "10": [
+   "supported",
+   "undetermined"
+  ],
+  "20": [
+   "undetermined",
+   "contradicted"
+  ],
+  "30": [
+   "contradicted",
+   "contradicted"
+  ],
+  "60": [
+   "contradicted",
+   "contradicted"
+  ]
+ }
+}
