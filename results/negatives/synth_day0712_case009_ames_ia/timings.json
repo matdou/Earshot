@@ -1,1539 +1,1544 @@
 {
-  "elapsed_seconds": 961.8771985179956,
+  "elapsed_seconds": 1135.4706813220037,
   "stages": [
     {
       "stage": "fingerprint inputs and code",
-      "seconds": 0.7030695189969265,
+      "seconds": 0.7349838869995438,
       "status": "done"
     },
     {
       "stage": "ground elevation",
-      "seconds": 0.021594690999336308,
+      "seconds": 0.033104226997238584,
       "status": "done"
     },
     {
       "stage": "acoustic map",
-      "seconds": 3.3979857900012576,
+      "seconds": 3.433801648003282,
       "status": "done"
     },
     {
       "stage": "prepare flight tracks",
-      "seconds": 2.0280978490009147,
+      "seconds": 2.083139342998038,
       "status": "done"
     },
     {
       "stage": "prop closest approach table",
-      "seconds": 0.612630256000557,
+      "seconds": 0.6451623149987427,
       "status": "done"
     },
     {
       "stage": "jet closest approach table",
-      "seconds": 0.007085425000695977,
+      "seconds": 0.007879409000452142,
       "status": "done"
     },
     {
       "stage": "shortlist proxy",
-      "seconds": 12.477169853002124,
+      "seconds": 13.237370381000801,
+      "status": "done"
+    },
+    {
+      "stage": "chance rate of this recording",
+      "seconds": 152.3463715110047,
       "status": "done"
     },
     {
       "stage": "score candidate 1/100",
-      "seconds": 0.20521590600037598,
+      "seconds": 0.19484098500106484,
       "status": "done"
     },
     {
       "stage": "score candidate 2/100",
-      "seconds": 0.2228138559985382,
+      "seconds": 0.3036270080046961,
       "status": "done"
     },
     {
       "stage": "score candidate 3/100",
-      "seconds": 0.12195186800090596,
+      "seconds": 0.13783299699571216,
       "status": "done"
     },
     {
       "stage": "score candidate 4/100",
-      "seconds": 0.18994564899912803,
+      "seconds": 0.21208461499918485,
       "status": "done"
     },
     {
       "stage": "score candidate 5/100",
-      "seconds": 0.12105313400024897,
+      "seconds": 0.12491249299637275,
       "status": "done"
     },
     {
       "stage": "score candidate 6/100",
-      "seconds": 0.19059583200214547,
+      "seconds": 0.19653376700443914,
       "status": "done"
     },
     {
       "stage": "score candidate 7/100",
-      "seconds": 0.41159245200105943,
+      "seconds": 0.3092755469988333,
       "status": "done"
     },
     {
       "stage": "score candidate 8/100",
-      "seconds": 0.13862882000103127,
+      "seconds": 0.12751735799974995,
       "status": "done"
     },
     {
       "stage": "score candidate 9/100",
-      "seconds": 0.10377303600034793,
+      "seconds": 0.10515475500142202,
       "status": "done"
     },
     {
       "stage": "score candidate 10/100",
-      "seconds": 0.17738857099902816,
+      "seconds": 0.16426000600040425,
       "status": "done"
     },
     {
       "stage": "score candidate 11/100",
-      "seconds": 0.2784922210012155,
+      "seconds": 0.24080703499930678,
       "status": "done"
     },
     {
       "stage": "score candidate 12/100",
-      "seconds": 0.18687023300299188,
+      "seconds": 0.15650472099514445,
       "status": "done"
     },
     {
       "stage": "score candidate 13/100",
-      "seconds": 0.09990054100126144,
+      "seconds": 0.11809642900334438,
       "status": "done"
     },
     {
       "stage": "score candidate 14/100",
-      "seconds": 0.21139352499812958,
+      "seconds": 0.13386110099963844,
       "status": "done"
     },
     {
       "stage": "score candidate 15/100",
-      "seconds": 0.3278381529999024,
+      "seconds": 0.27306823700200766,
       "status": "done"
     },
     {
       "stage": "score candidate 16/100",
-      "seconds": 0.11977415200090036,
+      "seconds": 0.12639855499583064,
       "status": "done"
     },
     {
       "stage": "score candidate 17/100",
-      "seconds": 0.2666705420015205,
+      "seconds": 0.2967246409971267,
       "status": "done"
     },
     {
       "stage": "score candidate 18/100",
-      "seconds": 0.17972811599975103,
+      "seconds": 0.13104523599758977,
       "status": "done"
     },
     {
       "stage": "score candidate 19/100",
-      "seconds": 0.2560961339986534,
+      "seconds": 0.23054481899453094,
       "status": "done"
     },
     {
       "stage": "score candidate 20/100",
-      "seconds": 0.2339654179995705,
+      "seconds": 0.2558210799979861,
       "status": "done"
     },
     {
       "stage": "score candidate 21/100",
-      "seconds": 0.17326694299845258,
+      "seconds": 0.20003826200263575,
       "status": "done"
     },
     {
       "stage": "score candidate 22/100",
-      "seconds": 0.22053912000046694,
+      "seconds": 0.19703115499578416,
       "status": "done"
     },
     {
       "stage": "score candidate 23/100",
-      "seconds": 0.05292877600004431,
+      "seconds": 0.05490607699903194,
       "status": "done"
     },
     {
       "stage": "score candidate 24/100",
-      "seconds": 0.1131955580021895,
+      "seconds": 0.10918411199963884,
       "status": "done"
     },
     {
       "stage": "score candidate 25/100",
-      "seconds": 0.04072799200002919,
+      "seconds": 0.04308985600073356,
       "status": "done"
     },
     {
       "stage": "score candidate 26/100",
-      "seconds": 0.0781536509966827,
+      "seconds": 0.08270097400236409,
       "status": "done"
     },
     {
       "stage": "score candidate 27/100",
-      "seconds": 0.10939268700167304,
+      "seconds": 0.11830294199899072,
       "status": "done"
     },
     {
       "stage": "score candidate 28/100",
-      "seconds": 0.3243393449993164,
+      "seconds": 0.36346468499687035,
       "status": "done"
     },
     {
       "stage": "score candidate 29/100",
-      "seconds": 0.3136288140012766,
+      "seconds": 0.3873645910061896,
       "status": "done"
     },
     {
       "stage": "score candidate 30/100",
-      "seconds": 0.20638864300053683,
+      "seconds": 0.1910554880014388,
       "status": "done"
     },
     {
       "stage": "score candidate 31/100",
-      "seconds": 0.19368509700143477,
+      "seconds": 0.15542644199740607,
       "status": "done"
     },
     {
       "stage": "score candidate 32/100",
-      "seconds": 0.10021739899821114,
+      "seconds": 0.09732621000148356,
       "status": "done"
     },
     {
       "stage": "score candidate 33/100",
-      "seconds": 0.0839139609997801,
+      "seconds": 0.08189708999998402,
       "status": "done"
     },
     {
       "stage": "score candidate 34/100",
-      "seconds": 0.2075912439977401,
+      "seconds": 0.20128382300026715,
       "status": "done"
     },
     {
       "stage": "score candidate 35/100",
-      "seconds": 0.2117382029973669,
+      "seconds": 0.2083953020046465,
       "status": "done"
     },
     {
       "stage": "score candidate 36/100",
-      "seconds": 0.12826003699956345,
+      "seconds": 0.12476089099800447,
       "status": "done"
     },
     {
       "stage": "score candidate 37/100",
-      "seconds": 0.1480663669972273,
+      "seconds": 0.12538964200211922,
       "status": "done"
     },
     {
       "stage": "score candidate 38/100",
-      "seconds": 0.11705839900241699,
+      "seconds": 0.11406047199852765,
       "status": "done"
     },
     {
       "stage": "score candidate 39/100",
-      "seconds": 0.024641896001412533,
+      "seconds": 0.021115001996804494,
       "status": "done"
     },
     {
       "stage": "score candidate 40/100",
-      "seconds": 0.27194837800198,
+      "seconds": 0.2814706219942309,
       "status": "done"
     },
     {
       "stage": "score candidate 41/100",
-      "seconds": 0.12995508200037875,
+      "seconds": 0.14413229799538385,
       "status": "done"
     },
     {
       "stage": "score candidate 42/100",
-      "seconds": 0.2764145790024486,
+      "seconds": 0.23427932200138457,
       "status": "done"
     },
     {
       "stage": "score candidate 43/100",
-      "seconds": 0.17948149600124452,
+      "seconds": 0.16987934400094673,
       "status": "done"
     },
     {
       "stage": "score candidate 44/100",
-      "seconds": 0.06193058600183576,
+      "seconds": 0.0510969329989166,
       "status": "done"
     },
     {
       "stage": "score candidate 45/100",
-      "seconds": 0.2436936619997141,
+      "seconds": 0.2405149030018947,
       "status": "done"
     },
     {
       "stage": "score candidate 46/100",
-      "seconds": 0.1546368050003366,
+      "seconds": 0.1269458710012259,
       "status": "done"
     },
     {
       "stage": "score candidate 47/100",
-      "seconds": 0.2491224709992821,
+      "seconds": 0.2354654800001299,
       "status": "done"
     },
     {
       "stage": "score candidate 48/100",
-      "seconds": 0.3965074059997278,
+      "seconds": 0.33478317599656293,
       "status": "done"
     },
     {
       "stage": "score candidate 49/100",
-      "seconds": 0.204005290997884,
+      "seconds": 0.1671779329990386,
       "status": "done"
     },
     {
       "stage": "score candidate 50/100",
-      "seconds": 0.0536631729992223,
+      "seconds": 0.06368708700028947,
       "status": "done"
     },
     {
       "stage": "score candidate 51/100",
-      "seconds": 0.16849176599862403,
+      "seconds": 0.20707970300281886,
       "status": "done"
     },
     {
       "stage": "score candidate 52/100",
-      "seconds": 0.025392307998117758,
+      "seconds": 0.025267635995987803,
       "status": "done"
     },
     {
       "stage": "score candidate 53/100",
-      "seconds": 0.20925205000094138,
+      "seconds": 0.21594731100049103,
       "status": "done"
     },
     {
       "stage": "score candidate 54/100",
-      "seconds": 0.18401971899947966,
+      "seconds": 0.09440807299688458,
       "status": "done"
     },
     {
       "stage": "score candidate 55/100",
-      "seconds": 0.2572756160006975,
+      "seconds": 0.21259938699949998,
       "status": "done"
     },
     {
       "stage": "score candidate 56/100",
-      "seconds": 0.2476195959970937,
+      "seconds": 0.2060479249994387,
       "status": "done"
     },
     {
       "stage": "score candidate 57/100",
-      "seconds": 0.1322435209985997,
+      "seconds": 0.12774851299764123,
       "status": "done"
     },
     {
       "stage": "score candidate 58/100",
-      "seconds": 0.059713536997151095,
+      "seconds": 0.044466924999142066,
       "status": "done"
     },
     {
       "stage": "score candidate 59/100",
-      "seconds": 0.19459979199746158,
+      "seconds": 0.19550704099674476,
       "status": "done"
     },
     {
       "stage": "score candidate 60/100",
-      "seconds": 0.07760427800167236,
+      "seconds": 0.07652897800289793,
       "status": "done"
     },
     {
       "stage": "score candidate 61/100",
-      "seconds": 0.11588709900024696,
+      "seconds": 0.17711577199952444,
       "status": "done"
     },
     {
       "stage": "score candidate 62/100",
-      "seconds": 0.07414394700026605,
+      "seconds": 0.10640493900427828,
       "status": "done"
     },
     {
       "stage": "score candidate 63/100",
-      "seconds": 0.17337685299935401,
+      "seconds": 0.14792362099979073,
       "status": "done"
     },
     {
       "stage": "score candidate 64/100",
-      "seconds": 0.23414210900227772,
+      "seconds": 0.22184635500161676,
       "status": "done"
     },
     {
       "stage": "score candidate 65/100",
-      "seconds": 0.19485679999706917,
+      "seconds": 0.17912389800039819,
       "status": "done"
     },
     {
       "stage": "score candidate 66/100",
-      "seconds": 0.31661330399947474,
+      "seconds": 0.22901588000240736,
       "status": "done"
     },
     {
       "stage": "score candidate 67/100",
-      "seconds": 0.028299925001192605,
+      "seconds": 0.024790704999759328,
       "status": "done"
     },
     {
       "stage": "score candidate 68/100",
-      "seconds": 0.2032265189991449,
+      "seconds": 0.15449839799839538,
       "status": "done"
     },
     {
       "stage": "score candidate 69/100",
-      "seconds": 0.1528370560008625,
+      "seconds": 0.14005767300113803,
       "status": "done"
     },
     {
       "stage": "score candidate 70/100",
-      "seconds": 0.09704901599980076,
+      "seconds": 0.08924827000009827,
       "status": "done"
     },
     {
       "stage": "score candidate 71/100",
-      "seconds": 0.14301051499933237,
+      "seconds": 0.1359409790020436,
       "status": "done"
     },
     {
       "stage": "score candidate 72/100",
-      "seconds": 0.12308680100250058,
+      "seconds": 0.1410424330024398,
       "status": "done"
     },
     {
       "stage": "score candidate 73/100",
-      "seconds": 0.11728522499834071,
+      "seconds": 0.13147861100151204,
       "status": "done"
     },
     {
       "stage": "score candidate 74/100",
-      "seconds": 0.06473054100206355,
+      "seconds": 0.06725626499974169,
       "status": "done"
     },
     {
       "stage": "score candidate 75/100",
-      "seconds": 0.14289319399904343,
+      "seconds": 0.13351037999382243,
       "status": "done"
     },
     {
       "stage": "score candidate 76/100",
-      "seconds": 0.18401667200305383,
+      "seconds": 0.18100073400273686,
       "status": "done"
     },
     {
       "stage": "score candidate 77/100",
-      "seconds": 0.10338398100066115,
+      "seconds": 0.10920428200188326,
       "status": "done"
     },
     {
       "stage": "score candidate 78/100",
-      "seconds": 0.25829418799912673,
+      "seconds": 0.23443059199780691,
       "status": "done"
     },
     {
       "stage": "score candidate 79/100",
-      "seconds": 0.14181450300020515,
+      "seconds": 0.17051948799780803,
       "status": "done"
     },
     {
       "stage": "score candidate 80/100",
-      "seconds": 0.0507043710022117,
+      "seconds": 0.054681212997820694,
       "status": "done"
     },
     {
       "stage": "score candidate 81/100",
-      "seconds": 0.3483656919997884,
+      "seconds": 0.33937009300279897,
       "status": "done"
     },
     {
       "stage": "score candidate 82/100",
-      "seconds": 0.1088452949989005,
+      "seconds": 0.09832075299345888,
       "status": "done"
     },
     {
       "stage": "score candidate 83/100",
-      "seconds": 0.06293678799920599,
+      "seconds": 0.06009758199797943,
       "status": "done"
     },
     {
       "stage": "score candidate 84/100",
-      "seconds": 0.1997340060006536,
+      "seconds": 0.18143489400245016,
       "status": "done"
     },
     {
       "stage": "score candidate 85/100",
-      "seconds": 0.1853549320003367,
+      "seconds": 0.17537509399699047,
       "status": "done"
     },
     {
       "stage": "score candidate 86/100",
-      "seconds": 0.278496262999397,
+      "seconds": 0.24316711899882648,
       "status": "done"
     },
     {
       "stage": "score candidate 87/100",
-      "seconds": 0.16907542400076636,
+      "seconds": 0.15557990800152766,
       "status": "done"
     },
     {
       "stage": "score candidate 88/100",
-      "seconds": 0.15592335100154742,
+      "seconds": 0.14100435600266792,
       "status": "done"
     },
     {
       "stage": "score candidate 89/100",
-      "seconds": 0.036560501997882966,
+      "seconds": 0.03735061200131895,
       "status": "done"
     },
     {
       "stage": "score candidate 90/100",
-      "seconds": 0.08585732899882714,
+      "seconds": 0.07375582600070629,
       "status": "done"
     },
     {
       "stage": "score candidate 91/100",
-      "seconds": 0.10820612099996652,
+      "seconds": 0.08567819200106896,
       "status": "done"
     },
     {
       "stage": "score candidate 92/100",
-      "seconds": 0.11300138600199716,
+      "seconds": 0.09126598299917532,
       "status": "done"
     },
     {
       "stage": "score candidate 93/100",
-      "seconds": 0.3513220869972429,
+      "seconds": 0.36046814000292215,
       "status": "done"
     },
     {
       "stage": "score candidate 94/100",
-      "seconds": 0.019630572998721618,
+      "seconds": 0.026080995994561817,
       "status": "done"
     },
     {
       "stage": "score candidate 95/100",
-      "seconds": 0.3127341260005778,
+      "seconds": 0.29013558499718783,
       "status": "done"
     },
     {
       "stage": "score candidate 96/100",
-      "seconds": 0.17024365399993258,
+      "seconds": 0.17916263000370236,
       "status": "done"
     },
     {
       "stage": "score candidate 97/100",
-      "seconds": 0.118551949999528,
+      "seconds": 0.1576106660068035,
       "status": "done"
     },
     {
       "stage": "score candidate 98/100",
-      "seconds": 0.09391385900016758,
+      "seconds": 0.10241099400445819,
       "status": "done"
     },
     {
       "stage": "score candidate 99/100",
-      "seconds": 0.35382302300058655,
+      "seconds": 0.3389143359963782,
       "status": "done"
     },
     {
       "stage": "score candidate 100/100",
-      "seconds": 0.2720380210012081,
+      "seconds": 0.21963663600035943,
       "status": "done"
     },
     {
       "stage": "probe candidate 1/100",
-      "seconds": 4.2490532450028695,
+      "seconds": 4.0320435160028865,
       "status": "done"
     },
     {
       "stage": "probe candidate 2/100",
-      "seconds": 4.994326904001355,
+      "seconds": 5.05228934600018,
       "status": "done"
     },
     {
       "stage": "probe candidate 3/100",
-      "seconds": 2.924143479001941,
+      "seconds": 2.888696987996809,
       "status": "done"
     },
     {
       "stage": "probe candidate 4/100",
-      "seconds": 4.080089950999536,
+      "seconds": 3.897135959996376,
       "status": "done"
     },
     {
       "stage": "probe candidate 5/100",
-      "seconds": 2.8902653799996187,
+      "seconds": 2.8709670459938934,
       "status": "done"
     },
     {
       "stage": "probe candidate 6/100",
-      "seconds": 3.4458776430001308,
+      "seconds": 3.387252166001417,
       "status": "done"
     },
     {
       "stage": "probe candidate 7/100",
-      "seconds": 7.482010291998449,
+      "seconds": 7.3174067469954025,
       "status": "done"
     },
     {
       "stage": "probe candidate 8/100",
-      "seconds": 3.1884982800002035,
+      "seconds": 3.1663986280036625,
       "status": "done"
     },
     {
       "stage": "probe candidate 9/100",
-      "seconds": 2.8548717939993367,
+      "seconds": 2.7938959050006815,
       "status": "done"
     },
     {
       "stage": "probe candidate 10/100",
-      "seconds": 4.267057113000192,
+      "seconds": 4.163967982996837,
       "status": "done"
     },
     {
       "stage": "probe candidate 11/100",
-      "seconds": 5.954557706998457,
+      "seconds": 5.324235366999346,
       "status": "done"
     },
     {
       "stage": "probe candidate 12/100",
-      "seconds": 5.090266220999183,
+      "seconds": 5.035322039002494,
       "status": "done"
     },
     {
       "stage": "probe candidate 13/100",
-      "seconds": 2.009307780997915,
+      "seconds": 1.86567524199927,
       "status": "done"
     },
     {
       "stage": "probe candidate 14/100",
-      "seconds": 3.5392992870001763,
+      "seconds": 3.194714080003905,
       "status": "done"
     },
     {
       "stage": "probe candidate 15/100",
-      "seconds": 6.615292392998526,
+      "seconds": 6.593436192000809,
       "status": "done"
     },
     {
       "stage": "probe candidate 16/100",
-      "seconds": 2.759313201000623,
+      "seconds": 2.621530200995039,
       "status": "done"
     },
     {
       "stage": "probe candidate 17/100",
-      "seconds": 4.903924721002113,
+      "seconds": 5.015966639999533,
       "status": "done"
     },
     {
       "stage": "probe candidate 18/100",
-      "seconds": 3.481976521998149,
+      "seconds": 3.312349070998607,
       "status": "done"
     },
     {
       "stage": "probe candidate 19/100",
-      "seconds": 4.493615209998097,
+      "seconds": 4.617017832999409,
       "status": "done"
     },
     {
       "stage": "probe candidate 20/100",
-      "seconds": 4.035420735999651,
+      "seconds": 4.115471496996179,
       "status": "done"
     },
     {
       "stage": "probe candidate 21/100",
-      "seconds": 3.3693729160004295,
+      "seconds": 3.3912787189983646,
       "status": "done"
     },
     {
       "stage": "probe candidate 22/100",
-      "seconds": 4.2842835020019265,
+      "seconds": 4.184734085996752,
       "status": "done"
     },
     {
       "stage": "probe candidate 23/100",
-      "seconds": 1.0569140660008998,
+      "seconds": 1.159063031002006,
       "status": "done"
     },
     {
       "stage": "probe candidate 24/100",
-      "seconds": 2.7109002170000167,
+      "seconds": 2.5580909889977193,
       "status": "done"
     },
     {
       "stage": "probe candidate 25/100",
-      "seconds": 0.6395072110026376,
+      "seconds": 0.6329567619977752,
       "status": "done"
     },
     {
       "stage": "probe candidate 26/100",
-      "seconds": 2.701426466999692,
+      "seconds": 2.6963430879986845,
       "status": "done"
     },
     {
       "stage": "probe candidate 27/100",
-      "seconds": 2.164951265000127,
+      "seconds": 2.111117918000673,
       "status": "done"
     },
     {
       "stage": "probe candidate 28/100",
-      "seconds": 7.266260770997178,
+      "seconds": 6.978506515995832,
       "status": "done"
     },
     {
       "stage": "probe candidate 29/100",
-      "seconds": 6.4233579769970675,
+      "seconds": 6.650035699996806,
       "status": "done"
     },
     {
       "stage": "probe candidate 30/100",
-      "seconds": 3.628994648999651,
+      "seconds": 3.5643188290050603,
       "status": "done"
     },
     {
       "stage": "probe candidate 31/100",
-      "seconds": 3.3174236419981753,
+      "seconds": 3.213987281997106,
       "status": "done"
     },
     {
       "stage": "probe candidate 32/100",
-      "seconds": 2.6955276769986085,
+      "seconds": 2.4825332019972848,
       "status": "done"
     },
     {
       "stage": "probe candidate 33/100",
-      "seconds": 1.9060850460009533,
+      "seconds": 1.654925971000921,
       "status": "done"
     },
     {
       "stage": "probe candidate 34/100",
-      "seconds": 4.627134113001375,
+      "seconds": 4.727254819998052,
       "status": "done"
     },
     {
       "stage": "probe candidate 35/100",
-      "seconds": 3.5875505300027726,
+      "seconds": 3.45138497500011,
       "status": "done"
     },
     {
       "stage": "probe candidate 36/100",
-      "seconds": 3.2417273089995433,
+      "seconds": 3.028596092000953,
       "status": "done"
     },
     {
       "stage": "probe candidate 37/100",
-      "seconds": 3.792180151998764,
+      "seconds": 3.8474973359989235,
       "status": "done"
     },
     {
       "stage": "probe candidate 38/100",
-      "seconds": 3.1913868310002727,
+      "seconds": 2.8119633679962135,
       "status": "done"
     },
     {
       "stage": "probe candidate 39/100",
-      "seconds": 0.6651184879992798,
+      "seconds": 0.6469328620005399,
       "status": "done"
     },
     {
       "stage": "probe candidate 40/100",
-      "seconds": 6.214018097998633,
+      "seconds": 5.803551368997432,
       "status": "done"
     },
     {
       "stage": "probe candidate 41/100",
-      "seconds": 3.388139416998456,
+      "seconds": 2.982951543002855,
       "status": "done"
     },
     {
       "stage": "probe candidate 42/100",
-      "seconds": 4.763973765002447,
+      "seconds": 4.2074513569968985,
       "status": "done"
     },
     {
       "stage": "probe candidate 43/100",
-      "seconds": 4.0613194959987595,
+      "seconds": 3.499658589993487,
       "status": "done"
     },
     {
       "stage": "probe candidate 44/100",
-      "seconds": 2.0590450489980867,
+      "seconds": 1.7664951379993,
       "status": "done"
     },
     {
       "stage": "probe candidate 45/100",
-      "seconds": 5.642971609999222,
+      "seconds": 4.76256631599972,
       "status": "done"
     },
     {
       "stage": "probe candidate 46/100",
-      "seconds": 2.7183226570014085,
+      "seconds": 2.4704664580058306,
       "status": "done"
     },
     {
       "stage": "probe candidate 47/100",
-      "seconds": 5.233463607997692,
+      "seconds": 5.281792609996046,
       "status": "done"
     },
     {
       "stage": "probe candidate 48/100",
-      "seconds": 7.743099385003006,
+      "seconds": 6.909646557003725,
       "status": "done"
     },
     {
       "stage": "probe candidate 49/100",
-      "seconds": 3.572993863999727,
+      "seconds": 3.3717322159936884,
       "status": "done"
     },
     {
       "stage": "probe candidate 50/100",
-      "seconds": 0.9933624029981729,
+      "seconds": 0.9000035209974158,
       "status": "done"
     },
     {
       "stage": "probe candidate 51/100",
-      "seconds": 3.148557833999803,
+      "seconds": 3.3311225900033605,
       "status": "done"
     },
     {
       "stage": "probe candidate 52/100",
-      "seconds": 0.6826499060007336,
+      "seconds": 0.6425784890016075,
       "status": "done"
     },
     {
       "stage": "probe candidate 53/100",
-      "seconds": 4.321996061000391,
+      "seconds": 4.107808326007216,
       "status": "done"
     },
     {
       "stage": "probe candidate 54/100",
-      "seconds": 2.521465547000844,
+      "seconds": 2.62325424500159,
       "status": "done"
     },
     {
       "stage": "probe candidate 55/100",
-      "seconds": 4.653124159001891,
+      "seconds": 4.532901293998293,
       "status": "done"
     },
     {
       "stage": "probe candidate 56/100",
-      "seconds": 4.482765172000654,
+      "seconds": 4.591021087995614,
       "status": "done"
     },
     {
       "stage": "probe candidate 57/100",
-      "seconds": 3.112315600999864,
+      "seconds": 2.978482296995935,
       "status": "done"
     },
     {
       "stage": "probe candidate 58/100",
-      "seconds": 1.0690261370000371,
+      "seconds": 1.0146985559986206,
       "status": "done"
     },
     {
       "stage": "probe candidate 59/100",
-      "seconds": 4.621223071000713,
+      "seconds": 4.5916910839951015,
       "status": "done"
     },
     {
       "stage": "probe candidate 60/100",
-      "seconds": 2.543783123001049,
+      "seconds": 2.2054093800034025,
       "status": "done"
     },
     {
       "stage": "probe candidate 61/100",
-      "seconds": 2.3539835789997596,
+      "seconds": 2.304335471999366,
       "status": "done"
     },
     {
       "stage": "probe candidate 62/100",
-      "seconds": 1.7800462570012314,
+      "seconds": 1.7415641690022312,
       "status": "done"
     },
     {
       "stage": "probe candidate 63/100",
-      "seconds": 4.3623639899997215,
+      "seconds": 3.8695144269950106,
       "status": "done"
     },
     {
       "stage": "probe candidate 64/100",
-      "seconds": 3.952703595001367,
+      "seconds": 3.7789753039978677,
       "status": "done"
     },
     {
       "stage": "probe candidate 65/100",
-      "seconds": 4.350153945000784,
+      "seconds": 4.4787919119989965,
       "status": "done"
     },
     {
       "stage": "probe candidate 66/100",
-      "seconds": 5.778994658001466,
+      "seconds": 5.2647007960040355,
       "status": "done"
     },
     {
       "stage": "probe candidate 67/100",
-      "seconds": 0.4857435820013052,
+      "seconds": 0.43659341700549703,
       "status": "done"
     },
     {
       "stage": "probe candidate 68/100",
-      "seconds": 3.875825667000754,
+      "seconds": 3.7398912779972306,
       "status": "done"
     },
     {
       "stage": "probe candidate 69/100",
-      "seconds": 4.090198376001354,
+      "seconds": 3.604203666000103,
       "status": "done"
     },
     {
       "stage": "probe candidate 70/100",
-      "seconds": 2.4973604820006585,
+      "seconds": 2.1039419989974704,
       "status": "done"
     },
     {
       "stage": "probe candidate 71/100",
-      "seconds": 3.3152368939990993,
+      "seconds": 3.1031606340038707,
       "status": "done"
     },
     {
       "stage": "probe candidate 72/100",
-      "seconds": 3.1838713650031423,
+      "seconds": 2.9518241839978145,
       "status": "done"
     },
     {
       "stage": "probe candidate 73/100",
-      "seconds": 2.8550250609987415,
+      "seconds": 2.909373308000795,
       "status": "done"
     },
     {
       "stage": "probe candidate 74/100",
-      "seconds": 1.4634937349983375,
+      "seconds": 1.330374598997878,
       "status": "done"
     },
     {
       "stage": "probe candidate 75/100",
-      "seconds": 3.238669624002796,
+      "seconds": 2.917988963003154,
       "status": "done"
     },
     {
       "stage": "probe candidate 76/100",
-      "seconds": 3.422858145000646,
+      "seconds": 3.471026999002788,
       "status": "done"
     },
     {
       "stage": "probe candidate 77/100",
-      "seconds": 3.070400315998995,
+      "seconds": 2.8156558139962726,
       "status": "done"
     },
     {
       "stage": "probe candidate 78/100",
-      "seconds": 5.373793614999158,
+      "seconds": 5.2005391079947,
       "status": "done"
     },
     {
       "stage": "probe candidate 79/100",
-      "seconds": 3.1262963759982085,
+      "seconds": 2.9977960500036716,
       "status": "done"
     },
     {
       "stage": "probe candidate 80/100",
-      "seconds": 1.140144244000112,
+      "seconds": 1.098955750996538,
       "status": "done"
     },
     {
       "stage": "probe candidate 81/100",
-      "seconds": 7.988325559999794,
+      "seconds": 7.5535740300038015,
       "status": "done"
     },
     {
       "stage": "probe candidate 82/100",
-      "seconds": 2.494772912999906,
+      "seconds": 2.3854999500035774,
       "status": "done"
     },
     {
       "stage": "probe candidate 83/100",
-      "seconds": 1.3991540020033426,
+      "seconds": 1.3293626879967633,
       "status": "done"
     },
     {
       "stage": "probe candidate 84/100",
-      "seconds": 4.663537088999874,
+      "seconds": 4.161740576004377,
       "status": "done"
     },
     {
       "stage": "probe candidate 85/100",
-      "seconds": 3.88699115000054,
+      "seconds": 3.802533953996317,
       "status": "done"
     },
     {
       "stage": "probe candidate 86/100",
-      "seconds": 4.733927165998466,
+      "seconds": 4.746905248997791,
       "status": "done"
     },
     {
       "stage": "probe candidate 87/100",
-      "seconds": 3.6510580069989373,
+      "seconds": 3.379539019006188,
       "status": "done"
     },
     {
       "stage": "probe candidate 88/100",
-      "seconds": 3.537272038000083,
+      "seconds": 3.5046285850039567,
       "status": "done"
     },
     {
       "stage": "probe candidate 89/100",
-      "seconds": 0.5882918429997517,
+      "seconds": 0.766140207000717,
       "status": "done"
     },
     {
       "stage": "probe candidate 90/100",
-      "seconds": 2.348714847001247,
+      "seconds": 2.7706727940021665,
       "status": "done"
     },
     {
       "stage": "probe candidate 91/100",
-      "seconds": 2.4414013829991745,
+      "seconds": 2.5776544980035396,
       "status": "done"
     },
     {
       "stage": "probe candidate 92/100",
-      "seconds": 2.515254191999702,
+      "seconds": 2.268557346003945,
       "status": "done"
     },
     {
       "stage": "probe candidate 93/100",
-      "seconds": 6.315190670997254,
+      "seconds": 6.858394818002125,
       "status": "done"
     },
     {
       "stage": "probe candidate 94/100",
-      "seconds": 0.2593695370014757,
+      "seconds": 0.25064385600126116,
       "status": "done"
     },
     {
       "stage": "probe candidate 95/100",
-      "seconds": 5.59356624800057,
+      "seconds": 5.692825284997525,
       "status": "done"
     },
     {
       "stage": "probe candidate 96/100",
-      "seconds": 4.084699741000804,
+      "seconds": 4.83651888500026,
       "status": "done"
     },
     {
       "stage": "probe candidate 97/100",
-      "seconds": 3.0451256669985014,
+      "seconds": 2.9086429629969643,
       "status": "done"
     },
     {
       "stage": "probe candidate 98/100",
-      "seconds": 2.165299207998032,
+      "seconds": 2.193717647001904,
       "status": "done"
     },
     {
       "stage": "probe candidate 99/100",
-      "seconds": 7.07194981000066,
+      "seconds": 7.633496605994878,
       "status": "done"
     },
     {
       "stage": "probe candidate 100/100",
-      "seconds": 5.496029499998258,
+      "seconds": 5.53267934199539,
       "status": "done"
     },
     {
       "stage": "refine candidate 1/100",
-      "seconds": 5.5777580220019445,
+      "seconds": 5.682093515999441,
       "status": "done"
     },
     {
       "stage": "refine candidate 2/100",
-      "seconds": 41.22637417999795,
+      "seconds": 40.529551558000094,
       "status": "done"
     },
     {
       "stage": "refine candidate 3/100",
-      "seconds": 63.64173512499838,
+      "seconds": 43.81799162099924,
       "status": "done"
     },
     {
       "stage": "refine candidate 4/100",
-      "seconds": 42.483722151999245,
+      "seconds": 2.2123270759984734,
       "status": "done"
     },
     {
       "stage": "refine candidate 5/100",
-      "seconds": 2.2580514710025454,
+      "seconds": 60.67064101000142,
       "status": "done"
     },
     {
       "stage": "refine candidate 6/100",
-      "seconds": 74.41579935599657,
+      "seconds": 76.3530898320023,
       "status": "done"
     },
     {
       "stage": "refine candidate 7/100",
-      "seconds": 28.66078761499375,
+      "seconds": 24.928146325000853,
       "status": "done"
     },
     {
       "stage": "refine candidate 8/100",
-      "seconds": 24.42102290299954,
+      "seconds": 64.85197277700354,
       "status": "done"
     },
     {
       "stage": "refine candidate 9/100",
-      "seconds": 64.40064162199997,
+      "seconds": 55.89174918599747,
       "status": "done"
     },
     {
       "stage": "refine candidate 10/100",
-      "seconds": 46.7180980109988,
+      "seconds": 52.21242142400297,
       "status": "done"
     },
     {
       "stage": "refine candidate 11/100",
-      "seconds": 0.10352299999794923,
+      "seconds": 0.15778082600445487,
       "status": "done"
     },
     {
       "stage": "refine candidate 12/100",
-      "seconds": 0.06201055899873609,
+      "seconds": 0.06650577199616237,
       "status": "done"
     },
     {
       "stage": "refine candidate 13/100",
-      "seconds": 0.04683148999902187,
+      "seconds": 0.04979479100438766,
       "status": "done"
     },
     {
       "stage": "refine candidate 14/100",
-      "seconds": 0.05339046099834377,
+      "seconds": 0.04767445899778977,
       "status": "done"
     },
     {
       "stage": "refine candidate 15/100",
-      "seconds": 0.08082186600222485,
+      "seconds": 0.08331358999566874,
       "status": "done"
     },
     {
       "stage": "refine candidate 16/100",
-      "seconds": 0.019883965003828052,
+      "seconds": 0.025095735996728763,
       "status": "done"
     },
     {
       "stage": "refine candidate 17/100",
-      "seconds": 0.028212020995852072,
+      "seconds": 0.016109882002638187,
       "status": "done"
     },
     {
       "stage": "refine candidate 18/100",
-      "seconds": 0.006456843999330886,
+      "seconds": 44.61711737400037,
       "status": "done"
     },
     {
       "stage": "refine candidate 19/100",
-      "seconds": 0.06414932900224812,
+      "seconds": 0.13830172299640253,
       "status": "done"
     },
     {
       "stage": "refine candidate 20/100",
-      "seconds": 0.10987617899809266,
+      "seconds": 0.0089442800017423,
       "status": "done"
     },
     {
       "stage": "refine candidate 21/100",
-      "seconds": 0.039134127997385804,
+      "seconds": 0.0574699380013044,
       "status": "done"
     },
     {
       "stage": "refine candidate 22/100",
-      "seconds": 44.91302762599662,
+      "seconds": 0.009953919994586613,
       "status": "done"
     },
     {
       "stage": "refine candidate 23/100",
-      "seconds": 0.011449751997133717,
+      "seconds": 0.018565794001915492,
       "status": "done"
     },
     {
       "stage": "refine candidate 24/100",
-      "seconds": 0.06269578199862735,
+      "seconds": 0.05520103999879211,
       "status": "done"
     },
     {
       "stage": "refine candidate 25/100",
-      "seconds": 0.03533392000099411,
+      "seconds": 0.023698135002632625,
       "status": "done"
     },
     {
       "stage": "refine candidate 26/100",
-      "seconds": 0.02120987699890975,
+      "seconds": 0.010676190002413932,
       "status": "done"
     },
     {
       "stage": "refine candidate 27/100",
-      "seconds": 0.0115139609988546,
+      "seconds": 0.030955176000134088,
       "status": "done"
     },
     {
       "stage": "refine candidate 28/100",
-      "seconds": 0.06910461399820633,
+      "seconds": 0.05086158600170165,
       "status": "done"
     },
     {
       "stage": "refine candidate 29/100",
-      "seconds": 0.02496257299935678,
+      "seconds": 0.03789658800087636,
       "status": "done"
     },
     {
       "stage": "refine candidate 30/100",
-      "seconds": 0.048038908003945835,
+      "seconds": 0.13366914100333815,
       "status": "done"
     },
     {
       "stage": "refine candidate 31/100",
-      "seconds": 0.08495733499876224,
+      "seconds": 0.013334743998711929,
       "status": "done"
     },
     {
       "stage": "refine candidate 32/100",
-      "seconds": 0.0363695599953644,
+      "seconds": 0.08549601000413531,
       "status": "done"
     },
     {
       "stage": "refine candidate 33/100",
-      "seconds": 0.03737498699774733,
+      "seconds": 0.037765400993521325,
       "status": "done"
     },
     {
       "stage": "refine candidate 34/100",
-      "seconds": 0.1053643289997126,
+      "seconds": 0.0665250140009448,
       "status": "done"
     },
     {
       "stage": "refine candidate 35/100",
-      "seconds": 0.07813270600308897,
+      "seconds": 0.025696245997096412,
       "status": "done"
     },
     {
       "stage": "refine candidate 36/100",
-      "seconds": 0.030741993999981787,
+      "seconds": 0.032375884999055415,
       "status": "done"
     },
     {
       "stage": "refine candidate 37/100",
-      "seconds": 0.014848321996396407,
+      "seconds": 0.044151237001642585,
       "status": "done"
     },
     {
       "stage": "refine candidate 38/100",
-      "seconds": 0.033629238001594786,
+      "seconds": 0.06614316099876305,
       "status": "done"
     },
     {
       "stage": "refine candidate 39/100",
-      "seconds": 0.06918735699582612,
+      "seconds": 0.03897906900238013,
       "status": "done"
     },
     {
       "stage": "refine candidate 40/100",
-      "seconds": 0.04473212299490115,
+      "seconds": 0.05060846900596516,
       "status": "done"
     },
     {
       "stage": "refine candidate 41/100",
-      "seconds": 0.03187463300128002,
+      "seconds": 0.06484672900114674,
       "status": "done"
     },
     {
       "stage": "refine candidate 42/100",
-      "seconds": 0.029621374000271317,
+      "seconds": 0.059952918003546074,
       "status": "done"
     },
     {
       "stage": "refine candidate 43/100",
-      "seconds": 0.04627993400208652,
+      "seconds": 0.05698304600082338,
       "status": "done"
     },
     {
       "stage": "refine candidate 44/100",
-      "seconds": 0.02802471399627393,
+      "seconds": 0.031298904003051575,
       "status": "done"
     },
     {
       "stage": "refine candidate 45/100",
-      "seconds": 0.052154226003040094,
+      "seconds": 0.09348048499668948,
       "status": "done"
     },
     {
       "stage": "refine candidate 46/100",
-      "seconds": 0.04239648499788018,
+      "seconds": 0.03264599600515794,
       "status": "done"
     },
     {
       "stage": "refine candidate 47/100",
-      "seconds": 0.05023880200315034,
+      "seconds": 0.06787529800203629,
       "status": "done"
     },
     {
       "stage": "refine candidate 48/100",
-      "seconds": 0.025393267002073117,
+      "seconds": 0.05241584299801616,
       "status": "done"
     },
     {
       "stage": "refine candidate 49/100",
-      "seconds": 0.06857007399958093,
+      "seconds": 0.029854945998522453,
       "status": "done"
     },
     {
       "stage": "refine candidate 50/100",
-      "seconds": 0.018584780998935457,
+      "seconds": 0.04357173099560896,
       "status": "done"
     },
     {
       "stage": "refine candidate 51/100",
-      "seconds": 0.020482474996242672,
+      "seconds": 0.009057367002242245,
       "status": "done"
     },
     {
       "stage": "refine candidate 52/100",
-      "seconds": 0.053758162997837644,
+      "seconds": 0.03811363199929474,
       "status": "done"
     },
     {
       "stage": "refine candidate 53/100",
-      "seconds": 0.07228748300258303,
+      "seconds": 0.12566204500035383,
       "status": "done"
     },
     {
       "stage": "refine candidate 54/100",
-      "seconds": 0.10106948300381191,
+      "seconds": 0.05390006000379799,
       "status": "done"
     },
     {
       "stage": "refine candidate 55/100",
-      "seconds": 0.10812399900169112,
+      "seconds": 0.08368828300444875,
       "status": "done"
     },
     {
       "stage": "refine candidate 56/100",
-      "seconds": 0.07488244699925417,
+      "seconds": 0.08680647999426583,
       "status": "done"
     },
     {
       "stage": "refine candidate 57/100",
-      "seconds": 0.0391980770000373,
+      "seconds": 0.0762336889965809,
       "status": "done"
     },
     {
       "stage": "refine candidate 58/100",
-      "seconds": 0.08187960100622149,
+      "seconds": 0.04008972299925517,
       "status": "done"
     },
     {
       "stage": "refine candidate 59/100",
-      "seconds": 0.0407138410009793,
+      "seconds": 0.09127651099697687,
       "status": "done"
     },
     {
       "stage": "refine candidate 60/100",
-      "seconds": 0.04554049099533586,
+      "seconds": 0.045631646004039794,
       "status": "done"
     },
     {
       "stage": "refine candidate 61/100",
-      "seconds": 0.006474228997831233,
+      "seconds": 0.07648444799997378,
       "status": "done"
     },
     {
       "stage": "refine candidate 62/100",
-      "seconds": 0.03248052099661436,
+      "seconds": 0.05194844800280407,
       "status": "done"
     },
     {
       "stage": "refine candidate 63/100",
-      "seconds": 0.03624504899926251,
+      "seconds": 0.037678344997402746,
       "status": "done"
     },
     {
       "stage": "refine candidate 64/100",
-      "seconds": 0.02192635299434187,
+      "seconds": 0.08529246899706777,
       "status": "done"
     },
     {
       "stage": "refine candidate 65/100",
-      "seconds": 0.052159470003971364,
+      "seconds": 0.0319972700017388,
       "status": "done"
     },
     {
       "stage": "refine candidate 66/100",
-      "seconds": 0.07501486099499743,
+      "seconds": 0.0764892110018991,
       "status": "done"
     },
     {
       "stage": "refine candidate 67/100",
-      "seconds": 0.05785005899815587,
+      "seconds": 0.059186279999266844,
       "status": "done"
     },
     {
       "stage": "refine candidate 68/100",
-      "seconds": 0.040002576999540906,
+      "seconds": 0.07155045499530388,
       "status": "done"
     },
     {
       "stage": "refine candidate 69/100",
-      "seconds": 0.024923470999056008,
+      "seconds": 0.038106038999103475,
       "status": "done"
     },
     {
       "stage": "refine candidate 70/100",
-      "seconds": 0.03902845300035551,
+      "seconds": 0.038297801998851355,
       "status": "done"
     },
     {
       "stage": "refine candidate 71/100",
-      "seconds": 0.06360581899934914,
+      "seconds": 0.05642934800562216,
       "status": "done"
     },
     {
       "stage": "refine candidate 72/100",
-      "seconds": 0.09875126800034195,
+      "seconds": 0.0648339350009337,
       "status": "done"
     },
     {
       "stage": "refine candidate 73/100",
-      "seconds": 34.32290064400149,
+      "seconds": 33.59570032299962,
       "status": "done"
     },
     {
       "stage": "refine candidate 74/100",
-      "seconds": 0.042233363004925195,
+      "seconds": 0.05938934799632989,
       "status": "done"
     },
     {
       "stage": "refine candidate 75/100",
-      "seconds": 0.03338398399500875,
+      "seconds": 0.012223104997246992,
       "status": "done"
     },
     {
       "stage": "refine candidate 76/100",
-      "seconds": 0.06816567999339895,
+      "seconds": 0.03497123000124702,
       "status": "done"
     },
     {
       "stage": "refine candidate 77/100",
-      "seconds": 0.029470297005900647,
+      "seconds": 0.04125662700243993,
       "status": "done"
     },
     {
       "stage": "refine candidate 78/100",
-      "seconds": 0.03556869099702453,
+      "seconds": 0.04839764399366686,
       "status": "done"
     },
     {
       "stage": "refine candidate 79/100",
-      "seconds": 0.05696599000657443,
+      "seconds": 0.05664936899847817,
       "status": "done"
     },
     {
       "stage": "refine candidate 80/100",
-      "seconds": 0.06368738199671498,
+      "seconds": 0.10787968400109094,
       "status": "done"
     },
     {
       "stage": "refine candidate 81/100",
-      "seconds": 0.05114122600207338,
+      "seconds": 0.04145382099522976,
       "status": "done"
     },
     {
       "stage": "refine candidate 82/100",
-      "seconds": 0.013674941001227126,
+      "seconds": 0.031169505004072562,
       "status": "done"
     },
     {
       "stage": "refine candidate 83/100",
-      "seconds": 0.026610923996486235,
+      "seconds": 0.05343759400420822,
       "status": "done"
     },
     {
       "stage": "refine candidate 84/100",
-      "seconds": 24.120156461001898,
+      "seconds": 0.05198324299999513,
       "status": "done"
     },
     {
       "stage": "refine candidate 85/100",
-      "seconds": 29.46059581100417,
+      "seconds": 0.026640187999873888,
       "status": "done"
     },
     {
       "stage": "refine candidate 86/100",
-      "seconds": 0.06957522500306368,
+      "seconds": 0.07471262599574402,
       "status": "done"
     },
     {
       "stage": "refine candidate 87/100",
-      "seconds": 0.04578096600016579,
+      "seconds": 0.020502005994785577,
       "status": "done"
     },
     {
       "stage": "refine candidate 88/100",
-      "seconds": 0.035365112002182286,
+      "seconds": 24.419173645001138,
       "status": "done"
     },
     {
       "stage": "refine candidate 89/100",
-      "seconds": 0.04558476099919062,
+      "seconds": 0.01401393299602205,
       "status": "done"
     },
     {
       "stage": "refine candidate 90/100",
-      "seconds": 0.05372298699512612,
+      "seconds": 0.029854868997063022,
       "status": "done"
     },
     {
       "stage": "refine candidate 91/100",
-      "seconds": 0.09194961399771273,
+      "seconds": 0.024700566005776636,
       "status": "done"
     },
     {
       "stage": "refine candidate 92/100",
-      "seconds": 0.021461024996824563,
+      "seconds": 0.04403240499959793,
       "status": "done"
     },
     {
       "stage": "refine candidate 93/100",
-      "seconds": 0.01689964599790983,
+      "seconds": 0.05454579900106182,
       "status": "done"
     },
     {
       "stage": "refine candidate 94/100",
-      "seconds": 0.011672935004753526,
+      "seconds": 0.04474335299892118,
       "status": "done"
     },
     {
       "stage": "refine candidate 95/100",
-      "seconds": 0.02640154799883021,
+      "seconds": 0.04803082400030689,
       "status": "done"
     },
     {
       "stage": "refine candidate 96/100",
-      "seconds": 0.057579280000936706,
+      "seconds": 0.07837153699802002,
       "status": "done"
     },
     {
       "stage": "refine candidate 97/100",
-      "seconds": 0.04348424100317061,
+      "seconds": 29.54074565100018,
       "status": "done"
     },
     {
       "stage": "refine candidate 98/100",
-      "seconds": 0.03291966099641286,
+      "seconds": 0.031626833995687775,
       "status": "done"
     },
     {
       "stage": "refine candidate 99/100",
-      "seconds": 32.535279088995594,
+      "seconds": 31.63660154000536,
       "status": "done"
     },
     {
       "stage": "refine candidate 100/100",
-      "seconds": 0.022551497000677045,
+      "seconds": 0.020507917994109448,
       "status": "done"
     }
   ]
