@@ -373,6 +373,51 @@ the search finds in a dense pattern, which the count of hypotheses pays for.
 Consequence for v6 / v6.1: in sweep-rich recordings each chance find is over-credited by ln(2..9) = 0.7-2.2;
 their scores and p-values are optimistic. v6.2 measures the chance rate on the recording itself (4.5).
 
+### 4.5 v6.2: the chance rate measured on the recording being searched (2026-11-10)
+The loudness term already uses the recording's own peak rate; the tonal term now does the same. Each search
+first runs the tonal test at 600 wrong hypotheses on its own recording and traffic (`tbd_search.calibrate_chance`:
+200-1500 m from a point of a real prop track, at a start that puts that point inside the recording; more
+hypotheses, up to 1,500, until every range bin has 5,000 tests; ~3 min), and uses the exact 95 % upper limit of
+each range bin (`earshot.evidence.chance_upper`, n_eff = tests / 2.5) in place of the pooled table. An aircraft
+whose detection probability does not exceed the chance limit at its range counts 0 (with an upper limit in place
+of the true rate, the ratio is honest only where p_prop is above it). Sample size matters: with 200 hypotheses
+the limit of a rate seen once in 4,000 tests stays at 0.25-0.3 %, which cost every find beyond 2 km about 1 point
+on quiet recordings; with 600 a quiet recording's table is back at the pooled one (Phoenix: 0.83 / 1.74 / 0.69 /
+0.10 / 0.12 % against 0.86 / 2.04 / 0.68 / 0.15 / 0.10 %).
+
+Batch (`results/e5c_runs/cases_dense_v6_2.jsonl`, `negatives_v6_2.json`, code at commit c2190b6):
+
+| Case | Verdict | Score | v6.1 | Lead | Error | Own chance limits (%): < 0.5, 0.5-1, 1-2, 2-4, 4-9 km |
+|---|---|---|---|---|---|---|
+| Los Angeles | located | 47.4 | 55.4 | 41.5 | 103 m | 0.90 3.68 1.26 0.35 0.27 |
+| Chicago | located | 36.3 | 39.1 | 12.3 | 262 m | 0.72 1.67 0.68 0.20 0.36 |
+| Seattle | located | 31.9 | 39.4 | 25.8 | 40 m | 2.42 4.63 1.32 0.32 0.34 |
+| Wichita | located | 25.2 | 31.0 | 19.1 | 123 m | 3.16 2.60 1.28 0.77 0.58 |
+| New York | located | 20.7 | 20.7 | 10.4 | 229 m | 0.71 1.72 0.51 0.26 0.19 |
+| Phoenix | ambiguous | 18.7 | 19.1 | 2.7 | 144 m | 0.99 1.92 0.61 0.18 0.14 |
+| Dallas | ambiguous | 17.6 | 17.3 | 1.9 | 202 m | 0.97 1.96 0.53 0.18 0.11 |
+| Denver | no match | 13.7 | 13.8 | 9.4 | 808 m | 1.00 1.18 0.80 0.13 0.17 |
+| Atlanta | no match | 8.4 | 10.0 | 4.4 | 1.6 km | 2.44 2.59 1.37 0.28 0.31 |
+| Ames | no match | 4.6 | 4.4 | 0.0 | 23.9 km | 2.07 1.39 0.75 0.45 0.46 |
+
+Same verdicts as v6.1: 5 located, all within 262 m (4 with the strict count, threshold 24.5). The sweep-rich
+recordings lose 3-8 points (their chance finds were over-credited), the quiet ones move by 0.4 at most.
+
+| Nulls (30) | v6 | v6.1 | v6.2 |
+|---|---|---|---|
+| false located | 0 | 0 | 0 |
+| above 17.1 (p < 1) | 0 | 0 | 0 |
+| highest score | 13.8 | 15.3 | 13.1 |
+| median | 7.1 | 8.2 | 7.8 |
+| five highest | 13.8 10.4 9.1 9.1 8.8 | 15.3 13.9 11.2 10.4 9.7 | 13.1 13.0 10.1 9.8 9.2 |
+
+By kind (v6.2): wrong time max 10.1, 07-12 traffic max 13.0, 01-15 traffic max 13.1. The two highest are the
+same two places as before: Dallas' recording against 01-15 (three props found by chance within 2.2 km, 3
+missed) and Atlanta's against 07-12 (an airport pattern: 8 of 13 props within ~1 km found, most barely above
+z 4 and several at +-6..8 s). Margin to the threshold: 7.0.
+Still true: the 10 cases were used to develop every version (3 of 10 -> 5 of 10 is not a test result), the
+30 nulls are 10 recordings x 3 traffic conditions, and all of it is rendered audio.
+
 ## 5. Distribution assumptions to test
 
 - **Flyby counts per 30 min are Poisson?** Traffic is bursty (training circuits, morning peaks, weekends,
