@@ -1,0 +1,40 @@
+{
+  "elapsed_seconds": 19.713912791004987,
+  "stages": [
+    {
+      "stage": "fingerprint inputs and code",
+      "seconds": 0.7998222829992301,
+      "status": "done"
+    },
+    {
+      "stage": "ground elevation",
+      "seconds": 0.022321122996800113,
+      "status": "done"
+    },
+    {
+      "stage": "acoustic map",
+      "seconds": 3.64958404799836,
+      "status": "done"
+    },
+    {
+      "stage": "prepare flight tracks",
+      "seconds": 3.7444171859970083,
+      "status": "done"
+    },
+    {
+      "stage": "prop closest approach table",
+      "seconds": 0.5676175720000174,
+      "status": "done"
+    },
+    {
+      "stage": "jet closest approach table",
+      "seconds": 0.17268406099901767,
+      "status": "done"
+    },
+    {
+      "stage": "shortlist proxy",
+      "seconds": 10.57768658099667,
+      "status": "done"
+    }
+  ]
+}
