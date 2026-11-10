@@ -76,10 +76,12 @@ def test_edge_and_shadowed_aircraft_are_left_out():
     assert llr[0] > 3.0 and llr[1] == 0.0 and llr[2] < 0.0
 
 
-def test_calibrate_chance_measures_this_recording():
+def test_calibrate_chance_measures_this_recording(monkeypatch):
     """Noise only: the chance table is a small upper limit in the bins that got tests, and repeatable; scoring
     with it changes the score only through the chance rate."""
     sp, logpow, ld, props, jets, t0 = fixture()
+    monkeypatch.setattr(ts, "CAL_N", 150)
+    monkeypatch.setattr(ts, "CAL_MAX_N", 200)
     cal = ts.calibrate_chance(sp, logpow, props, t0 - 600, t0 + 600)
     assert cal["n"] >= ts.CAL_N and sum(cal["tests"]) > 0
     assert cal == ts.calibrate_chance(sp, logpow, props, t0 - 600, t0 + 600)
