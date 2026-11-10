@@ -310,5 +310,34 @@
    "score_and_probe_shortlist": 672.7538137435913,
    "local_search": 539.4491293430328
   }
+ },
+ {
+  "name": "synth_day0712_case001_los_angeles",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 1.5346220565482023,
+  "best_score": 8.83819210888191,
+  "best": {
+   "score": 8.83819210888191,
+   "proxy": 6.906987064896683,
+   "probe": 6.297368830588189,
+   "refined": true,
+   "lat": 33.987047487585684,
+   "lon": -118.37753651791061,
+   "start": 1752351159.7773373,
+   "found": [
+    "LNC2:a02c30@4141m z6.3-2s",
+    "GB1:a2fca1@6030m z4.9-6s"
+   ],
+   "missed": 8,
+   "shadowed": 0,
+   "jets": "3.0/42",
+   "loudness": 5.485295215730673
+  },
+  "timings": {
+   "load_and_proxy": 130.68953943252563,
+   "score_and_probe_shortlist": 1324.4043898582458,
+   "local_search": 1507.1213405132294
+  }
  }
 ]
