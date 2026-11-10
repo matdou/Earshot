@@ -95,7 +95,7 @@ def main():
     ap.add_argument("--out", default="results/verify_eval")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    for js in sorted(glob.glob(f"{a.cases}/case0*.json")):
+    for js in sorted(glob.glob(f"{a.cases}/case[0-9]*.json")):
         case = js[:-5]
         name = os.path.basename(case)
         if a.only and not any(o in name for o in a.only.split(",")):
