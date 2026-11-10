@@ -74,3 +74,18 @@ def test_edge_and_shadowed_aircraft_are_left_out():
     llr, credited, shadowed = ts.prop_evidence(tested)
     assert credited == {0} and shadowed == {1}
     assert llr[0] > 3.0 and llr[1] == 0.0 and llr[2] < 0.0
+
+
+def test_calibrate_chance_measures_this_recording():
+    """Noise only: the chance table is a small upper limit in the bins that got tests, and repeatable; scoring
+    with it changes the score only through the chance rate."""
+    sp, logpow, ld, props, jets, t0 = fixture()
+    cal = ts.calibrate_chance(sp, logpow, props, t0 - 600, t0 + 600)
+    assert cal["n"] >= ts.CAL_N and sum(cal["tests"]) > 0
+    assert cal == ts.calibrate_chance(sp, logpow, props, t0 - 600, t0 + 600)
+    tab = np.array(cal["table"])
+    assert np.all((tab > 0) & (tab <= 1.0)) and tab[np.array(cal["tests"]) > 500].max() < 0.1
+    O = np.array([0.0, 0.0, 1.5])
+    a = ts.full_score(sp, logpow, ld, props, jets, O, t0, p_chance=tab)[0]
+    b = sum(e["points"] for e in explain.terms(sp, logpow, ld, props, jets, O, t0, p_chance=tab))
+    assert np.isclose(a, b)
