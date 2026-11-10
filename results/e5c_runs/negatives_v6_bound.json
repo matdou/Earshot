@@ -104,5 +104,60 @@
    "score_and_probe_shortlist": 143.47886991500854,
    "local_search": 117.9199857711792
   }
+ },
+ {
+  "name": "synth_wrong_time_case003_atlanta",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 4.0172336114295435,
+  "best_score": 2.8049904539599733,
+  "best": {
+   "score": 2.8049904539599733,
+   "proxy": 4.499427542280673,
+   "probe": 2.588646404384683,
+   "refined": true,
+   "lat": 33.96808548943529,
+   "lon": -84.5279046246045,
+   "start": 1752595425.9190452,
+   "found": [
+    "SR22:acf872@1180m z5.1+0s"
+   ],
+   "missed": 6,
+   "jets": "0.0/2",
+   "loudness": -0.30620124597730364
+  },
+  "timings": {
+   "load_and_proxy": 70.8511917591095,
+   "score_and_probe_shortlist": 904.5654411315918,
+   "local_search": 679.866518497467
+  }
+ },
+ {
+  "name": "synth_wrong_time_case005_denver",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 2.3362113480280717,
+  "best_score": 8.548764645692678,
+  "best": {
+   "score": 8.548764645692678,
+   "proxy": 3.924228587468286,
+   "probe": 1.6249254838778118,
+   "refined": true,
+   "lat": 39.76248304014797,
+   "lon": -104.97421121317818,
+   "start": 1752590427.557515,
+   "found": [
+    "AA5:a2db98@1280m z6.3-6s",
+    "P28A:ac91af@1275m z7.4+6s"
+   ],
+   "missed": 3,
+   "jets": "1.0/3",
+   "loudness": 3.536665624330852
+  },
+  "timings": {
+   "load_and_proxy": 93.71179533004761,
+   "score_and_probe_shortlist": 867.6449847221375,
+   "local_search": 362.13608050346375
+  }
  }
 ]
