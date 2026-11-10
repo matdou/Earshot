@@ -1,0 +1,10 @@
+case008_wichita_ks: 168 props, 43 jets, 2 loudness peaks; located needs score > 20.1
+  chance rate of one test by range (upper 95 %, this recording): 3.32% (8/675)  2.35% (35/2484)  1.11% (17/3186)  0.74% (13/4014)  0.96% (24/4635)  [600 hypotheses]
+  truth          score   25.1  found ['C172:a204c9@647m z13.6+0s', 'C172:a224e2@3493m z5.4+0s', 'C172:aadee4@608m z9.7+0s', 'TEX2:ae13f5@610m z29.1+0s', 'TEX2:ae1e9b@634m z11.9+0s']  missed 0  jets 2.0/2  loudness 8.9
+  best false     score    6.8  found ['T38:ae003d@2009m z6.8+8s', 'T38:ae0042@1165m z7.6+0s']  missed 2  jets 0.0/0  loudness 0.0  (16.5 km, -1412 s from the truth)
+  margin truth - best false = +18.3;  random wrong: mean LR 0.59, P(llr >= 3) = 0.005 (bound 0.050)
+  errors, score at the truth:
+    start   -30s  -8.1  -10s   5.5  -5s  20.2  +5s  15.0  +10s   3.0  +30s  -8.2
+    place   250 m mean  20.6 min  11.5  500 m mean   7.2 min   5.4  1000 m mean   0.7 min  -3.6
+    ADS-B time jitter sigma 2 s:  24.8  24.2  24.4  24.9  20.5
+  [159 s]
