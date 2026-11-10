@@ -270,6 +270,58 @@ Caveats: the detection curves are fitted on renders (the renderer's physics), th
 re-scoring is not a fresh search (a v6 search explores more and its maximum over wrong answers is still bounded,
 since N counts all hypotheses); the union bound is conservative (correlated hypotheses), so p is an upper bound.
 
+### 4.3 Full v6 search (10 cases, 30 nulls) and what the audit changed (2026-11-10)
+Fresh searches with the v6 score (`results/e5c_runs/cases_dense_v6_bound.jsonl`, `negatives_v6_bound.json`).
+
+| Case | Verdict | Best score | Truth's own score | Limit |
+|---|---|---|---|---|
+| Los Angeles | located, 103 m | 52.8 | 43.3 | |
+| Wichita | located, 183 m | 30.9 | 27.2 | |
+| New York | located, 229 m | 20.7 | 20.2 | 0.6 above the threshold |
+| Chicago | ambiguous, 262 m | 38.2 | 34.7 | verdict rule |
+| Seattle | no match, 31.6 km | 6.7 | 38.7 | search (probe stage) |
+| Phoenix | ambiguous, 144 m | 19.1 | 18.6 | evidence |
+| Dallas | ambiguous, 202 m | 17.3 | 17.1 | evidence |
+| Denver | no match, 808 m | 13.8 | 13.7 | evidence |
+| Atlanta | no match, 1.8 km | 10.0 | 9.2 | evidence |
+| Ames | no match, 23.8 km | 4.4 | 8.2 | evidence |
+
+**Nulls: 30 of 30 "no match".** Best score per null: median 7.1, highest 13.8 (Dallas' recording against
+2025-01-15 traffic: three props found by chance within 2.2 km, z 4.6, 9.9, 4.4), then 10.4, 9.1, 9.1, 8.8. By
+kind: wrong time (10) max 8.8, traffic of 07-12 (10) max 10.4, traffic of 01-15 (10) max 13.8. None reaches
+17.1 (p < 1). A full search explores more than the re-scoring of 4.2 did (max 9.9), as expected; the margin to
+20.1 is 6.3.
+
+Audit (`docs/audit_v6.md`) and the v6.1 changes that follow from it:
+- **Verdict by the lead.** "Located" needed that no distinct other place passes the bound. Chicago's
+  runner-up (23.0, 8 km away, +56 s) is the same jets heard from further along the same arrival stream plus one
+  prop: under a stream the loudness term is nearly constant along it. Two scores are log likelihood ratios
+  against the same null, so their difference is the likelihood ratio between the two places. v6.1: p <= 0.05
+  and a lead of ln 19.
+- **Search.** Seattle's true area was 4th of 100 by the first pass and 70th by the probe (750 m steps on a
+  250 m peak): never searched locally. v6.1 also searches around the top 5 by first-pass rank. Seattle alone,
+  v6.1: located, 72 m, score 39.4, lead 31.5.
+- **Score.** A timing error beyond the tested window is neutral in the mixture (LR 1), it was scored as a miss;
+  a found aircraft whose sweep is claimed by a stronger one is left out, it was scored as a miss; aircraft
+  whose closest approach is heard outside the recording are not tested (the detection curve was fitted on
+  passes inside). All three keep the ratio honest (they are exact, or can only lower the product). Effect at
+  the truth (`scripts/quick_check.py`, 300 random wrong hypotheses each): LA 43.3 -> 48.1; Dallas 17.1 -> 17.1,
+  Phoenix 18.6 -> 18.6, Denver 13.7 -> 13.8, New York 20.2 -> 20.3; best false estimate +0.0 to +0.4. The
+  weak cases do not move: they have almost no misses at the truth; they lack evidence.
+- **Number of hypotheses.** 2.6e7 counts a chance peak once (peak width 250 m, 5 s); the union bound strictly
+  needs every point the search can return: 27 per 250 m x 250 m x 5 s cell, 2.2e9, threshold 24.5. The search
+  now reports both (`p_value`, `p_strict`); the verdict uses the first, which the nulls support (max 13.8).
+- **Loudness term**: the profiled background rate makes its mean LR under the null 0.98-1.23 (Monte Carlo),
+  at most +0.2 on a score. Not changed.
+- `earshot.adsb.load_box` reads only the box of a day archive: 0.4 GB instead of 4 GB, the same segments, so
+  4 searches run at a time.
+
+What limits the method now is evidence per recording, not the search or the verdict: five of ten cases score
+below the threshold at the truth. A found prop is worth 4-6, the threshold is 20.1 for 60 km and +-1 h. With
+the start known to +-2 min it is 16.7; with the place known to 10 km as well, 12.5. Graded detection strength
+would add about 1.5 per strong detection (of the aircraft found at the truth 45 % have z > 8; at wrong places
+z > 8 occurs in 0.05-0.09 % of tests within 2 km, 0 of 99,000 beyond), limited by the size of the null sample.
+
 ## 5. Distribution assumptions to test
 
 - **Flyby counts per 30 min are Poisson?** Traffic is bursty (training circuits, morning peaks, weekends,
