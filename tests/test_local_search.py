@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import tbd_search  # noqa: E402
+import earshot.locate as tbd_search  # noqa: E402
 from benchmark_search import fixture  # noqa: E402
 
 

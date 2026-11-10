@@ -40,9 +40,11 @@ def jobs():
     return out
 
 
-def synth_jobs(e5_dir="results/e5c", shift_h=-4.0, day="data/adsb_20250715_conus_low.parquet", tag="wrong_time"):
+def synth_jobs(e5_dir="results/e5c", shift_h=-4.0, day="data/adsb_20250715_conus_low.parquet", tag="wrong_time",
+               time_tol=None):
     """Each e5 case searched as in e5 but with every answer wrong: window shifted by `shift_h`, or the
-    traffic of another `day` at the same clock time (shift_h=0)."""
+    traffic of another `day` at the same clock time (shift_h=0). `time_tol`: a start known to +-S s (a file
+    timestamp) instead of the +-1 h window; those runs get their own names and directories."""
     import glob
     sys.path.insert(0, HERE)
     from e2_real_traffic import REGIONS
@@ -55,9 +57,10 @@ def synth_jobs(e5_dir="results/e5c", shift_h=-4.0, day="data/adsb_20250715_conus
         import pandas as pd
         d0 = float(pd.read_parquet(day, columns=["t"]).t.median() // 86400 * 86400) if shift_h == 0 else None
         t0 = (d0 + t["start"] % 86400) if d0 is not None else t["start"] + shift_h * 3600
-        out.append(dict(name=f"synth_{tag}_{os.path.basename(d)}", spec=f"{d}/spec.npz", loud=f"{d}/loudness.npz",
-                        day=day, center=(lat0, lon0), half=30,
-                        t_from=t0 - 3600, t_to=t0 + 3600, dur=t["dur"]))
+        w = 3600.0 if time_tol is None else time_tol
+        name = f"synth_{tag}_{os.path.basename(d)}" if time_tol is None else f"synth_{tag}_t{time_tol:g}_{os.path.basename(d)}"
+        out.append(dict(name=name, spec=f"{d}/spec.npz", loud=f"{d}/loudness.npz", day=day, center=(lat0, lon0), half=30,
+                        t_from=t0 - w, t_to=t0 + w, dur=t["dur"]))
     return out
 
 
@@ -104,18 +107,19 @@ def main():
     ap.add_argument("--procs", type=int, default=2)
     ap.add_argument("--kinds", default="real,noair,synth")
     ap.add_argument("--resume", action="store_true", help="keep finished runs already in OUT")
+    ap.add_argument("--time-tol", type=float, help="synth runs with the start known to +-S seconds")
     ap.add_argument("--max-runs", type=int, help="do at most this many of the remaining runs, then stop (a batch "
                     "longer than the 2 h limit of a background task is run in chunks with --resume)")
     a = ap.parse_args()
     kinds = a.kinds.split(",")
     todo = [j for j in jobs() if ("synth" in j and "noair" in kinds) or ("synth" not in j and "real" in kinds)]
-    todo += synth_jobs() if "synth" in kinds else []
+    todo += synth_jobs(time_tol=a.time_tol) if "synth" in kinds else []
     if "synth_day" in kinds:  # same recordings against other days' traffic
         for day, tag in (("data/adsb_20250712_conus_low.parquet", "day0712"), ("data/adsb_20250115_conus_low.parquet", "day0115")):
             if not os.path.exists(day):  # not fetched yet: run the rest, rerun with --resume later
                 print(f"skipping {tag}: {day} missing", flush=True)
                 continue
-            todo += synth_jobs(shift_h=0.0, day=day, tag=tag)
+            todo += synth_jobs(shift_h=0.0, day=day, tag=tag, time_tol=a.time_tol)
     os.makedirs("results/negatives", exist_ok=True)
     rows = json.load(open(a.out)) if a.resume and os.path.exists(a.out) else []
     todo = [j for j in todo if j["name"] not in {r["name"] for r in rows if r["verdict"] != "error"}]
