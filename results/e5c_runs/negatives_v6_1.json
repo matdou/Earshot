@@ -335,5 +335,232 @@
    "score_and_probe_shortlist": 986.8088390827179,
    "local_search": 1355.0975263118744
   }
+ },
+ {
+  "name": "synth_day0712_case002_dallas",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 0.9475487587073861,
+  "best_score": 7.014088613890396,
+  "best": {
+   "score": 7.014088613890396,
+   "proxy": 5.696749323758436,
+   "probe": 6.635731911249732,
+   "refined": true,
+   "lat": 32.82496608029594,
+   "lon": -96.80802244039819,
+   "start": 1752356579.8303902,
+   "found": [],
+   "missed": 3,
+   "shadowed": 0,
+   "jets": "6.1/20",
+   "loudness": 7.411535528958176
+  },
+  "timings": {
+   "load_and_proxy": 49.63851451873779,
+   "score_and_probe_shortlist": 273.41286516189575,
+   "local_search": 395.94741463661194
+  }
+ },
+ {
+  "name": "synth_day0712_case004_chicago",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 2.571358255870697,
+  "best_score": 10.36369285405938,
+  "best": {
+   "score": 10.36369285405938,
+   "proxy": 12.445590821661845,
+   "probe": 6.729832330929246,
+   "refined": true,
+   "lat": 41.95958996212381,
+   "lon": -87.81118221198645,
+   "start": 1752341179.6296055,
+   "found": [
+    "E45X:ad9686@3206m z6.5+0s"
+   ],
+   "missed": 0,
+   "shadowed": 0,
+   "jets": "11.0/46",
+   "loudness": 5.741165624687653
+  },
+  "timings": {
+   "load_and_proxy": 65.69950866699219,
+   "score_and_probe_shortlist": 237.67856287956238,
+   "local_search": 889.1643528938293
+  }
+ },
+ {
+  "name": "synth_day0712_case003_atlanta",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 6.206176706671593,
+  "best_score": 15.297643362813044,
+  "best": {
+   "score": 15.297643362813044,
+   "proxy": 4.597594576941698,
+   "probe": 6.703086835328589,
+   "refined": true,
+   "lat": 33.877254007237504,
+   "lon": -84.29968599094528,
+   "start": 1752346990.9190452,
+   "found": [
+    "P28A:a02a0d@652m z4.1+8s",
+    "SR22:a07f4d@691m z6.5+2s",
+    "C172:a136eb@471m z4.9+6s",
+    "C172:a18178@329m z6.1+0s",
+    "P28A:a75c48@577m z4.8-8s",
+    "SR20:aa2608@1057m z4.2+0s",
+    "BE20:aad2da@370m z5.0-2s",
+    "M20P:ab40d6@856m z5.7-6s"
+   ],
+   "missed": 5,
+   "shadowed": 0,
+   "jets": "0.0/3",
+   "loudness": -1.0288665256723766
+  },
+  "timings": {
+   "load_and_proxy": 56.02081513404846,
+   "score_and_probe_shortlist": 482.7573084831238,
+   "local_search": 742.0002825260162
+  }
+ },
+ {
+  "name": "synth_day0712_case008_wichita_ks",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 1.830934404602381,
+  "best_score": 8.605259012125721,
+  "best": {
+   "score": 8.605259012125721,
+   "proxy": 3.347952867143343,
+   "probe": 8.233517054984816,
+   "refined": true,
+   "lat": 37.6877516959852,
+   "lon": -97.67128045754701,
+   "start": 1752344889.3072963,
+   "found": [],
+   "missed": 0,
+   "shadowed": 0,
+   "jets": "2.0/2",
+   "loudness": 8.605259012125721
+  },
+  "timings": {
+   "load_and_proxy": 27.932671785354614,
+   "score_and_probe_shortlist": 241.38013005256653,
+   "local_search": 282.57643127441406
+  }
+ },
+ {
+  "name": "synth_day0712_case006_phoenix",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 0.8574833351572639,
+  "best_score": 6.302881120693069,
+  "best": {
+   "score": 6.302881120693069,
+   "proxy": 5.420455528298517,
+   "probe": 4.32935704204586,
+   "refined": true,
+   "lat": 33.3659134298466,
+   "lon": -111.83718466868638,
+   "start": 1752347812.348745,
+   "found": [
+    "PC12:ac06c3@1534m z9.1+0s"
+   ],
+   "missed": 0,
+   "shadowed": 0,
+   "jets": "1.7/3",
+   "loudness": 1.9931355210845823
+  },
+  "timings": {
+   "load_and_proxy": 73.3633041381836,
+   "score_and_probe_shortlist": 674.97602891922,
+   "local_search": 566.404025554657
+  }
+ },
+ {
+  "name": "synth_day0712_case005_denver",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 0.17098368439613942,
+  "best_score": 4.733552406674557,
+  "best": {
+   "score": 4.733552406674557,
+   "proxy": 4.327835508454883,
+   "probe": 3.506879542297898,
+   "refined": true,
+   "lat": 39.47470012625398,
+   "lon": -104.68591966120935,
+   "start": 1752345339.557515,
+   "found": [
+    "B407:aa7ba5@1715m z4.2-6s"
+   ],
+   "missed": 3,
+   "shadowed": 0,
+   "jets": "1.0/3",
+   "loudness": 3.3487483540211365
+  },
+  "timings": {
+   "load_and_proxy": 73.80567455291748,
+   "score_and_probe_shortlist": 1043.8587346076965,
+   "local_search": 1203.627140045166
+  }
+ },
+ {
+  "name": "synth_day0115_case000_centre_island_ny",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 0.7486876351740079,
+  "best_score": 8.427855289036522,
+  "best": {
+   "score": 8.427855289036522,
+   "proxy": 6.663292977142682,
+   "probe": 7.942216108218759,
+   "refined": true,
+   "lat": 40.78983310327495,
+   "lon": -73.835299506174,
+   "start": 1736968067.7332926,
+   "found": [],
+   "missed": 0,
+   "shadowed": 0,
+   "jets": "9.8/26",
+   "loudness": 8.427855289036522
+  },
+  "timings": {
+   "load_and_proxy": 41.44107246398926,
+   "score_and_probe_shortlist": 213.50197505950928,
+   "local_search": 280.73575162887573
+  }
+ },
+ {
+  "name": "synth_day0712_case009_ames_ia",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 0.10180437470896742,
+  "best_score": 5.983557050856772,
+  "best": {
+   "score": 5.983557050856772,
+   "proxy": 2.6285276736248786,
+   "probe": 5.386971640242435,
+   "refined": true,
+   "lat": 41.998523743792845,
+   "lon": -93.61576245357024,
+   "start": 1752338068.2568443,
+   "found": [
+    "M20P:a196fe@858m z16.0+8s",
+    "P28A:a4ed07@1105m z22.5+6s",
+    "M20P:aab1a9@913m z4.6+6s"
+   ],
+   "missed": 3,
+   "shadowed": 0,
+   "jets": "0.0/0",
+   "loudness": -0.0
+  },
+  "timings": {
+   "load_and_proxy": 19.44736361503601,
+   "score_and_probe_shortlist": 379.1203246116638,
+   "local_search": 563.3111510276794
+  }
  }
 ]
