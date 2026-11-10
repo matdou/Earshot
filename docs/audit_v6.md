@@ -57,14 +57,18 @@ truth scores 8.2, so it could not be located anyway.
 
 ### 3.3 The number of hypotheses N is a heuristic, not a bound (decide; state it honestly)
 N = box / (pi 250^2 m^2) x window / 5 s = 2.6e7 assumes hypotheses closer than the "peak width" are one try.
-Markov + union bound does not grant that: the search can return any point of a 50 m x 1 s lattice, 1.0e10 points,
-threshold 26.1; counted at the finest search steps (100 m, 2 s): 1.3e9, threshold 24.0. With 26.1, New York
-(20.7) is no longer located; LA, Wichita, Chicago remain.
+Markov + union bound does not grant that: it needs every point the search can return. Those are places on
+multiples of 250 m plus a last step of -100 / 0 / +100 m per axis, and starts on multiples of 5 s plus
+-2 / 0 / +2 s: 27 points per 250 m x 250 m x 5 s cell, 2.2e9 in all, threshold 24.5 (first draft of this audit
+said 1.0e10 and 26.1, counting a full 50 m x 1 s lattice the search does not reach). With 24.5, New York (20.7)
+is no longer located; LA, Wichita, Chicago remain.
 In the other direction the bound is very loose: at random wrong hypotheses P(llr >= t) is ~45 times below
 Markov's 1/t for t = 1..5 (6,000 samples), and the highest null score of a searched run is 9.9 against 20.1.
 So the claim "p <= 0.05" is safe in practice with a large margin, but the written derivation (2.6e7) is not
-rigorous. Options: (a) keep 2.6e7 and call it an effective count validated by nulls; (b) use the lattice count
-(rigorous, costs 6 points); (c) calibrate on the recording itself (section 5.2), which needs no N at all.
+rigorous. Options: (a) keep 2.6e7 and call it an effective count validated by nulls; (b) use the reachable
+count (rigorous, costs 4.4 points); (c) calibrate on the recording itself (section 5.2), which needs no N at all.
+From v6.1 the search reports both: `p_value` (effective count, used for the verdict) and `p_strict` (reachable
+count, `earshot.verdict.n_reachable`).
 
 ### 3.4 Score model: two inconsistencies that cost evidence at the truth (fix, then re-check nulls)
 - **Timing error beyond the tested window is scored as a miss.** `prop_llr_marginal` gives the 16 % prior mass
