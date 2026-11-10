@@ -1,115 +1,144 @@
 # Earshot
 
-Locate where (and when) an outdoor recording was made, from the Doppler curves of aircraft in it,
-matched against archived ADS-B flight tracks.
+Find out where and when an outdoor recording was made, from the aircraft you can hear in it.
 
-Status: research prototype. See `docs/feasibility.md` for what works, what does not, and the numbers.
-The research plan is `docs/plan.md`.
+Aircraft broadcast their position every second (ADS-B), and the archives are public. A propeller plane or a
+helicopter passing by leaves a falling tone in a recording (Doppler); a jet leaves a bump in loudness. For any
+candidate place and start time, the archived flight tracks say exactly which tones and bumps the recording should
+contain, and when. Earshot scores how well the recording fits, and turns the score into a probability.
+
+Status: research prototype. Tested on rendered recordings (real traffic, real background noise, simulated
+aircraft sound); the test on real recordings is in progress. Numbers and caveats are below.
+
+## Three questions
+
+| Question | You give | It needs | On 10 test recordings | Wrong answers |
+|---|---|---|---|---|
+| **Verify**: was it recorded here, at this time? | place, time | one clear flyby | 10 of 10 true claims supported | 4 of 1,780 false claims supported (0.2 %) |
+| **Locate** with the file's timestamp | area (60 km box), time to +-5 s | about 3 aircraft | 7 of 10 located, all within 280 m | see Results |
+| **Locate blind** | area (60 km box), time to +-1 h | about 4 aircraft | 5 of 10 located, all within 262 m | 0 of 30 searches with no right answer |
+
+The same score answers all three. What changes is how many places and times are tried: the more hypotheses, the
+more evidence it takes to rule out luck. A recording with a single flyby cannot be found on a map, but a claim
+about it can be checked.
 
 ## Quick start
 
 ```bash
 pip install numpy scipy pandas pyarrow matplotlib soundfile pillow scikit-learn pytest
-
-# 1. one day of ADS-B (adsb.lol, any day since 2023), cut to a region; ~4 GB download
-scripts/fetch_adsblol_day.sh 2026.09.08 40.2,41.6,-74.7,-72.3 data/adsb_20260908_nyc.parquet 25000
-
-# 2. everything else in one command: spectrogram, flyby events, loudness, blind place + time search
-python scripts/run_pipeline.py recording.m4a data/adsb_20260908_nyc.parquet \
-    --center 40.85 -73.5 --half-km 75 --t-from <unix> --t-to <unix> --out results/myrun
 ```
 
-The result line gives the best location, start time, and a calibrated verdict
-(`located` p < 0.05, `ambiguous`, or `no match`).
+One day of ADS-B traffic for a region (adsb.lol archive, any day since 2023; a few GB of download):
+
+```bash
+python scripts/fetch_adsblol_day.py 2025.07.15 24,50,-125,-66 data/adsb_20250715_conus_low.parquet 15000
+```
+
+Was this recorded at this place, starting at this time? Add `--pos-tol 250 --time-tol 5` if the claim is only
+that precise:
+
+```bash
+python -m earshot verify recording.m4a data/adsb_20250715_conus_low.parquet \
+    --lat 32.72799 --lon -96.72247 --time 2025-07-15T21:13:59Z
+```
+
+```
+SUPPORTED: the recording fits this place and time.
+  claim: 32.72799, -96.72247, start 2025-07-15 21:13:59 UTC
+  chance that a wrong place or time fits this well: 1 in 29,926,627 (p = 3.3e-08, score 17.2)
+  propeller aircraft and helicopters heard where predicted: 1 (B06 at 1.2 km); loudness peaks matched to jets: 9 (of 18 jets passing)
+```
+
+Where was it recorded? With the file's timestamp (a phone clock is good to a few seconds):
+
+```bash
+python -m earshot locate recording.m4a data/adsb_20250715_conus_low.parquet \
+    --near 32.78 -96.80 --radius-km 30 --time 2025-07-15T21:13:59Z --time-tol 5
+```
+
+Without a timestamp, give a window instead: `--from 2025-07-15T20:00Z --to 2025-07-15T22:00Z`.
+
+Answers: `SUPPORTED` / `CONTRADICTED` / `UNDETERMINED` for a claim; `LOCATED` / `AMBIGUOUS` / `NO MATCH` for a
+search, each with the probability that luck alone would do as well, and the aircraft the answer rests on.
+A verification takes about 2 minutes, a search with a timestamp 3-30 minutes, a blind search 10-60 minutes.
+`python scripts/explain.py` draws what each aircraft contributes at a given place.
+
+## Results (rendered recordings, 30 minutes each, 10 US regions)
+
+Verify (`scripts/verify_eval.py`, `results/verify_eval/`):
+
+| Claim | Supported | Contradicted | Undetermined |
+|---|---|---|---|
+| true place and start, exact (10) | 10 | 0 | 0 |
+| true, stated 150 m and 3 s off, checked with tolerances (10) | 9 | 0 | 1 |
+| false: random place and start (1,500) | 4 | 698 | 798 |
+| false: true place, 10-45 min off (80) | 0 | 51 | 29 |
+| false: true start, 3-25 km off (200) | 0 | 108 | 92 |
+
+A claim 250 m off is still supported 95 % of the time, 500 m off 88 %, 1 km off 40 %, 2 km off 10 %; 5 s off
+95 %, 20 s off or more never.
+
+Locate (`results/e5c_runs/cases_dense_v6_2*.jsonl`, `negatives_v6_2*.json`):
+
+| Recording | With timestamp (+-5 s) | Blind (+-1 h) |
+|---|---|---|
+| Los Angeles | located, 103 m | located, 103 m |
+| Seattle | located, 40 m | located, 40 m |
+| Chicago | located, 199 m | located, 262 m |
+| Wichita | located, 83 m | located, 123 m |
+| New York | located, 280 m | located, 229 m |
+| Phoenix | located, 268 m | ambiguous (best guess 144 m off) |
+| Dallas | located, 238 m | ambiguous (best guess 202 m off) |
+| Denver | ambiguous (best guess 158 m off) | no match |
+| Atlanta | no match | no match |
+| Ames | no match | no match |
+| searches with no right answer (30) | (running) | 0 located; highest score 13.1, needed 20.1 |
+
+What these numbers are not: a test on unseen data (the method was developed on these 10 recordings; 40 held-out
+ones are task T22), or a test on real audio (task T23). On the one real recording tried so far (a phone memo with
+a single tracked flyby) a blind search found nothing, as the table predicts; a verification has not been run yet.
 
 ## How it works
 
-1. **Audio** (`earshot/audio.py`): whitened 40–450 Hz spectrogram.
-2. **Events** (`earshot/events.py`): Doppler sweeps of propeller aircraft and helicopters.
-3. **Traffic** (`earshot/adsb.py`, `earshot/traffic.py`, `earshot/terrain.py`): flight tracks in a local
-   frame, with an engine-class filter and ground elevation.
-4. **Physics** (`earshot/physics.py`): exact retarded-time Doppler on real trajectories, with wind.
-5. **Search** (`scripts/blind_time_search.py`): event pairs are joined to flight pairs, which gives
-   candidate (place, start) pairs. These are scored cheaply, screened, refined, and scored with every
-   piece of evidence:
-   - Doppler fit (`earshot/search.py`);
-   - jet loudness timing (`earshot/loudness.py`);
-   - silence where loud props should be heard;
-   - faint extra flybys found along predicted curves (`earshot/trackscore.py`).
-6. **Verdict** (`earshot/verdict.py`): the winner's lead compared with the score tail of wrong candidates.
+1. **Audio** (`earshot/audio.py`, `earshot/loudness.py`): a whitened 40-450 Hz spectrogram, and loudness peaks.
+2. **Traffic** (`earshot/adsb.py`, `earshot/traffic.py`): flight tracks around the candidate place, propeller /
+   helicopter / jet.
+3. **Prediction** (`earshot/physics.py`, `earshot/score.py`): the Doppler curve each aircraft would draw in the
+   spectrogram from a given place, with the sound's travel time.
+4. **Score** (`earshot/locate.py` `full_score`, `earshot/evidence.py`): for each propeller aircraft or helicopter
+   in range, is its curve brighter from here than from 1.5 km away? For each jet, is there a loudness peak when
+   it passes? Each answer is a likelihood ratio built from measured probabilities: how often an aircraft at that
+   distance is heard (`scripts/fit_likelihoods.py`), how far heard times are from ADS-B times
+   (`scripts/timing_error_law.py`), and how often the test matches a wrong flight on this very recording
+   (`calibrate_chance`).
+5. **Search** (`earshot/locate.py` `search`): a cheap first pass over every place and start, the full score on
+   the best 100, a local search around the best 15.
+6. **Verdict** (`earshot/verdict.py`): p = number of hypotheses x exp(-score) bounds the chance that a wrong
+   answer scores this high. Nothing is tuned to make cases pass.
 
-All thresholds live in `earshot/config.py` or in script arguments.
+## Limits
 
-## Timings, repeat runs and profiling
+- Needs aircraft with ADS-B passing within a few kilometres: about 4 % of the US has at least one propeller
+  aircraft within 2.5 km per half hour (`docs/data_science.md` 3.4). Cities near general-aviation airports and
+  under arrival routes work; the open countryside mostly does not.
+- A single aircraft gives a line of possible places, not a point: enough to verify, not to locate.
+- The probabilities for "how often is an aircraft heard" come from rendered audio; real recordings will differ.
+- A blind search over more than a day or more than a region needs more evidence, by a known amount (each tenfold
+  increase in area or time costs 2.3 points of score).
 
-`run_pipeline.py`, `blind_time_search.py` and `tbd_search.py` print progress and
-write `OUT/timings.json` after each completed stage. Each entry reports wall
-seconds and whether the stage ran, was cached, or failed. Search progress is
-visible when launched through the pipeline.
+## Where things are
 
-Repeat the same command with the same `--out` directory to resume. Search
-checkpoints cover prepared tracks, closest-approach tables, event-pair scores,
-candidate screening and candidate refinement. An interrupted stage runs again;
-completed stages are reused. Add `--no-cache` to recompute for comparison.
-The event-based search checkpoints initial scoring every 10,000 candidates;
-`--score-batch-size` changes that interval without dropping candidates.
-Checkpoints are stored in `OUT/.cache/` and can be removed to reclaim disk space.
-Use a separate output directory for simultaneous runs.
-
-Cache keys include input content hashes, parameters, Python/numerical-library
-versions, and source hashes for `earshot/` and `scripts/`. Changing code
-conservatively invalidates all computation checkpoints. Pipeline audio features
-remain reusable when only the search window changes. Existing output files
-without a matching checkpoint are regenerated; modified output files are detected.
-Local checkpoints use pickle and should only be loaded from directories you control.
-
-The flight fetcher now obtains the actual archive-part list from the GitHub release,
-verifies completed downloads by SHA-256, and caches regional extraction. It writes
-timings under `OUT.parquet.work/timings.json`. Failed transfers are not treated as
-complete archives. Use `--refresh` to fetch the release and archives again.
-Old downloads without completion receipts are fetched once by the new downloader.
-Activate the Python environment first, or set `PYTHON=.venv/bin/python` when using
-the shell wrapper.
-
-For a small repeatable benchmark, requiring no downloads:
-
-```bash
-python scripts/benchmark_search.py --out data/performance/run1 --search
-```
-
-This creates five minutes of synthetic spectral data with two flights, profiles
-seven candidate scores, and runs both search CLIs twice on an 8 km box and a
-20-second start window. Use a new output directory for cold/warm comparisons.
-It writes `benchmark.json`, `profile.txt`, and `score.prof`. These are performance
-and numerical checks, not a real-world accuracy benchmark. No search thresholds
-or shortlist sizes were reduced in the production defaults.
-
-Measured changes and limitations are in [the performance report](results/performance/REPORT.md).
-
-## Experiments
-
-| Script | Question |
+| | |
 |---|---|
-| `e1_identifiability.py` | how precise can one flyby be (Cramér–Rao) |
-| `e2_real_traffic.py` | how often a random US spot hears usable flybys, and is located (simulated audio) |
-| `e3_real_audio.py`, `e4_codecs.py` | can tones be measured in real aircraft audio; do codecs remove them |
-| `audit_flights.py`, `jet_loudness.py` | which aircraft are audible in a real recording |
-| `gt_aerosonic.py`, `gt_tailor.py` | predicted against real curves on ground truth |
-| `e5_blind_synthetic.py` | blind tests of the full pipeline on synthetic recordings |
-| `negatives.py` | the same pipeline on recordings with no right answer (false "located" rate) |
-| `rerun_evals.sh TAG` | all of the above for the current code; run it again after a crash to resume |
-| `explain.py` | why one (place, start) beats another: per-flight score terms, unexplained sweeps, figure |
-| `progress.py` | stage and % of each running search (`watch -n 30 python scripts/progress.py`) |
+| `earshot/` | the method (`locate.py`, `evidence.py`, `verdict.py`) and the command line (`cli.py`) |
+| `scripts/` | evaluation, fits, explanations, data; `scripts/README.md` says which is which |
+| `docs/data_science.md` | every measurement and finding, with sample sizes |
+| `docs/audit_v6.md` | a critical review of the method and what it changed |
+| `docs/handoff.md` | current state and next steps |
+| `docs/intern_tasks_next.md` | open tasks |
+| `tests/` | `python -m pytest -q tests` |
 
-## Figures
-
-Every figure is saved with the data it shows, so its look can change without recomputing: `NAME.png`, the
-numbers in `NAME.json`, and everything drawn in `NAME_plot.npz` (committed; `results/**/*_plot.npz` is not
-ignored). Redraw, e.g. `python scripts/plot_explain.py results/explain/denver_truth_vs_old_winner_plot.npz
---out new.png --cmap viridis --width 12`.
-
-## Tests
-
-```bash
-python -m pytest -q tests
-```
+Searches write checkpoints in `OUT/.cache`; the same command again resumes. Figures are saved with their data
+(`NAME.png`, `NAME.json`, `NAME_plot.npz`) and can be redrawn with `scripts/plot_explain.py`.
+Privacy: never commit audio, ADS-B data, or anyone's recording results or coordinates (`results/user_rec/` is
+ignored by git).
