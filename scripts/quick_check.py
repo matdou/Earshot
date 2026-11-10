@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 from e2_real_traffic import REGIONS  # noqa: E402
-from earshot.adsb import engine_class, flights, load_day  # noqa: E402
+from earshot.adsb import engine_class, flights, load_box  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
 from earshot.loudness import Loudness  # noqa: E402
 from earshot.terrain import elevation  # noqa: E402
@@ -38,7 +38,8 @@ def tracks(case, t, day, lat0, lon0, half, t_from, t_to):
     if os.path.exists(path):
         return pickle.load(open(path, "rb"))
     ground = float(elevation(lat0, lon0))
-    segs = flights(load_day(day), lat0, lon0, half, t_from - 400, t_to + t["dur"] + 400, ground_m=ground,
+    segs = flights(load_box(day, lat0, lon0, half, t_from - 400, t_to + t["dur"] + 400),
+                   lat0, lon0, half, t_from - 400, t_to + t["dur"] + 400, ground_m=ground,
                    keep=("prop", "rotor", "unknown", "jet"))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     pickle.dump(segs, open(path, "wb"))

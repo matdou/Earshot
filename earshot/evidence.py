@@ -6,7 +6,7 @@ honest likelihood ratio: E[LR | H0] = 1, so nothing here is a hand-set reward or
 
 Props (tonal evidence): each aircraft within 9 km is tested at time shifts within +-TIME_SLACK of its predicted
 curve (spatial contrast z > Z_FOUND = found at that shift), and its likelihood ratio is averaged over the
-measured law of timing errors (prop_llr_marginal).
+measured law of timing errors (prop_llr_each).
   found:     log(p_prop(r) / p_chance)        not found:  log((1 - p_prop(r)) / (1 - p_chance))
   p_prop(r) = P(found | right place, slant range r), fitted (scripts/fit_likelihoods.py); p_chance =
   P(found | wrong place) at random wrong places (T8, upper 95 % limit).
@@ -159,21 +159,27 @@ def prop_llr(found, r, p_chance=None):
     return float(np.sum(np.where(f, np.log(ph / pc), np.log((1 - ph) / (1 - pc)))))
 
 
-def prop_llr_marginal(found, r, p_chance=None):
-    """Per-aircraft likelihood ratio averaged over the law of timing errors.
+def prop_llr_each(found, r, p_chance=None):
+    """Per-aircraft log likelihood ratio, averaged over the law of timing errors.
 
     found[i, s]: aircraft i's curve found (z > Z_FOUND) at timing shift SLACK_SHIFTS[s]. If the true timing error
-    is the shift s, the test at s is the right-place test (found with p_prop(r)) and its chance rate is the
-    single-test rate p_chance; errors beyond the window leave the flight unheard. So
-        LR_i = sum_s pi_s LR(found[i, s]) + pi_out LR(not found)
-    with pi the Laplace prior. E[LR_i | wrong place] = 1 by linearity, whatever the correlation between nearby
-    shifts, so the union bound stays valid; large shifts get small weight, so timing still pins the place.
-    Returns the sum of log LR_i."""
+    is the shift s, the test at s is the right-place test (found with p_prop(r)) and the other shifts behave as at
+    a wrong place; if the error is beyond the window, every tested shift behaves as at a wrong place, so the
+    likelihood ratio of that case is 1. The mixture over the Laplace prior pi:
+        LR_i = sum_s pi_s LR(found[i, s]) + pi_out
+    E[LR_i | wrong place] = 1 by linearity, whatever the correlation between nearby shifts, so the union bound
+    stays valid; large shifts get small weight, so timing still pins the place. (Until v6.1 the out-of-window
+    mass was scored as a miss, (1 - p) / (1 - p_chance): still honest, but a missed close aircraft cost 2.5
+    instead of 1.5.)"""
     if len(r) == 0:
-        return 0.0
+        return np.zeros(0)
     pc = (globals()["p_chance"](r) if p_chance is None else np.full(len(r), p_chance))[:, None]
     f = np.asarray(found, bool).reshape(len(r), -1)
     ph = np.clip(p_prop(np.asarray(r, float)), 1e-6, 1 - 1e-6)[:, None]
     lr_s = np.where(f, ph / pc, (1 - ph) / (1 - pc))
-    lr = (lr_s * SHIFT_W[None, :]).sum(1) + SHIFT_W_OUT * ((1 - ph[:, 0]) / (1 - pc[:, 0]))
-    return float(np.log(lr).sum())
+    return np.log((lr_s * SHIFT_W[None, :]).sum(1) + SHIFT_W_OUT)
+
+
+def prop_llr_marginal(found, r, p_chance=None):
+    """Sum over aircraft of prop_llr_each."""
+    return float(prop_llr_each(found, r, p_chance).sum())

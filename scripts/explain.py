@@ -22,7 +22,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from tbd_search import C, PROP_R, Z_FOUND, curve_map, flight_zs, jet_score, trim  # noqa: E402
+from tbd_search import C, EDGE_S, PROP_R, Z_FOUND, curve_map, flight_zs, jet_score, prop_evidence, trim  # noqa: E402
 from earshot import evidence as ev  # noqa: E402
 from earshot.adsb import engine_class, flights  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
@@ -43,8 +43,11 @@ def shift_note(e):
 def terms(sp, logpow, ld, props, jets, O, start, exclusive_s=20.0):
     """The terms full_score sums (same rules, same order), one dict per tested flight."""
     tested = []
+    dur_sp = float(sp.t[-1])
     for seg in props:
-        if np.linalg.norm(seg.xyz - O, axis=1).min() > PROP_R:
+        d = np.linalg.norm(seg.xyz - O, axis=1)
+        k0 = int(np.argmin(d))
+        if d[k0] > PROP_R or not (EDGE_S <= seg.t[k0] + d[k0] / C - start <= dur_sp - EDGE_S):
             continue
         tseg = trim(seg, O)
         if len(tseg.t) < 3:
@@ -63,15 +66,11 @@ def terms(sp, logpow, ld, props, jets, O, start, exclusive_s=20.0):
             best[e["source"]] = e
     dropped = [e for e in tested if best[e["source"]] is not e]
     tested = list(best.values())
-    credited = set()
-    for i in sorted(range(len(tested)), key=lambda i: -tested[i]["z"]):
-        if tested[i]["z"] > Z_FOUND and all(abs(tested[i]["heard_s"] - tested[j]["heard_s"]) > exclusive_s for j in credited):
-            credited.add(i)
+    llr, credited, shadowed = prop_evidence([(e["heard_s"], e["z"], e["r"], e["zs"]) for e in tested], None, exclusive_s)
     for i, e in enumerate(tested):
         e["heard"] = i in credited
-        fm = (e["zs"] > Z_FOUND) if e["heard"] else np.zeros(len(e["zs"]), bool)
-        e["points"] = ev.prop_llr_marginal(fm[None, :], np.array([e["r"]]))
-        e["note"] = "" if e["heard"] or e["z"] <= Z_FOUND else "z > 4 but its sweep is claimed by a stronger flight"
+        e["points"] = float(llr[i])
+        e["note"] = "z > 4 but its sweep is claimed by a stronger flight: left out" if i in shadowed else ""
     for e in dropped:
         e.update(heard=False, points=0.0, note="same sound source as a stronger piece / aircraft")
     # jets: the loudness evidence is one point-process likelihood ratio (earshot.evidence.jet_llr), which does not

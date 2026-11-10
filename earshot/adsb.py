@@ -41,6 +41,33 @@ def load_day(path: str, bbox=None) -> pd.DataFrame:
     return df
 
 
+def load_box(path: str, lat0, lon0, half_km, t0, t1, margin_km=6.0) -> pd.DataFrame:
+    """The rows of a day archive that `flights` / `segments_in_box` use for this box and window, read one
+    parquet row group at a time (a CONUS day is ~4 GB as one table; this keeps well under 1 GB). Same cut as
+    segments_in_box (box + margin, window +-60 s), so the flight segments are the same as from load_day."""
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+    dlat = (half_km + margin_km) / 111.0
+    dlon = dlat / np.cos(np.deg2rad(lat0))
+    f = pq.ParquetFile(path)
+    parts = []
+    for i in range(f.metadata.num_row_groups):
+        tb = f.read_row_group(i)
+        m = pc.and_(pc.and_(pc.greater_equal(tb["t"], t0 - 60), pc.less_equal(tb["t"], t1 + 60)),
+                    pc.and_(pc.and_(pc.greater_equal(tb["lat"], lat0 - dlat), pc.less_equal(tb["lat"], lat0 + dlat)),
+                            pc.and_(pc.greater_equal(tb["lon"], lon0 - dlon), pc.less_equal(tb["lon"], lon0 + dlon))))
+        tb = tb.filter(m)
+        if tb.num_rows:
+            d = tb.to_pandas()
+            for c in ("hex", "type", "src"):  # plain strings: row groups have different dictionaries
+                if c in d:
+                    d[c] = d[c].astype(object)
+            parts.append(d)
+    if not parts:
+        return f.schema_arrow.empty_table().to_pandas()
+    return pd.concat(parts, ignore_index=True)
+
+
 def flights(df, lat0, lon0, half_km, t0, t1, cfg: AdsbConfig = AdsbConfig(), ground_m=0.0,
             keep=("prop", "rotor", "unknown")):
     segs = segments_in_box(df, lat0, lon0, half_km, t0, t1, ground_m=ground_m, max_gap=cfg.max_gap_s)
