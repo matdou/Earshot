@@ -104,6 +104,8 @@ def main():
     ap.add_argument("--procs", type=int, default=2)
     ap.add_argument("--kinds", default="real,noair,synth")
     ap.add_argument("--resume", action="store_true", help="keep finished runs already in OUT")
+    ap.add_argument("--max-runs", type=int, help="do at most this many of the remaining runs, then stop (a batch "
+                    "longer than the 2 h limit of a background task is run in chunks with --resume)")
     a = ap.parse_args()
     kinds = a.kinds.split(",")
     todo = [j for j in jobs() if ("synth" in j and "noair" in kinds) or ("synth" not in j and "real" in kinds)]
@@ -118,7 +120,8 @@ def main():
     rows = json.load(open(a.out)) if a.resume and os.path.exists(a.out) else []
     todo = [j for j in todo if j["name"] not in {r["name"] for r in rows if r["verdict"] != "error"}]
     rows = [r for r in rows if r["verdict"] != "error"]
-    print(f"{len(todo)} runs to do", flush=True)
+    print(f"{len(todo)} runs to do" + (f", {a.max_runs} now" if a.max_runs and len(todo) > a.max_runs else ""), flush=True)
+    todo = todo[:a.max_runs] if a.max_runs else todo
     with Pool(a.procs, maxtasksperchild=1) as pool:
         for r in pool.imap_unordered(run, todo):
             rows.append(r)
