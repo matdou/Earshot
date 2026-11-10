@@ -54,5 +54,55 @@
    "score_and_probe_shortlist": 630.9258496761322,
    "local_search": 505.9602086544037
   }
+ },
+ {
+  "name": "synth_wrong_time_case002_dallas",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 0.18361629536936874,
+  "best_score": 7.544286421124575,
+  "best": {
+   "score": 7.544286421124575,
+   "proxy": 5.703101652621053,
+   "probe": 7.007249964882966,
+   "refined": true,
+   "lat": 32.767409497517136,
+   "lon": -96.73582047681441,
+   "start": 1752602159.8303902,
+   "found": [],
+   "missed": 0,
+   "jets": "5.6/19",
+   "loudness": 7.544286421124575
+  },
+  "timings": {
+   "load_and_proxy": 87.19023895263672,
+   "score_and_probe_shortlist": 615.3188152313232,
+   "local_search": 262.6466932296753
+  }
+ },
+ {
+  "name": "synth_wrong_time_case004_chicago",
+  "verdict": "no match",
+  "p": 1.0,
+  "margin": 0.0589311681172795,
+  "best_score": 7.880058762956466,
+  "best": {
+   "score": 7.880058762956466,
+   "proxy": 10.725030953336068,
+   "probe": 7.715398432071942,
+   "refined": true,
+   "lat": 41.97352944701555,
+   "lon": -87.62214877081392,
+   "start": 1752583111.6296055,
+   "found": [],
+   "missed": 0,
+   "jets": "9.0/20",
+   "loudness": 7.880058762956466
+  },
+  "timings": {
+   "load_and_proxy": 68.53580164909363,
+   "score_and_probe_shortlist": 143.47886991500854,
+   "local_search": 117.9199857711792
+  }
  }
 ]
