@@ -322,6 +322,57 @@ the start known to +-2 min it is 16.7; with the place known to 10 km as well, 12
 would add about 1.5 per strong detection (of the aircraft found at the truth 45 % have z > 8; at wrong places
 z > 8 occurs in 0.05-0.09 % of tests within 2 km, 0 of 99,000 beyond), limited by the size of the null sample.
 
+### 4.4 v6.1 batch (10 cases, 30 nulls, 2026-11-10) and the chance rate per recording
+`results/e5c_runs/cases_dense_v6_1.jsonl`, `negatives_v6_1.json` (code at commit e121d12).
+
+| Case | Verdict | Score | Lead | Error | v6 |
+|---|---|---|---|---|---|
+| Los Angeles | located | 55.4 | 48.2 | 103 m | located |
+| Seattle | located | 39.4 | 31.5 | 72 m | no match (31.6 km) |
+| Chicago | located | 39.1 | 14.9 | 262 m | ambiguous |
+| Wichita | located | 31.0 | 24.5 | 183 m | located |
+| New York | located | 20.7 | 9.9 | 229 m | located |
+| Phoenix | ambiguous | 19.1 | 2.9 | 144 m | ambiguous |
+| Dallas | ambiguous | 17.3 | 1.9 | 202 m | ambiguous |
+| Denver | no match | 13.8 | 6.6 | 808 m | no match |
+| Atlanta | no match | 10.0 | 2.5 | 1.8 km | no match |
+| Ames | no match | 4.4 | 0.1 | 23.8 km | no match |
+
+5 located (v6: 3), all within 262 m. With the strict count (threshold 24.5) four remain; New York does not.
+**Nulls: 30 of 30 "no match"**, best score per null: median 8.2 (v6: 7.1), highest 15.3 (v6: 13.8), then 13.9,
+11.2, 10.4, 9.7; mean rise over v6 1.2. The highest, Atlanta's recording against 07-12 traffic (6.1 in v6), is a
+place in an airport pattern: 13 props within ~1 km in 30 min, 8 found (z 4.1-6.5, several at +-6..8 s), 5 missed.
+The misses now cost 1.5 each instead of 2.5: the exact timing mixture gives the 16 % of real timing errors beyond
++-9 s their due, but the renders have ~1 s timing errors, so on renders it mostly makes wrong places cheaper.
+Margin to the threshold: 4.8 (v6: 6.3).
+
+**Chance rate of the tonal test by recording** (`scripts/chance_by_recording.py`,
+`results/likelihood_fit/chance_by_recording.json`: each recording against 07-12 traffic, 150 wrong hypotheses
+200-1500 m from real tracks, 12,000-25,000 tests each). Rate as a multiple of the pooled upper limit the score
+used (0.86 %, 2.04 %, 0.68 %, 0.15 %, 0.10 % for < 0.5, 0.5-1, 1-2, 2-4, 4-9 km):
+
+| Recording | tonal aircraft in it | < 0.5 km | 0.5-1 | 1-2 | 2-4 | 4-9 km |
+|---|---|---|---|---|---|---|
+| New York | 2 | 0.2 | 0.2 | 0.0 | 0.8 | 1.2 |
+| Dallas | 1 | 0.4 | 1.0 | 1.6 | 0.0 | 0.0 |
+| Denver | 2 | 0.9 | 0.8 | 1.1 | 1.0 | 1.6 |
+| Phoenix | 3 | 1.1 | 0.4 | 1.1 | 0.2 | 0.8 |
+| Ames | 3 | 5.3 | 0.8 | 3.3 | 0.0 | 0.9 |
+| Atlanta | 5 | 0.8 | 0.9 | 0.1 | 1.1 | 0.0 |
+| Chicago | 6 | 0.2 | 0.5 | 3.8 | 1.4 | 3.3 |
+| Wichita | 8 | 6.3 | 2.2 | 0.4 | 1.9 | 9.0 |
+| Seattle | 13 | 2.4 | 3.0 | 2.0 | 1.2 | 4.8 |
+| Los Angeles | 16 | 1.6 | 1.4 | 1.9 | 2.3 | 1.2 |
+
+Pooled over the 10 recordings: 1.13 %, 2.24 %, 0.93 %, 0.17 %, 0.20 %: above the "upper 95 %" limit in every
+bin. The limit was a binomial one over all tests of the 20 fit cases, as if every recording had the same rate
+(the mistake rule 2 of section 6 warns against: the unit is the recording, not the test). The rate is a property
+of the recording: recordings full of real sweeps (Seattle, Wichita, LA) match wrong flight paths 2-9 times more
+often. Atlanta is at or below the pooled rate: its null of 15.3 is not explained by its chance rate, it is what
+the search finds in a dense pattern, which the count of hypotheses pays for.
+Consequence for v6 / v6.1: in sweep-rich recordings each chance find is over-credited by ln(2..9) = 0.7-2.2;
+their scores and p-values are optimistic. v6.2 measures the chance rate on the recording itself (4.5).
+
 ## 5. Distribution assumptions to test
 
 - **Flyby counts per 30 min are Poisson?** Traffic is bursty (training circuits, morning peaks, weekends,
