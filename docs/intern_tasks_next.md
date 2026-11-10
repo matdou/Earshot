@@ -345,3 +345,72 @@ Quantities (reuse T8, T9, T10, T16, T5 results where they exist; say which, and 
 Rules: define every sample from the data you have, not from what the method found; intervals by site / case /
 recording, not by pass; separate synthetic from real; say what is assumed (independence, constant rates) and
 test it where possible (T8 did this well). Every number traced to a committed CSV. Start with 2, 3 and 7.
+
+## Tasks of 2026-11-10 (after v6.2 and the command line)
+
+State: the method is frozen at v6.2 and has one front door, `python -m earshot verify | locate`
+(`earshot/cli.py`; README). Work against `claude/keen-johnson-npwf7r`, one PR per task. These tasks are
+repetitive on purpose: follow the steps, change no scoring code (`earshot/locate.py`, `earshot/evidence.py`,
+`earshot/verdict.py`), and when something fails, report it with the output instead of working around it.
+At most 4 searches in parallel (each uses ~0.6 GB); a background job may run 2 hours, so run batches in
+steps (`scripts/rerun_evals.sh` shows how; every runner has `--resume`).
+
+### T21. Move the history scripts out of the way (no behaviour change)
+`scripts/README.md` lists 30 scripts under "History". Move them to `scripts/history/` with `git mv`, one commit
+per group (old pipeline; e1-e4 experiments; rescoring helpers; old data fetchers).
+- Each moved script finds the package through `sys.path.insert(0, <repo root>)`: after the move the path is one
+  level deeper; also add `scripts/` to the path, since several import each other or `e2_real_traffic.REGIONS`.
+- `benchmark_search.py`: tests import its `fixture` and `write_fixture`. Move those two functions to
+  `tests/helpers.py` first (own commit), then move the script.
+- Fix every reference: `grep -rn "<script name>" tests docs README.md scripts`.
+- Check: `python -m pytest tests -q` passes with the same number of tests as before; for each moved script,
+  `python scripts/history/NAME.py --help` (or importing it) does not fail on an import.
+Deliverable: the PR, with a table script -> new path -> how it was checked.
+
+### T22. Held-out test: 40 recordings the method has never seen (the first honest success rate)
+The 10 cases in `results/e5c` were used to develop every version. Cases 10-49 are new places and times in the
+same 10 regions (`e5_blind_synthetic.py` picks them from the case number). Do not look at intermediate results
+to change anything; this is a test.
+1. Blind, start unknown within +-1 h (renders each recording first, ~3 min each; a search takes 10-60 min):
+   `python scripts/e5_blind_synthetic.py data/adsb_20250715_conus_low.parquet results/e5h --first 10 --cases 10 --resume`
+   and the same with `--first 20`, `30`, `40` in parallel; repeat the command after a time limit, it resumes.
+2. Start known from a timestamp: the same four commands with `--time-tol 5`.
+3. Claims: `python scripts/verify_eval.py --cases results/e5h --out results/verify_eval_heldout`
+   (the glob in `main` reads `case0*.json`; extend it to all cases in a small first commit).
+4. Nulls for these recordings are not needed yet.
+Deliverable: `results/e5h/cases.jsonl`, `cases_time5.jsonl`, the truth JSONs, `results/verify_eval_heldout/`
+(no audio, no .npz), and `results/e5h/SUMMARY.md`: per case the number of props within 2.5 km, the three
+verdicts and position errors; then the rates (located and correct, located and wrong, ambiguous, no match) with
+Wilson 95 % intervals, next to the 10 development cases. A "located" more than 1 km from the truth is the most
+important thing to report: list each one with its explain figure
+(`python scripts/explain.py --case results/e5h/caseNNN_REGION`).
+
+### T23. Real recordings: verify and locate on the Eclipse sites (test set, do not tune)
+The first real-data test of the command line. For every site of `results/eclipse_pilot/passes.csv` with at
+least one prop heard within 2.5 km (T5), take the 30 min of audio around that pass and the ADS-B of the day.
+1. True claim: `python -m earshot verify AUDIO DAY --lat SITE_LAT --lon SITE_LON --time START --time-tol 60`
+   (recorder clocks are off by up to a minute; with the recorder's offset from `recorder_offsets.csv` applied,
+   also run it with `--time-tol 5`).
+2. False claims, same audio: 20 claims per recording, 5-25 km away and/or 10-45 min off (fixed seed).
+3. Locate with the timestamp: `python -m earshot locate AUDIO DAY --near LAT LON --radius-km 30 --time START
+   --time-tol 60`, with `--near` 15 km from the site in a random direction.
+Deliverable: `scripts/eclipse_verify.py`, `results/eclipse_verify/` (JSON per run, no audio) and `SUMMARY.md`:
+per recording the verdict, p, score, the aircraft line the command prints, position error for locate; then how
+many true claims are supported / undetermined / contradicted, and how many false claims are supported. A
+contradicted true claim or a supported false claim gets its explain figure and one paragraph on what happened.
+
+### T24. Follow the README on a clean machine
+Fresh clone, fresh Python environment, only what the README says. Note every step that fails or is unclear
+(missing package, wrong path, a command that needs data the README does not explain how to get). Run the
+example end to end on one case of `results/e5c` (render it with `scripts/render_e5_cases.py`).
+Deliverable: a PR that fixes the README only, and `docs/readme_check.md` with the transcript.
+
+### T25. Aircraft type table from ICAO Doc 8643 (data entry, no behaviour change)
+`earshot/adsb.py` decides jet / prop / rotor with two regular expressions ("rough working list"). Build
+`earshot/data/icao_types.csv` (designator, engine type J / T / P / E, engine count, class L / H / G / A, a
+source column) for every type that appears in the three ADS-B days we have, and `engine_class_8643(type)`
+beside the existing `engine_class` (do not replace it). Report: how many types and how many flights change
+class between the two, as a table (`results/icao_types/diff.csv`), with the 20 most frequent changes.
+Claude decides afterwards whether to switch: it changes results.
+
+Suggested order: T22 (the number we most need), T23, T21, T24, T25.
