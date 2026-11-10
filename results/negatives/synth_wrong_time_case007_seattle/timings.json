@@ -1,5 +1,5 @@
 {
-  "elapsed_seconds": 214.15046156799963,
+  "elapsed_seconds": 225.4008919529997,
   "stages": [
     {
       "stage": "fingerprint inputs and code",
@@ -589,6 +589,21 @@
     {
       "stage": "probe candidate 11/100",
       "seconds": 8.318018085999938,
+      "status": "done"
+    },
+    {
+      "stage": "probe candidate 12/100",
+      "seconds": 1.7097638299992468,
+      "status": "done"
+    },
+    {
+      "stage": "probe candidate 13/100",
+      "seconds": 3.463229369999681,
+      "status": "done"
+    },
+    {
+      "stage": "probe candidate 14/100",
+      "seconds": 6.074701405000269,
       "status": "done"
     }
   ]
