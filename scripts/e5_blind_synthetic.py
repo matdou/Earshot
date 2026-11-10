@@ -36,14 +36,18 @@ def main():
     ap.add_argument("--half-km", type=float, default=30.0)
     ap.add_argument("--method", choices=("events", "tbd"), default="tbd")
     ap.add_argument("--resume", action="store_true", help="skip cases already in OUT/cases.jsonl (after a crash)")
+    ap.add_argument("--time-tol", type=float, help="the start is known to +-S seconds (a file timestamp): search only "
+                    "that window; results go to CASE/tbd_tS and OUT/cases_timeS.jsonl")
     a = ap.parse_args()
+    sub = "tbd" if a.time_tol is None else f"tbd_t{a.time_tol:g}"
+    cases_file = f"{a.out}/cases.jsonl" if a.time_tol is None else f"{a.out}/cases_time{a.time_tol:g}.jsonl"
     os.makedirs(a.out, exist_ok=True)
     regions = a.regions.split(",")
     import pandas as pd
     day_t0 = float(np.floor(pd.read_parquet(a.day, columns=["t"]).t.median() / 86400) * 86400)
     done = set()
-    if a.resume and os.path.exists(f"{a.out}/cases.jsonl"):
-        done = {json.loads(l)["case"] for l in open(f"{a.out}/cases.jsonl") if l.strip()}
+    if a.resume and os.path.exists(cases_file):
+        done = {json.loads(l)["case"] for l in open(cases_file) if l.strip()}
     for k in range(a.first, a.first + a.cases):
         if k in done:
             continue
@@ -66,6 +70,9 @@ def main():
         # exactly on it (it was, which flattered every timing result: the score peak is only ~5 s wide)
         jitter = float(np.random.default_rng(5000 + k).uniform(0.0, 10.0))
         window = ["--t-from", str(start - a.window_h * 3600 + jitter), "--t-to", str(start + a.window_h * 3600 + jitter)]
+        if a.time_tol is not None:  # the timestamp is off by up to 0.6 x its tolerance, so the truth is inside
+            off = (jitter / 10.0 * 1.2 - 0.6) * a.time_tol
+            window = ["--t-from", str(start + off - a.time_tol), "--t-to", str(start + off + a.time_tol)]
         known = ["--truth", str(lat), str(lon), "--true-start", str(start)]
         if a.method == "events":
             proc = subprocess.run([sys.executable, "-u", f"{HERE}/run_pipeline.py", wav, a.day, "--center", str(lat0),
@@ -74,8 +81,8 @@ def main():
             result_path = f"{case}/result.json"
         else:  # track-before-detect search: spectrogram + loudness, then tbd_search.py
             os.makedirs(case, exist_ok=True)
-            if os.path.exists(f"{case}/tbd/tbd.json"):  # never report a stale result if this run fails
-                os.remove(f"{case}/tbd/tbd.json")
+            if os.path.exists(f"{case}/{sub}/tbd.json"):  # never report a stale result if this run fails
+                os.remove(f"{case}/{sub}/tbd.json")
             sys.path.insert(0, os.path.dirname(HERE))
             from earshot.audio import decode, from_file
             from earshot.loudness import Loudness
@@ -83,13 +90,13 @@ def main():
                 from_file(wav).save(f"{case}/spec.npz")
             if not os.path.exists(f"{case}/loudness.npz"):
                 Loudness.from_audio(decode(wav, 8000), 8000).save(f"{case}/loudness.npz")
-            os.makedirs(f"{case}/tbd", exist_ok=True)
-            with open(f"{case}/tbd/run.log", "a") as log:  # live progress: tail -f, or scripts/progress.py
+            os.makedirs(f"{case}/{sub}", exist_ok=True)
+            with open(f"{case}/{sub}/run.log", "a") as log:  # live progress: tail -f, or scripts/progress.py
                 proc = subprocess.run([sys.executable, "-u", f"{HERE}/tbd_search.py", f"{case}/spec.npz",
                                        f"{case}/loudness.npz", a.day, "--center", str(lat0), str(lon0), "--half-km",
                                        str(a.half_km), *window, "--dur", str(a.dur), "--grid-m", "500", *known, "--out",
-                                       f"{case}/tbd"], stdout=log, stderr=subprocess.STDOUT, text=True)
-            result_path = f"{case}/tbd/tbd.json"
+                                       f"{case}/{sub}"], stdout=log, stderr=subprocess.STDOUT, text=True)
+            result_path = f"{case}/{sub}/tbd.json"
         row = dict(case=k, region=reg, lat=lat, lon=lon, start=start, n_tonal=truth["n_tonal"], n_jets=truth["n_jets"],
                    tonal_within_2km=sum(1 for x in truth["rendered"] if x["cls"] != "jet" and x["rmin"] < 2000))
         if os.path.exists(result_path):
@@ -97,9 +104,9 @@ def main():
             b = res["best"]
             row.update(verdict=res["verdict"], p=res["p_value"], err_m=b.get("err_m"), start_err_s=b.get("start_err_s"))
         else:
-            detail = open(f"{case}/tbd/run.log").read()[-300:] if a.method == "tbd" else proc.stderr[-300:]
+            detail = open(f"{case}/{sub}/run.log").read()[-300:] if a.method == "tbd" else proc.stderr[-300:]
             row.update(verdict="error", detail=detail)
-        with open(f"{a.out}/cases.jsonl", "a") as f:
+        with open(cases_file, "a") as f:
             f.write(json.dumps(row) + "\n")
         print(json.dumps(row), flush=True)
 
