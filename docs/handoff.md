@@ -29,15 +29,29 @@ curves, Laplace timing law with prior-averaged shifts, chance rate by range); ve
 `scripts/timing_error_law.py` (params in `results/likelihood_fit/`; fit cases `results/e5fit`, cases 100-119,
 re-render with `scripts/render_e5_cases.py ... --first 100 --cases 20`). Fast check: `scripts/quick_check.py CASE_DIR`.
 
+## State on 2026-11-10 (third session)
+- Full v6 search, 10 cases (`results/e5c_runs/cases_dense_v6_bound.jsonl`): 3 located (LA, Wichita, New York, all
+  within 230 m), 7 best guesses within 2 km. The 30 v6 nulls are running (`bash scripts/rerun_evals.sh v6_bound`,
+  resumable; relaunch the same command after a container restart).
+- Audit of v6: `docs/audit_v6.md` (verdict rule, probe stage, hypothesis count, score model, risks, next steps).
+- **v6.1 is prepared but not applied**: `docs/pending_v6_1.patch`. Do not touch `earshot/*.py` or
+  `scripts/tbd_search.py` while the v6 nulls run (checkpoints are keyed by a hash of those files). Contents:
+  verdict by the lead over the best distinct other place; out-of-window timing mass neutral; shadowed and edge
+  aircraft left out; local search also around the top 5 by first-pass rank; `earshot.adsb.load_box` (reads only
+  the box of the day archive: 0.4 GB instead of 4 GB, same segments); 4 searches at a time in `rerun_evals.sh`;
+  `p_strict` (reachable count) reported next to `p_value`.
+  Checked in a scratch copy: tests pass; Seattle located at 72 m (score 39.4, lead 31.5); truth scores of
+  Dallas / Phoenix / Denver / New York unchanged within 0.1 (17.1, 18.6, 13.8, 20.3): those cases lack evidence.
+
 ## Next steps
-1. Full v6 search on the 10 cases (`scripts/e5_blind_synthetic.py`, new TAG) and the 30 nulls: does Seattle (truth
-   scores 38.7) get found? Search cost went up (9 timing shifts per prop): profile, maybe shifts only for props
-   within ~5 km.
-2. Shortlist recall (Seattle, Denver: the true area never reaches the refined candidates).
-3. Merge T18 (40 cases) and run them with the code frozen; then T11 (Eclipse real blind test). On real data, check
-   the detection curves (fitted on renders) against Eclipse labels (T5) and refit if they differ.
-4. Remaining v6 list: random start jitter in `benchmark.py`; penalty for unexplained strong sweeps (T10, the tonal
-   analogue of the point-process term); render-and-compare final check (`scripts/simulate_compare.py`).
+1. When the v6 nulls are done: summarise them, then `git apply docs/pending_v6_1.patch`, `python -m pytest tests -q`,
+   delete the patch file, commit, and `bash scripts/rerun_evals.sh v6_1` (10 cases + 30 nulls, frozen code).
+2. Held-out cases (T18, 40 cases) with the code frozen; then T11 (Eclipse real blind test).
+3. Tests that would change the plan (`docs/audit_v6.md` 5.2): refit detection, chance rate and timing on real
+   Eclipse recordings with our own detector; calibrate on the recording itself (its own chance rate; the same
+   search on other days' traffic as the null); the real recording with its known timestamp.
+4. Later: graded detection strength (worth +1 to +3 per strong detection, needs a larger null sample), penalty
+   for unexplained strong sweeps (T10), a ridge as output for single-aircraft cases, exact loudness term.
 
 Findings: `docs/data_science.md`. Intern tasks: `docs/intern_tasks.md`, `docs/intern_tasks_next.md`.
 Privacy: never commit audio, ADS-B data, or the user's recording results or coordinates (`results/user_rec/` is gitignored).
