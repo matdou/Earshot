@@ -9,7 +9,9 @@ curve (spatial contrast z > Z_FOUND = found at that shift), and its likelihood r
 measured law of timing errors (prop_llr_each).
   found:     log(p_prop(r) / p_chance)        not found:  log((1 - p_prop(r)) / (1 - p_chance))
   p_prop(r) = P(found | right place, slant range r), fitted (scripts/fit_likelihoods.py); p_chance =
-  P(found | wrong place) at random wrong places (T8, upper 95 % limit).
+  P(found | wrong place) of one test, by range, measured on the recording being scored at wrong hypotheses
+  (upper 95 % limit; scripts/tbd_search.py calibrate_chance), as the loudness term uses the recording's own
+  peak rate: a recording with many real sweeps matches wrong flight paths more often.
 
 Jets (loudness peaks): the recording's peak times are a point process. H0: homogeneous Poisson at the rate the
 recording itself shows (n / dur). H: background Poisson (rate fitted, profile likelihood) plus, for each jet,
@@ -139,21 +141,56 @@ def jet_llr(peaks, dur, h, p, b=None):
     return ll1 - ll0, explained
 
 
-def p_chance(r):
-    """P(found | wrong place) of one test (one timing shift) by slant range: the measured upper limit of its range
-    bin (results/likelihood_fit/params.json p_chance_by_range; close passes are more often matched by chance)."""
-    bins = P["prop"].get("p_chance_by_range")
+CHANCE_EDGES = np.array([b["r_hi"] for b in P["prop"]["p_chance_by_range"][:-1]]) if P["prop"].get(
+    "p_chance_by_range") else np.array([500.0, 1000.0, 2000.0, 4000.0])  # range bins of the chance rate (m)
+
+
+def chance_bin(r):
+    """Index of the chance-rate range bin of slant range r."""
+    return np.searchsorted(CHANCE_EDGES, np.asarray(r, float), side="right")
+
+
+def chance_upper(tests, found, shifts_per_test=2.5, level=0.975):
+    """Exact upper limit of the chance rate of one test from `found` of `tests` (per range bin). Nearby shifts of
+    one aircraft are correlated (z peak 5 s wide, shifts 2 s apart), so the limit uses n_eff = tests / 2.5, as
+    the fit does. A bin without tests gets 1 (no test there can count)."""
+    from scipy import stats
+    tests, found = np.asarray(tests, float), np.asarray(found, float)
+    n_eff = np.maximum(tests / shifts_per_test, 1e-9)
+    k_eff = found / shifts_per_test
+    up = stats.beta.ppf(level, k_eff + 1, np.maximum(n_eff - k_eff, 1e-9))
+    return np.where(tests > 0, up, 1.0)
+
+
+def p_chance(r, table=None):
+    """P(found | wrong place) of one test (one timing shift) by slant range. `table`: one value per range bin
+    measured on the recording being scored (scripts/tbd_search.py calibrate_chance: the rate differs by a factor
+    0.2 to 9 between recordings, scripts/chance_by_recording.py). Without a table: the upper limit pooled over
+    the fit cases (results/likelihood_fit/params.json p_chance_by_range)."""
     r = np.asarray(r, float)
+    if table is not None:
+        return np.asarray(table, float)[chance_bin(r)]
+    bins = P["prop"].get("p_chance_by_range")
     if not bins:
         return np.full(r.shape, P_CHANCE_PROP)
-    edges = np.array([b["r_hi"] for b in bins[:-1]])
     vals = np.array([b["upper95"] for b in bins])
-    return vals[np.searchsorted(edges, r, side="right")]
+    return vals[chance_bin(r)]
+
+
+def _pc(r, p_chance_arg):
+    """Chance rate per aircraft from the `p_chance` argument of the functions below: None (pooled table), one
+    number, or a per-recording table (one value per range bin)."""
+    r = np.asarray(r, float)
+    if p_chance_arg is None:
+        return p_chance(r)
+    if np.ndim(p_chance_arg) == 0:
+        return np.full(r.shape, float(p_chance_arg))
+    return p_chance(r, table=p_chance_arg)
 
 
 def prop_llr(found, r, p_chance=None):
     """Sum over tested aircraft of the found / not-found log likelihood ratio, at the predicted time only."""
-    pc = globals()["p_chance"](r) if p_chance is None else p_chance
+    pc = _pc(r, p_chance)
     ph = np.clip(p_prop(np.asarray(r, float)), 1e-6, 1 - 1e-6)
     f = np.asarray(found, bool)
     return float(np.sum(np.where(f, np.log(ph / pc), np.log((1 - ph) / (1 - pc)))))
@@ -170,14 +207,18 @@ def prop_llr_each(found, r, p_chance=None):
     E[LR_i | wrong place] = 1 by linearity, whatever the correlation between nearby shifts, so the union bound
     stays valid; large shifts get small weight, so timing still pins the place. (Until v6.1 the out-of-window
     mass was scored as a miss, (1 - p) / (1 - p_chance): still honest, but a missed close aircraft cost 2.5
-    instead of 1.5.)"""
+    instead of 1.5.)
+    `p_chance`: None, one number, or the recording's own table (see p_chance). An aircraft the test cannot tell
+    from chance at its range (p_prop <= chance rate, possible with a recording's own upper limit) gets 0: with
+    an upper limit in place of the true chance rate the ratio is honest only where p_prop exceeds it."""
     if len(r) == 0:
         return np.zeros(0)
-    pc = (globals()["p_chance"](r) if p_chance is None else np.full(len(r), p_chance))[:, None]
+    pc = np.clip(_pc(r, p_chance), 1e-6, 1 - 1e-6)[:, None]
     f = np.asarray(found, bool).reshape(len(r), -1)
     ph = np.clip(p_prop(np.asarray(r, float)), 1e-6, 1 - 1e-6)[:, None]
     lr_s = np.where(f, ph / pc, (1 - ph) / (1 - pc))
-    return np.log((lr_s * SHIFT_W[None, :]).sum(1) + SHIFT_W_OUT)
+    llr = np.log((lr_s * SHIFT_W[None, :]).sum(1) + SHIFT_W_OUT)
+    return np.where(ph[:, 0] > pc[:, 0], llr, 0.0)
 
 
 def prop_llr_marginal(found, r, p_chance=None):

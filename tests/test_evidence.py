@@ -74,3 +74,19 @@ def test_prop_llr_each_is_an_exact_likelihood_ratio_under_the_null():
     allf = float(np.exp(prop_llr_each(np.ones((1, S), bool), [r]))[0])
     none = float(np.exp(prop_llr_each(np.zeros((1, S), bool), [r]))[0])
     assert abs(pc * allf + (1 - pc) * none - 1.0) < 1e-9
+
+
+def test_recording_table_replaces_the_pooled_chance_rate():
+    """A recording's own chance table: a higher rate makes a find worth less; where the test has no power
+    (p_prop <= chance rate) the aircraft counts 0 whatever the outcome; a bin without tests counts 0."""
+    S = len(ev.SLACK_SHIFTS)
+    hit = np.zeros((1, S), bool)
+    hit[0, S // 2] = True
+    nb = len(ev.CHANCE_EDGES) + 1
+    low, high = np.full(nb, 0.002), np.full(nb, 0.05)
+    assert prop_llr_each(hit, [1500.0], low)[0] > prop_llr_each(hit, [1500.0], high)[0] > 0
+    assert prop_llr_each(hit, [1500.0], np.full(nb, 0.999))[0] == 0.0
+    assert prop_llr_each(~hit, [1500.0], np.full(nb, 0.999))[0] == 0.0
+    up = ev.chance_upper([0, 1000, 1000], [0, 0, 20])
+    assert up[0] == 1.0 and 0.0 < up[1] < 0.02 < up[2] < 0.05
+    assert np.array_equal(ev.chance_bin([100.0, 700.0, 8000.0]), [0, 1, nb - 1])

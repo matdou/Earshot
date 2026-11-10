@@ -72,8 +72,11 @@ def main():
     x, y = project(np.array([t["lat"]]), np.array([t["lon"]]), lat0, lon0)
     Ot = np.array([x[0], y[0], 1.5])
 
+    cal = T.calibrate_chance(sp, logpow, props, t_from, t_to)  # this recording's own chance rate, as the search
+    pc = np.array(cal["table"])
+
     def score(O, start, p=props, j=jets):
-        sc, det, _ = T.full_score(sp, logpow, ld, p, j, O, start)
+        sc, det, _ = T.full_score(sp, logpow, ld, p, j, O, start, p_chance=pc)
         return float(sc), det
 
     n_hyp = n_hypotheses(a.half_km, t_to - t_from)
@@ -81,6 +84,8 @@ def main():
     s_true, d_true = score(Ot, t["start"])
     print(f"{os.path.basename(case)}: {len(props)} props, {len(jets)} jets, {len(ld.peaks)} loudness peaks; "
           f"located needs score > {thr:.1f}")
+    print("  chance rate of one test by range (upper 95 %, this recording): " + "  ".join(
+        f"{100 * v:.2f}% ({f}/{n})" for v, f, n in zip(cal["table"], cal["found"], cal["tests"])) + f"  [{cal['n']} hypotheses]")
     print(f"  truth          score {s_true:6.1f}  found {d_true['found']}  missed {d_true['missed']}  "
           f"jets {d_true['jets']}  loudness {d_true['loudness']:.1f}")
 

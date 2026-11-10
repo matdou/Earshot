@@ -22,7 +22,8 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from tbd_search import C, EDGE_S, PROP_R, Z_FOUND, curve_map, flight_zs, jet_score, prop_evidence, trim  # noqa: E402
+from tbd_search import (C, EDGE_S, PROP_R, Z_FOUND, calibrate_chance, curve_map, flight_zs, jet_score,  # noqa: E402
+                        prop_evidence, trim)
 from earshot import evidence as ev  # noqa: E402
 from earshot.adsb import engine_class, flights  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
@@ -40,8 +41,9 @@ def shift_note(e):
     return f"best shift {e['shift_s']:+.0f} s " if "shift_s" in e else ""
 
 
-def terms(sp, logpow, ld, props, jets, O, start, exclusive_s=20.0):
-    """The terms full_score sums (same rules, same order), one dict per tested flight."""
+def terms(sp, logpow, ld, props, jets, O, start, exclusive_s=20.0, p_chance=None):
+    """The terms full_score sums (same rules, same order), one dict per tested flight. `p_chance`: the
+    recording's own chance-rate table (tbd_search.calibrate_chance), or None for the pooled one."""
     tested = []
     dur_sp = float(sp.t[-1])
     for seg in props:
@@ -66,7 +68,7 @@ def terms(sp, logpow, ld, props, jets, O, start, exclusive_s=20.0):
             best[e["source"]] = e
     dropped = [e for e in tested if best[e["source"]] is not e]
     tested = list(best.values())
-    llr, credited, shadowed = prop_evidence([(e["heard_s"], e["z"], e["r"], e["zs"]) for e in tested], None, exclusive_s)
+    llr, credited, shadowed = prop_evidence([(e["heard_s"], e["z"], e["r"], e["zs"]) for e in tested], p_chance, exclusive_s)
     for i, e in enumerate(tested):
         e["heard"] = i in credited
         e["points"] = float(llr[i])
@@ -150,6 +152,8 @@ def main():
     ap.add_argument("--t-to", type=float)
     ap.add_argument("--point", nargs=4, action="append", metavar=("NAME", "LAT", "LON", "START"), default=[])
     ap.add_argument("--out", help="output prefix (default: <spectrogram dir>/explain)")
+    ap.add_argument("--chance-from", help="a search's tbd.json: use its chance-rate table for this recording "
+                    "(default: measured here, starts within 5 min of the points)")
     a = ap.parse_args()
     if a.case:
         from e2_real_traffic import REGIONS
@@ -178,11 +182,17 @@ def main():
     props = [s for s in segs if engine_class(s.type) != "jet"]
     jets = [s for s in segs if engine_class(s.type) == "jet"]
     sweeps = strong_sweeps(sp)
+    # chance rate of the tonal test on this recording: from the search's result if given, else measured here
+    if a.chance_from:
+        pc = np.array(json.load(open(a.chance_from))["p_chance"]["table"])
+    else:
+        pc = np.array(calibrate_chance(sp, logpow, props, a.t_from - 300, a.t_to + 300)["table"])
+    print("chance rate of one test by range (upper 95 %): " + "  ".join(f"{100 * v:.2f}%" for v in pc))
     out = []
     for name, la, lo, st in pts:
         x, y = project(np.array([la]), np.array([lo]), lat0, lon0)
         O = np.array([x[0], y[0], 1.5])
-        tm = terms(sp, logpow, ld, props, jets, O, st)
+        tm = terms(sp, logpow, ld, props, jets, O, st, p_chance=pc)
         heard_t = [e["heard_s"] for e in tm if e["heard"] and e["kind"] == "prop"]
         unexplained = [t for t, _ in sweeps if not any(abs(t - h) < EXPLAIN_S for h in heard_t)]
         out.append(dict(name=name, lat=la, lon=lo, start=st, O=O, score=sum(e["points"] for e in tm), terms=tm,

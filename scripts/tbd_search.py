@@ -273,17 +273,13 @@ def prop_evidence(tested, p_chance=None, exclusive_s=20.0):
     return llr, credited, shadowed
 
 
-def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20.0, p_chance=None):
-    """Log likelihood ratio of the audio for (O, start) against audio unrelated to the traffic: per-aircraft
-    found / not-found ratios for props within PROP_R, averaged over the law of timing errors (fitted p_heard,
-    single-test chance rate at random wrong places; earshot.evidence.prop_llr_each), plus the
-    point-process ratio of the loudness peaks for jets (earshot.evidence). Every term is an honest likelihood
-    ratio (mean at most 1 under the null), which the union-bound verdict needs.
-    One sound per aircraft (prop_evidence): of found flights heard within `exclusive_s` of each other only the
-    strongest keeps the credit, the others are left out."""
+def prop_tests(sp, logpow, props, O, start, bases=None):
+    """The tonal tests the score uses at (O, start): one per aircraft (its best-matching track piece), for props
+    within PROP_R whose closest approach is heard inside the recording. Returns (tested, bases); tested holds
+    (heard time, best z, slant range, label, aircraft, z per shift)."""
     bases = {} if bases is None else bases
     dur = float(sp.t[-1])
-    tested = []  # (heard time, z, range, label, aircraft)
+    tested = []
     for seg in props:
         # flights the test can hardly hear (P(found) < PROP_P_MIN) are left out: their likelihood ratio is ~1
         # either way, and leaving a factor out (by geometry, not by what the audio shows) keeps the product an
@@ -313,7 +309,55 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
     for e in tested:
         if e[4] not in best or e[1] > best[e[4]][1]:
             best[e[4]] = e
-    tested = list(best.values())
+    return list(best.values()), bases
+
+
+CAL_N, CAL_MAX_N, CAL_MIN_TESTS = 200, 600, 1500
+
+
+def calibrate_chance(sp, logpow, props, t_from, t_to, seed=0):
+    """Chance rate of the tonal test on this recording, by range bin: the test run at wrong hypotheses, each
+    200-1500 m from a point of a real prop track at a start that puts that point inside the recording (close
+    passes, where chance matches are most frequent), starts within the search window. Every shift of every
+    tested aircraft is one test. CAL_N hypotheses, more (up to CAL_MAX_N) until each bin has CAL_MIN_TESTS tests.
+    Returns dict(table = exact 95 % upper limit per bin (earshot.evidence.chance_upper), tests, found, n).
+    The rate differs by a factor 0.2 to 9 between recordings (scripts/chance_by_recording.py): a recording
+    with many real sweeps matches wrong flight paths more often, so a rate pooled over other recordings does
+    not make an honest likelihood ratio. A hypothesis that happens to be the truth can only raise the rate."""
+    rng = np.random.default_rng(seed)
+    dur = float(sp.t[-1])
+    nb = len(ev.CHANCE_EDGES) + 1
+    tests, found = np.zeros(nb), np.zeros(nb)
+    pr = [s for s in props if len(s.t) > 30]
+    n = tries = 0
+    while pr and n < CAL_MAX_N and tries < 50 * CAL_MAX_N and (n < CAL_N or tests.min() < CAL_MIN_TESTS):
+        tries += 1
+        s = pr[rng.integers(len(pr))]
+        i = rng.integers(len(s.t))
+        rr, th = rng.uniform(200.0, 1500.0), rng.uniform(0.0, 2 * np.pi)
+        O = np.array([s.xyz[i, 0] + rr * np.cos(th), s.xyz[i, 1] + rr * np.sin(th), 1.5])
+        start = s.t[i] - rng.uniform(100.0, max(dur - 100.0, 101.0))
+        if not (t_from <= start <= t_to):
+            continue
+        n += 1
+        for e in prop_tests(sp, logpow, near(props, O, PROP_R), O, start)[0]:
+            b = int(ev.chance_bin(e[2]))
+            tests[b] += len(e[5])
+            found[b] += int((e[5] > Z_FOUND).sum())
+    return dict(table=[float(v) for v in ev.chance_upper(tests, found)], tests=[int(v) for v in tests],
+                found=[int(v) for v in found], n=n)
+
+
+def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20.0, p_chance=None):
+    """Log likelihood ratio of the audio for (O, start) against audio unrelated to the traffic: per-aircraft
+    found / not-found ratios for props within PROP_R, averaged over the law of timing errors (fitted p_heard;
+    chance rate of one test `p_chance`: the recording's own table from calibrate_chance, or the pooled one if
+    None; earshot.evidence.prop_llr_each), plus the point-process ratio of the loudness peaks for jets
+    (earshot.evidence). Every term is an honest likelihood ratio (mean at most 1 under the null), which the
+    union-bound verdict needs.
+    One sound per aircraft (prop_evidence): of found flights heard within `exclusive_s` of each other only the
+    strongest keeps the credit, the others are left out."""
+    tested, bases = prop_tests(sp, logpow, props, O, start, bases)
     llr, credited, shadowed = prop_evidence(tested, p_chance, exclusive_s)
     found = [tested[i][3] for i in sorted(credited)]
     s = float(llr.sum())
@@ -555,16 +599,20 @@ def main():
     if a.truth:
         tx, ty = project(np.array([a.truth[0]]), np.array([a.truth[1]]), lat0, lon0)
         truth_xy = np.array([tx[0], ty[0]])
-    # P(z > 4 | wrong place) of one test, by slant range (earshot.evidence.p_chance): the per-hypothesis rate. The
-    # search keeps the rare spots where coincidences pile up; that selection is paid for once, by the number of
-    # hypotheses in the verdict.
-    pc = None
+    # P(z > 4 | wrong place) of one test, by slant range, measured on this recording against this traffic
+    # (calibrate_chance): the per-hypothesis rate. The search keeps the rare spots where coincidences pile up;
+    # that selection is paid for once, by the number of hypotheses in the verdict.
+    cal = cache.run("chance rate of this recording", lambda: calibrate_chance(sp, logpow, props, a.t_from, a.t_to),
+                    key=ground)
+    pc = np.array(cal["table"])
+    print("chance rate of one test by range (upper 95 %): " + "  ".join(
+        f"{100 * v:.2f}% ({f}/{n})" for v, f, n in zip(cal["table"], cal["found"], cal["tests"])), flush=True)
     # score every shortlisted candidate once, then refine the best few locally
     first = []
     for i, (c, k) in enumerate(picked):
         O = np.array([grid[c][0], grid[c][1], 1.5])
         sc, det, bases = cache.run(f"score candidate {i + 1}/{len(picked)}",
-                                   lambda: full_score(sp, logpow, ld, props, jets, O, starts[k]),
+                                   lambda: full_score(sp, logpow, ld, props, jets, O, starts[k], p_chance=pc),
                                    key=[int(c), int(k), ground])
         first.append((sc, c, k, bases))
     # choose the candidates for the local search by a cheap probe around each, not by the centre score alone
@@ -613,7 +661,7 @@ def main():
     summary = dict(best=top, verdict=label, p_value=p, margin=gap, posterior=post, threshold=thr, n_hypotheses=n_hyp,
                    p_strict=float(min(1.0, n_reach * np.exp(-top["score"]))), n_reachable=n_reach,
                    threshold_strict=float(np.log(n_reach) + np.log(20.0)),
-                   p_tail_v5=p_tail, p_chance=pc, runtime_s=time.time() - tic,
+                   p_tail_v5=p_tail, p_chance=cal, runtime_s=time.time() - tic,
                    timings=timings,
                    all=results)
     json.dump(summary, open(f"{a.out}/tbd.json", "w"), indent=1)
