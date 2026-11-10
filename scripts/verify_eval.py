@@ -46,7 +46,8 @@ def run(case, n_false, n_tol, rng):
     sp = Spectrogram.load(f"{case}/spec.npz")
     logpow = np.log(np.maximum(sp.W, 1e-3))
     ld = Loudness.load(f"{case}/loudness.npz")
-    pc = np.array(json.load(open(f"{case}/tbd/tbd.json"))["p_chance"]["table"])
+    tbd_path = f"{case}/tbd/tbd.json" if os.path.exists(f"{case}/tbd/tbd.json") else f"{case}/tbd_t5/tbd.json"
+    pc = np.array(json.load(open(tbd_path))["p_chance"]["table"])
     x, y = project(np.array([t["lat"]]), np.array([t["lon"]]), lat0, lon0)
     Ot, T = np.array([x[0], y[0], 1.5]), t["start"]
 
