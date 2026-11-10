@@ -22,7 +22,7 @@ def fixture():
     t0 = 1e9
     # one aircraft, two pieces on different paths (a circuit), plus another aircraft
     a1 = straight_segment("a", "C172", t0 + 150, 0.0, 800, 400, 60.0)
-    a2 = straight_segment("a", "C172", t0 + 420, 0.0, -2500, 400, -60.0)
+    a2 = straight_segment("a", "C172", t0 + 350, 0.0, -2500, 400, -60.0)  # closest approach heard at 557 s (inside)
     b = straight_segment("b", "P28A", t0 + 300, 0.0, 1500, 600, 55.0)
     jets = [straight_segment("j", "B738", t0 + 250, 0.0, 1000, 800, 120.0)]
     return sp, logpow, ld, [a1, a2, b], jets, t0
@@ -59,3 +59,18 @@ def test_probe_is_at_least_the_centre_score_and_reaches_an_offset_peak():
     # the probe grid contains the point 750 m away on each axis, i.e. the origin
     at_origin = ts.full_score(sp, logpow, ld, props, jets, np.array([0.0, 0.0, 1.5]), t0, bases=bases)[0]
     assert pr >= at_origin
+
+
+def test_edge_and_shadowed_aircraft_are_left_out():
+    sp, logpow, ld, props, jets, t0 = fixture()
+    O = np.array([0.0, 0.0, 1.5])
+    base = ts.full_score(sp, logpow, ld, props, jets, O, t0)[0]
+    # an aircraft whose closest approach is heard after the end of the recording is not tested
+    late = straight_segment("c", "C172", t0 + 420, 0.0, -2500, 400, -60.0)  # heard at 627 s of 600
+    assert ts.full_score(sp, logpow, ld, props + [late], jets, O, t0)[0] == base
+    # two found aircraft heard within 20 s: the weaker one is left out (0), never rewarded, never below its own ratio
+    zs = np.full(9, 6.0)
+    tested = [(100.0, 9.0, 1500.0, zs + 3.0), (110.0, 6.0, 1500.0, zs), (300.0, 1.0, 1500.0, zs - 5.0)]
+    llr, credited, shadowed = ts.prop_evidence(tested)
+    assert credited == {0} and shadowed == {1}
+    assert llr[0] > 3.0 and llr[1] == 0.0 and llr[2] < 0.0

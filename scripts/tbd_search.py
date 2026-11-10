@@ -25,7 +25,7 @@ import numpy as np
 from scipy.ndimage import median_filter, uniform_filter1d
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from earshot.adsb import engine_class, flights, load_day  # noqa: E402
+from earshot.adsb import engine_class, flights, load_box  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
 from earshot.loudness import Loudness  # noqa: E402
 from earshot.terrain import elevation  # noqa: E402
@@ -33,7 +33,7 @@ from earshot.adsb import blade_pass_range  # noqa: E402
 from earshot.trackscore import _brightness, brightness_shifts  # noqa: E402
 from earshot.score import predict_curve  # noqa: E402
 from earshot.traffic import Segment, project  # noqa: E402
-from earshot.verdict import bound_verdict, n_hypotheses, verdict  # noqa: E402
+from earshot.verdict import bound_verdict, n_hypotheses, n_reachable, verdict  # noqa: E402
 from earshot import evidence as ev  # noqa: E402
 from earshot.runtime import StageCache  # noqa: E402
 
@@ -249,22 +249,48 @@ def p_heard(r):
 
 PROP_P_MIN = 0.03
 PROP_R = float(min(9000.0, next((r for r in np.arange(500.0, 9001.0, 50.0) if ev.p_prop(r) < PROP_P_MIN), 9000.0)))
+EDGE_S = 10.0  # an aircraft is tested only if its closest approach is heard this far inside the recording: the
+#                detection curve was fitted on such passes only (scripts/fit_likelihoods.py)
+
+
+def prop_evidence(tested, p_chance=None, exclusive_s=20.0):
+    """Per-aircraft log likelihood ratios of the tonal test. `tested`: (heard time, best z, range, ..., z per
+    shift) per aircraft. One sound per aircraft: found aircraft whose heard closest approaches fall within
+    `exclusive_s` of each other are likely claiming the same sweep, so only the strongest keeps the credit; the
+    others are left out (factor 1, or their own ratio if it is below 1), which can only lower the product, so
+    it stays an honest likelihood ratio. (Until v6.1 they were scored as missed, which punished two real
+    aircraft heard within 20 s.) Returns (llr per aircraft, credited indices, shadowed indices)."""
+    credited = set()
+    for i in sorted(range(len(tested)), key=lambda i: -tested[i][1]):
+        if tested[i][1] > Z_FOUND and all(abs(tested[i][0] - tested[j][0]) > exclusive_s for j in credited):
+            credited.add(i)
+    shadowed = {i for i, e in enumerate(tested) if e[1] > Z_FOUND and i not in credited}
+    if not tested:
+        return np.zeros(0), credited, shadowed
+    llr = ev.prop_llr_each(np.array([e[-1] > Z_FOUND for e in tested]), np.array([e[2] for e in tested]), p_chance)
+    for i in shadowed:
+        llr[i] = min(0.0, llr[i])
+    return llr, credited, shadowed
 
 
 def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20.0, p_chance=None):
     """Log likelihood ratio of the audio for (O, start) against audio unrelated to the traffic: per-aircraft
-    found / not-found ratios for props within 9 km, averaged over the law of timing errors (fitted p_heard,
-    single-test chance rate at random wrong places; earshot.evidence.prop_llr_marginal), plus the
+    found / not-found ratios for props within PROP_R, averaged over the law of timing errors (fitted p_heard,
+    single-test chance rate at random wrong places; earshot.evidence.prop_llr_each), plus the
     point-process ratio of the loudness peaks for jets (earshot.evidence). Every term is an honest likelihood
-    ratio (mean 1 under the null), which the union-bound verdict needs.
-    One sound per aircraft: found flights whose heard closest approaches fall within `exclusive_s` of
-    each other are likely claiming the same sweep, so only the strongest keeps the credit."""
+    ratio (mean at most 1 under the null), which the union-bound verdict needs.
+    One sound per aircraft (prop_evidence): of found flights heard within `exclusive_s` of each other only the
+    strongest keeps the credit, the others are left out."""
     bases = {} if bases is None else bases
+    dur = float(sp.t[-1])
     tested = []  # (heard time, z, range, label, aircraft)
     for seg in props:
         # flights the test can hardly hear (P(found) < PROP_P_MIN) are left out: their likelihood ratio is ~1
-        # either way, and leaving a factor out keeps the product an honest likelihood ratio
-        if np.linalg.norm(seg.xyz - O, axis=1).min() > PROP_R:
+        # either way, and leaving a factor out (by geometry, not by what the audio shows) keeps the product an
+        # honest likelihood ratio. Same for closest approaches heard outside the recording (EDGE_S).
+        d = np.linalg.norm(seg.xyz - O, axis=1)
+        k0 = int(np.argmin(d))
+        if d[k0] > PROP_R or not (EDGE_S <= seg.t[k0] + d[k0] / C - start <= dur - EDGE_S):
             continue
         tseg = trim(seg, O)
         if len(tseg.t) < 3:
@@ -288,17 +314,12 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
         if e[4] not in best or e[1] > best[e[4]][1]:
             best[e[4]] = e
     tested = list(best.values())
-    credited = set()
-    for i in sorted(range(len(tested)), key=lambda i: -tested[i][1]):
-        h, z, r, _, _, _ = tested[i]
-        if z > Z_FOUND and all(abs(h - tested[j][0]) > exclusive_s for j in credited):
-            credited.add(i)
+    llr, credited, shadowed = prop_evidence(tested, p_chance, exclusive_s)
     found = [tested[i][3] for i in sorted(credited)]
-    # a flight whose sweep is claimed by a stronger one counts as not found at every shift
-    fm = np.array([(e[5] > Z_FOUND) if i in credited else np.zeros(len(e[5]), bool) for i, e in enumerate(tested)])
-    s = ev.prop_llr_marginal(fm, np.array([e[2] for e in tested]), p_chance)
+    s = float(llr.sum())
     ls, n_jets, explained = jet_score(ld, jets, O, start)
-    return s + ls, dict(found=found, missed=len(tested) - len(found), jets=f"{explained:.1f}/{n_jets}", loudness=ls), bases
+    return s + ls, dict(found=found, missed=len(tested) - len(found) - len(shadowed), shadowed=len(shadowed),
+                        jets=f"{explained:.1f}/{n_jets}", loudness=ls), bases
 
 
 def jet_score(ld, jets, O, start):
@@ -323,7 +344,9 @@ def jet_score(ld, jets, O, start):
 # narrow (a few hundred m), so greedy coarse-to-fine steps from the pick miss it. Local search is therefore a
 # dense grid first (250 m over +-2.25 km, start +-20 s), then fine steps from the best few points.
 N_SHORT = 100   # distinct (region, start) candidates fully scored
-N_REFINE = 10   # best of those searched locally (~1 min each)
+N_REFINE = 10   # best of those by probe searched locally (~1 min each)
+N_PROXY = 5     # plus the best by first-pass rank: the probe (750 m steps) can miss a 250 m peak that the first
+#                 pass ranks high (v6 Seattle: true area 4th by first pass, 70th by probe, truth scores 38.7)
 # two-stage variant of the dense grid: 500 m coarse points at odd multiples of 250 m (+-250 ... +-2250, so the
 # coarse pass covers the full +-2.25 km reach and stays on the 250 m dense lattice), then 250 m around the best
 COARSE_HALF, COARSE_STEP, COARSE_DTS, N_COARSE = 2250.0, 500.0, (-10.0, 0.0, 10.0), 6
@@ -479,6 +502,8 @@ def main():
     ap.add_argument("--map", choices=("curve", "slope"), default="curve",
                     help="shortlist evidence: flyby curve templates (default) or steepness bands")
     ap.add_argument("--n-refine", type=int, default=N_REFINE)
+    ap.add_argument("--n-proxy", type=int, default=N_PROXY,
+                    help="also search locally around the best N shortlist picks by first-pass (proxy) rank")
     ap.add_argument("--truth", nargs=2, type=float)
     ap.add_argument("--true-start", type=float)
     ap.add_argument("--out", required=True)
@@ -498,7 +523,8 @@ def main():
     ld = Loudness.load(a.loudness)
     Rmap = cache.run("acoustic map", lambda: curve_map(sp) if a.map == "curve" else slope_map(sp))
     segs = cache.run("prepare flight tracks", lambda: flights(
-        load_day(a.day), lat0, lon0, a.half_km, a.t_from - 400, a.t_to + a.dur + 400,
+        load_box(a.day, lat0, lon0, a.half_km, a.t_from - 400, a.t_to + a.dur + 400),
+        lat0, lon0, a.half_km, a.t_from - 400, a.t_to + a.dur + 400,
         ground_m=ground, keep=("prop", "rotor", "unknown", "jet")), key=ground)
     props = [s for s in segs if engine_class(s.type) != "jet"]
     jets = [s for s in segs if engine_class(s.type) == "jet"]
@@ -548,20 +574,22 @@ def main():
                                    lambda: probe(sp, logpow, ld, props, jets, grid[c], starts[k], bases, p_chance=pc),
                                    key=[int(c), int(k), ground])
     first.sort(key=lambda z: -probes[(z[1], z[2])])
+    # local search: the best by probe, plus the best by first-pass rank (`picked` is in that order)
+    to_refine = {(z[1], z[2]) for z in first[:a.n_refine]} | set(picked[:a.n_proxy])
     t_score = time.time() - tic - t_proxy
     print(f"shortlist scored and probed {time.time() - tic:.0f}s; top probes "
           f"{[round(probes[(z[1], z[2])], 1) for z in first[:8]]}", flush=True)
     def search_candidate(rank, sc0, c, k, bases):
         center, T0 = grid[c].copy(), starts[k]
         best = (sc0, np.array([center[0], center[1], 1.5]), T0, None)
-        if rank < a.n_refine:
+        if (c, k) in to_refine:
             best = local_search(sp, logpow, ld, props, jets, center, T0, bases, p_chance=pc)
         if best[3] is None:
             _, det, _ = full_score(sp, logpow, ld, props, jets, best[1], best[2], bases=bases, p_chance=pc)
             best = (best[0], best[1], best[2], det)
         sc, O, T, det = best
         R = 6371000.0
-        row = dict(score=float(sc), proxy=float(proxy[c, k]), probe=float(probes[(c, k)]), refined=rank < a.n_refine,
+        row = dict(score=float(sc), proxy=float(proxy[c, k]), probe=float(probes[(c, k)]), refined=(c, k) in to_refine,
                    lat=float(lat0 + np.rad2deg(O[1] / R)),
                    lon=float(lon0 + np.rad2deg(O[0] / (R * np.cos(np.deg2rad(lat0))))), start=float(T), **det)
         if truth_xy is not None:
@@ -581,7 +609,10 @@ def main():
     n_hyp = n_hypotheses(a.half_km, a.t_to - a.t_from)
     label, p, gap, post, thr, p_tail = final_verdict(results, n_hyp)
     timings = dict(load_and_proxy=t_proxy, score_and_probe_shortlist=t_score, local_search=time.time() - tic - t_proxy - t_score)
+    n_reach = n_reachable(a.half_km, a.t_to - a.t_from)
     summary = dict(best=top, verdict=label, p_value=p, margin=gap, posterior=post, threshold=thr, n_hypotheses=n_hyp,
+                   p_strict=float(min(1.0, n_reach * np.exp(-top["score"]))), n_reachable=n_reach,
+                   threshold_strict=float(np.log(n_reach) + np.log(20.0)),
                    p_tail_v5=p_tail, p_chance=pc, runtime_s=time.time() - tic,
                    timings=timings,
                    all=results)
