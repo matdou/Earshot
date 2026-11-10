@@ -1,0 +1,220 @@
+"""Command line: three questions about one recording, answered from the aircraft heard in it.
+
+  python -m earshot verify RECORDING DAY.parquet --lat LAT --lon LON --time WHEN [--pos-tol 250] [--time-tol 5]
+      "Was it recorded here, at this time?"   One clear flyby can be enough.
+  python -m earshot locate RECORDING DAY.parquet --near LAT LON [--radius-km 30] --time WHEN [--time-tol 5]
+      "Where was it recorded?" with the file's timestamp (a phone clock is good to a few seconds).
+  python -m earshot locate RECORDING DAY.parquet --near LAT LON [--radius-km 30] --from WHEN --to WHEN
+      "Where and when?" with the start anywhere in a window.
+
+RECORDING: an audio file (wav, m4a, ...), or a directory that already holds spec.npz and loudness.npz.
+DAY.parquet: ADS-B traffic of that day (scripts/fetch_adsblol_day.py). WHEN: unix seconds or ISO 8601 (UTC unless
+an offset is given), the time of the first sample.
+
+The answer is a score (log likelihood ratio of the audio for that place and start against audio unrelated to the
+traffic, earshot.locate.full_score) turned into a probability by the number of hypotheses tried: p = N exp(-score)
+bounds the chance that a wrong answer scores this high (earshot.verdict). So the same recording that cannot be
+located blind (N ~ 3e7, needs about 4 aircraft) can be located with its timestamp (N ~ 4e4) or verified (N small).
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+
+SUPPORT_P = 0.05
+AGAINST_LLR = -float(np.log(20.0))  # the best reading of the claim is still 20 : 1 against
+
+
+def parse_time(s: str) -> float:
+    """Unix seconds, or ISO 8601 (2025-07-15T14:03:20Z, 2025-07-15 14:03:20+02:00; no offset = UTC)."""
+    try:
+        return float(s)
+    except ValueError:
+        t = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=dt.timezone.utc)
+        return t.timestamp()
+
+
+def utc(t: float) -> str:
+    return dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+
+def prepare(recording: str, out: str):
+    """(spec.npz path, loudness.npz path, duration s): made from the audio file into `out`, or taken from a
+    directory that already holds them."""
+    from .audio import Spectrogram, decode, from_file
+    from .loudness import Loudness
+    if os.path.isdir(recording):
+        spec, loud = os.path.join(recording, "spec.npz"), os.path.join(recording, "loudness.npz")
+    else:
+        os.makedirs(out, exist_ok=True)
+        spec, loud = os.path.join(out, "spec.npz"), os.path.join(out, "loudness.npz")
+        if not os.path.exists(spec):
+            from_file(recording).save(spec)
+        if not os.path.exists(loud):
+            Loudness.from_audio(decode(recording, 8000), 8000).save(loud)
+    sp = Spectrogram.load(spec)
+    return spec, loud, float(sp.t[-1] + (sp.t[1] - sp.t[0]))
+
+
+def odds(p: float) -> str:
+    return "under 1 in a billion" if p < 1e-9 else f"1 in {1 / p:,.0f}" if p < 0.5 else f"{p:.2f}"
+
+
+def aircraft_line(det) -> str:
+    """'3 aircraft heard where predicted (C172 at 1.4 km, ...); 1 predicted but not heard; jets ...'."""
+    heard = []
+    for lab in det.get("found", []):  # "C172:a3f348@1742m z8.2+0s"
+        typ, rest = lab.split(":", 1)
+        heard.append(f"{typ or 'unknown type'} at {float(rest.split('@')[1].split('m')[0]) / 1000:.1f} km")
+    parts = [f"propeller aircraft and helicopters heard where predicted: {len(heard)}" + (f" ({', '.join(heard)})" if heard else "")]
+    if det.get("missed"):
+        parts.append(f"predicted but not heard: {det['missed']}")
+    if det.get("jets") and not det["jets"].endswith("/0"):
+        ex, n = det["jets"].split("/")
+        parts.append(f"loudness peaks matched to jets: {float(ex):.0f} (of {n} jets passing)")
+    return "; ".join(parts)
+
+
+def claim_lattice(pos_tol=0.0, time_tol=0.0, step=100.0, t_step=2.0):
+    """The fixed set of (dx, dy, dt) tried around a claim known to pos_tol metres and time_tol seconds: a 100 m
+    grid inside the circle and 2 s steps, the claim itself included. Its size is the number of hypotheses."""
+    m, k = int(np.floor(max(pos_tol, 0.0) / step + 1e-9)), int(np.floor(max(time_tol, 0.0) / t_step + 1e-9))
+    return [(i * step, j * step, q * t_step) for i in range(-m, m + 1) for j in range(-m, m + 1)
+            if np.hypot(i, j) * step <= pos_tol + 1e-6 or (i == 0 and j == 0) for q in range(-k, k + 1)]
+
+
+def judge_claim(score_at, pos_tol=0.0, time_tol=0.0):
+    """Verdict on a claim. `score_at(dx, dy, dt)` -> (score, details) at that offset from the claim. Returns
+    dict(verdict, p_value, score, n_hypotheses, offset, details): supported if p = N exp(-best score) <= 0.05,
+    contradicted if even the best reading is 20 : 1 against (score <= -3), undetermined otherwise."""
+    lat = claim_lattice(pos_tol, time_tol)
+    best = None
+    for dx, dy, d in lat:
+        sc, det = score_at(dx, dy, d)
+        if best is None or sc > best[0]:
+            best = (float(sc), (dx, dy, d), det)
+    p = float(min(1.0, len(lat) * np.exp(-best[0])))
+    label = "supported" if p <= SUPPORT_P else "contradicted" if best[0] <= AGAINST_LLR else "undetermined"
+    return dict(verdict=label, p_value=p, score=best[0], n_hypotheses=len(lat), offset=list(best[1]), details=best[2])
+
+
+def verify(a) -> dict:
+    """Score the claimed place and start (and, with tolerances, a fixed lattice around them); the number of
+    lattice points is the number of hypotheses."""
+    from . import locate as L
+    from .adsb import engine_class, flights, load_box
+    from .audio import Spectrogram
+    from .loudness import Loudness
+    from .terrain import elevation
+    from .verdict import bound_verdict  # noqa: F401  (same bound, written out below)
+    out = a.out or os.path.join("results", "verify")
+    spec, loud, dur = prepare(a.recording, out)
+    T = parse_time(a.time)
+    sp = Spectrogram.load(spec)
+    logpow = np.log(np.maximum(sp.W, 1e-3))
+    ld = Loudness.load(loud)
+    ground = float(elevation(a.lat, a.lon)) if a.elev is None else a.elev
+    half, cal_s = 20.0, 1800.0  # traffic within 20 km; the chance rate is measured at starts within 30 min
+    t0, t1 = T - cal_s - 400, T + cal_s + dur + 400
+    segs = flights(load_box(a.day, a.lat, a.lon, half, t0, t1), a.lat, a.lon, half, t0, t1, ground_m=ground,
+                   keep=("prop", "rotor", "unknown", "jet"))
+    props = [s for s in segs if engine_class(s.type) != "jet"]
+    jets = [s for s in segs if engine_class(s.type) == "jet"]
+    cal = L.calibrate_chance(sp, logpow, props, T - cal_s, T + cal_s)
+    pc = np.array(cal["table"])
+
+    def score_at(dx, dy, d):
+        sc, det, _ = L.full_score(sp, logpow, ld, props, jets, np.array([dx, dy, 1.5]), T + d, p_chance=pc)
+        return sc, det
+
+    j = judge_claim(score_at, a.pos_tol, a.time_tol)
+    label, p, score, n, (x, y, d), det = j["verdict"], j["p_value"], j["score"], j["n_hypotheses"], j["offset"], j["details"]
+    res = dict(question="verify", verdict=label, p_value=p, score=score, n_hypotheses=n, claim=dict(lat=a.lat, lon=a.lon, start=T),
+               best_offset_m=[x, y], best_start_offset_s=d, aircraft=det, props_in_area=len(props), jets_in_area=len(jets),
+               p_chance=cal, duration_s=dur)
+    os.makedirs(out, exist_ok=True)
+    json.dump(res, open(os.path.join(out, "verify.json"), "w"), indent=1)
+    head = {"supported": "SUPPORTED: the recording fits this place and time.",
+            "contradicted": "CONTRADICTED: the traffic at this place and time predicts aircraft the recording does not contain.",
+            "undetermined": "UNDETERMINED: not enough aircraft evidence to support or contradict the claim."}[label]
+    print(f"\n{head}")
+    print(f"  claim: {a.lat:.5f}, {a.lon:.5f}, start {utc(T)}" + (
+        f"  (best fit {np.hypot(x, y):.0f} m and {d:+.0f} s from it, {n} positions and starts tried)" if n > 1 else ""))
+    if label == "supported":
+        print(f"  chance that a wrong place or time fits this well: {odds(p)} (p = {p:.2g}, score {score:.1f})")
+    else:
+        print(f"  score {score:.1f} (a claim is supported from {np.log(n / SUPPORT_P):.1f}; contradicted below {AGAINST_LLR:.1f})")
+    print(f"  {aircraft_line(det)}")
+    return res
+
+
+def locate(a) -> dict:
+    from . import locate as L
+    out = a.out or os.path.join("results", "locate")
+    spec, loud, dur = prepare(a.recording, out)
+    if a.time is not None:
+        T = parse_time(a.time)
+        t_from, t_to = T - a.time_tol, T + a.time_tol
+    elif a.t_from is not None and a.t_to is not None:
+        t_from, t_to = parse_time(a.t_from), parse_time(a.t_to)
+    else:
+        raise SystemExit("give --time WHEN (the file's timestamp) or --from WHEN --to WHEN")
+    ns = SimpleNamespace(spec=spec, loudness=loud, day=a.day, center=list(a.near), half_km=a.radius_km, t_from=t_from,
+                         t_to=t_to, dur=dur, grid_m=500.0, out=os.path.join(out, "search"), elev=a.elev)
+    s = L.search(ns)
+    b = s["best"]
+    label = s["verdict"]
+    head = {"located": "LOCATED", "ambiguous": "AMBIGUOUS: a best place, but not sure enough to call it",
+            "no match": "NO MATCH: nothing in this area and window fits the recording well enough"}[label]
+    print(f"\n{head}")
+    print(f"  best place {b['lat']:.5f}, {b['lon']:.5f}   start {utc(b['start'])}")
+    print(f"  chance that a wrong answer scores this high anywhere in the search: {odds(s['p_value'])} "
+          f"(score {b['score']:.1f}, needed {s['threshold']:.1f}; {s['n_hypotheses']:.2g} hypotheses)")
+    if np.isfinite(s["margin"]):
+        print(f"  lead over the next distinct place: {s['margin']:.1f} (needs {np.log(19):.1f})")
+    print(f"  {aircraft_line(b)}")
+    print(f"  details: {os.path.join(out, 'search', 'tbd.json')}")
+    return s
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="python -m earshot", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    v = sub.add_parser("verify", help="was it recorded at this place and time?")
+    v.add_argument("recording")
+    v.add_argument("day")
+    v.add_argument("--lat", type=float, required=True)
+    v.add_argument("--lon", type=float, required=True)
+    v.add_argument("--time", required=True, help="start of the recording: unix seconds or ISO 8601")
+    v.add_argument("--pos-tol", type=float, default=0.0, help="the claimed place is only known to this many metres")
+    v.add_argument("--time-tol", type=float, default=0.0, help="the claimed start is only known to this many seconds")
+    v.add_argument("--elev", type=float, help="ground elevation in metres (default: terrain tiles)")
+    v.add_argument("--out", help="output directory (default results/verify)")
+    v.set_defaults(func=verify)
+    lo = sub.add_parser("locate", help="where (and when) was it recorded?")
+    lo.add_argument("recording")
+    lo.add_argument("day")
+    lo.add_argument("--near", nargs=2, type=float, required=True, metavar=("LAT", "LON"), help="centre of the search area")
+    lo.add_argument("--radius-km", type=float, default=30.0, help="half side of the search box")
+    lo.add_argument("--time", help="start of the recording (file timestamp): unix seconds or ISO 8601")
+    lo.add_argument("--time-tol", type=float, default=5.0, help="how well --time is known, seconds (phone: 5)")
+    lo.add_argument("--from", dest="t_from", help="earliest possible start (instead of --time)")
+    lo.add_argument("--to", dest="t_to", help="latest possible start")
+    lo.add_argument("--elev", type=float, help="ground elevation in metres (default: terrain tiles)")
+    lo.add_argument("--out", help="output directory (default results/locate)")
+    lo.set_defaults(func=locate)
+    a = ap.parse_args(argv)
+    return a.func(a)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

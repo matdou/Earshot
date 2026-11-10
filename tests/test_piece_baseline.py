@@ -11,7 +11,7 @@ from helpers import straight_segment
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import explain  # noqa: E402
-import tbd_search as ts  # noqa: E402
+import earshot.locate as ts  # noqa: E402
 
 
 def fixture():
