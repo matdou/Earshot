@@ -48,16 +48,26 @@ score 13.1 against 20.1. `docs/data_science.md` 4.3-4.5; audit in `docs/audit_v6
   `git ls-files 'results/negatives/*/timings.json' 'results/e5c/*/tbd/timings.json' | xargs git update-index --skip-worktree`
   before, and `git ls-files -v | grep '^S' | cut -c3- | xargs git update-index --no-skip-worktree` after.
 
+## Later the same day: one front door, two easier questions
+- `python -m earshot verify | locate` (`earshot/cli.py`, README). The method moved to `earshot/locate.py`
+  (`search(a)` is the pipeline; `scripts/tbd_search.py` is the batch wrapper). `scripts/README.md` sorts the 54
+  scripts into use / evaluate / fit / studies / history.
+- Verify: 10 of 10 true claims supported, 4 of 1,780 false claims supported (`scripts/verify_eval.py`).
+- Locate with a timestamp (+-5 s): 7 of 10 located, all within 280 m; 30 nulls "no match" (max 6.9, needs 13.5).
+  Runs: `e5_blind_synthetic.py ... --time-tol 5`, `negatives.py ... --time-tol 5`.
+- `docs/data_science.md` 4.6. Intern tasks T21-T25 in `docs/intern_tasks_next.md`.
+
 ## Next steps
-1. Held-out cases with the code frozen (T18: 40 new recordings; none of the three versions has been tested on
-   recordings it was not developed on).
-2. Real recordings (`docs/audit_v6.md` 5.2): refit detection and timing on Eclipse recordings with our own
-   detector (the chance rate is now measured per recording, the detection curves and the timing law are not);
-   then T11 (Eclipse blind test) and the user's recording with its known timestamp.
-3. Search space: three cases with the start known to +-2 min (threshold 16.7): do Phoenix and Dallas cross?
-4. Later: graded detection strength (+1 to +3 per strong detection, needs a larger null sample; the
-   per-recording calibration now provides one), penalty for unexplained strong sweeps (T10), a ridge as output
-   for single-aircraft cases, exact loudness term, strict count as the verdict if wanted (threshold 24.5).
+1. Real recordings (T23, or do it directly): the 14 Eclipse pilot sites, first 30 min of each daytime WAV
+   (`scripts/eclipse_pilot.py` `extract_wav_excerpt` reads it from Zenodo by range request, ~150 MB per site),
+   ADS-B of 2024-04-08 (`fetch_adsblol_day.py 2024.04.08 24,50,-125,-66 data/adsb_20240408_conus_low.parquet 15000`),
+   then `python -m earshot verify` at each site (clock offsets in `results/eclipse_pilot/recorder_offsets.csv`;
+   two recorders are ~50 s off, so also `--time-tol 60`) and at false claims. Use a generic User-Agent.
+2. Held-out cases (T22): 40 new recordings, the three modes, code frozen.
+3. The user's own recording: `python -m earshot verify` with its timestamp (one tracked flyby: enough to verify,
+   not to locate).
+4. Later: explain figure from the command line; graded detection strength; penalty for unexplained strong sweeps
+   (T10); a ridge as output for single-aircraft cases; strict count as the verdict if wanted.
 
 Findings: `docs/data_science.md`. Intern tasks: `docs/intern_tasks.md`, `docs/intern_tasks_next.md`.
 Privacy: never commit audio, ADS-B data, or the user's recording results or coordinates (`results/user_rec/` is gitignored).

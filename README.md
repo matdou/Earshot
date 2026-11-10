@@ -15,7 +15,7 @@ aircraft sound); the test on real recordings is in progress. Numbers and caveats
 | Question | You give | It needs | On 10 test recordings | Wrong answers |
 |---|---|---|---|---|
 | **Verify**: was it recorded here, at this time? | place, time | one clear flyby | 10 of 10 true claims supported | 4 of 1,780 false claims supported (0.2 %) |
-| **Locate** with the file's timestamp | area (60 km box), time to +-5 s | about 3 aircraft | 7 of 10 located, all within 280 m | see Results |
+| **Locate** with the file's timestamp | area (60 km box), time to +-5 s | about 3 aircraft | 7 of 10 located, all within 280 m | 0 of 30 searches with no right answer |
 | **Locate blind** | area (60 km box), time to +-1 h | about 4 aircraft | 5 of 10 located, all within 262 m | 0 of 30 searches with no right answer |
 
 The same score answers all three. What changes is how many places and times are tried: the more hypotheses, the
@@ -92,7 +92,7 @@ Locate (`results/e5c_runs/cases_dense_v6_2*.jsonl`, `negatives_v6_2*.json`):
 | Denver | ambiguous (best guess 158 m off) | no match |
 | Atlanta | no match | no match |
 | Ames | no match | no match |
-| searches with no right answer (30) | (running) | 0 located; highest score 13.1, needed 20.1 |
+| searches with no right answer (30) | 0 located; highest score 6.9, needed 13.5 | 0 located; highest score 13.1, needed 20.1 |
 
 What these numbers are not: a test on unseen data (the method was developed on these 10 recordings; 40 held-out
 ones are task T22), or a test on real audio (task T23). On the one real recording tried so far (a phone memo with
