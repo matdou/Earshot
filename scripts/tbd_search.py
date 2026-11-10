@@ -312,7 +312,10 @@ def prop_tests(sp, logpow, props, O, start, bases=None):
     return list(best.values()), bases
 
 
-CAL_N, CAL_MAX_N, CAL_MIN_TESTS = 200, 600, 1500
+# 600 hypotheses take ~3 min and bring the upper limits of a quiet recording down to the pooled table (Phoenix:
+# 0.83 / 1.74 / 0.69 / 0.10 / 0.12 % against 0.86 / 2.04 / 0.68 / 0.15 / 0.10 %); with 200 the limit of a rate seen
+# once in 4,000 tests stays at 0.25-0.3 %, which costs every find beyond 2 km about 1 point.
+CAL_N, CAL_MAX_N, CAL_MIN_TESTS = 600, 1500, 5000
 
 
 def calibrate_chance(sp, logpow, props, t_from, t_to, seed=0):

@@ -13,10 +13,11 @@ cd "$(dirname "$0")/.."
 D=data/adsb_20250715_conus_low.parquet
 CASES=results/e5c_runs/cases_dense_$TAG.jsonl
 if [ ! -f "$CASES" ]; then
-  python scripts/e5_blind_synthetic.py $D results/e5c --cases 3 --first 0 --resume >> results/e5c_runs/cases_${TAG}_a.log 2>&1 &
-  python scripts/e5_blind_synthetic.py $D results/e5c --cases 3 --first 3 --resume >> results/e5c_runs/cases_${TAG}_b.log 2>&1 &
-  python scripts/e5_blind_synthetic.py $D results/e5c --cases 2 --first 6 --resume >> results/e5c_runs/cases_${TAG}_c.log 2>&1 &
-  python scripts/e5_blind_synthetic.py $D results/e5c --cases 2 --first 8 --resume >> results/e5c_runs/cases_${TAG}_d.log 2>&1 &
+  # four streams of similar length (LA alone takes about an hour)
+  python scripts/e5_blind_synthetic.py $D results/e5c --cases 2 --first 0 --resume >> results/e5c_runs/cases_${TAG}_a.log 2>&1 &
+  python scripts/e5_blind_synthetic.py $D results/e5c --cases 3 --first 2 --resume >> results/e5c_runs/cases_${TAG}_b.log 2>&1 &
+  python scripts/e5_blind_synthetic.py $D results/e5c --cases 2 --first 5 --resume >> results/e5c_runs/cases_${TAG}_c.log 2>&1 &
+  python scripts/e5_blind_synthetic.py $D results/e5c --cases 3 --first 7 --resume >> results/e5c_runs/cases_${TAG}_d.log 2>&1 &
   wait
   mv results/e5c/cases.jsonl "$CASES"
   echo "cases done: $CASES; run again for the null runs"
