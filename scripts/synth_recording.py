@@ -23,7 +23,7 @@ import soundfile as sf
 from scipy.signal import butter, resample_poly, sosfiltfilt
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from earshot.adsb import blade_pass_range, engine_class, flights, load_day  # noqa: E402
+from earshot.adsb import blade_pass_range, engine_class, flights, load_box, load_day  # noqa: E402
 from earshot.physics import received_log_ratio, sound_speed  # noqa: E402
 from earshot.terrain import elevation  # noqa: E402
 
@@ -88,7 +88,10 @@ def main():
     n = int(a.dur * FS)
     t_audio = a.start + np.arange(n) / FS
     ground = float(elevation(a.lat, a.lon))
-    df = load_day(a.day)
+    try:
+        df = load_box(a.day, a.lat, a.lon, 15.0, a.start - 300, a.start + a.dur + 300)
+    except Exception:
+        df = load_day(a.day)
     segs = flights(df, a.lat, a.lon, 15.0, a.start - 300, a.start + a.dur + 300, ground_m=ground,
                    keep=("prop", "rotor", "unknown", "jet"))
     temp = rng.uniform(5, 32)
