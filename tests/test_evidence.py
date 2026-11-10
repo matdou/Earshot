@@ -1,8 +1,9 @@
 """v6 likelihoods (earshot.evidence) and the union-bound verdict (earshot.verdict.bound_verdict)."""
 import numpy as np
 
-from earshot.evidence import jet_llr, p_jet, p_prop, prop_llr
-from earshot.verdict import bound_verdict, n_hypotheses
+from earshot import evidence as ev
+from earshot.evidence import jet_llr, p_jet, p_prop, prop_llr, prop_llr_each
+from earshot.verdict import bound_verdict, n_hypotheses, n_reachable
 
 
 def test_jet_llr_rewards_explained_peaks_and_charges_misses():
@@ -47,4 +48,29 @@ def test_bound_verdict_threshold():
     assert lab == "located" and p <= 0.05 and post > 0.95 and abs(thr - thr_score) < 0.2
     assert bound_verdict(10.0, -np.inf, n)[0] == "no match"
     assert bound_verdict(18.0, -np.inf, n)[0] == "ambiguous"
-    assert bound_verdict(30.0, 29.0, n)[0] == "ambiguous"  # two distinct places both fit
+    assert bound_verdict(30.0, 29.0, n)[0] == "ambiguous"  # two distinct places fit about as well
+    # another place may pass the bound too (same jets, further along the stream): the lead decides
+    assert bound_verdict(38.2, 23.0, n)[0] == "located"
+    assert bound_verdict(30.0, 30.0 - np.log(19.0) + 0.01, n)[0] == "ambiguous"
+    assert n_reachable(30.0, 7200.0) > n  # every point the search can return: the count with no assumption
+
+
+def test_prop_llr_each_is_an_exact_likelihood_ratio_under_the_null():
+    """At a wrong place each shift is found with the chance rate: E[LR] = 1 exactly (by linearity, so also when
+    nearby shifts are correlated), and a timing error beyond the window is neutral, not a miss."""
+    S = len(ev.SLACK_SHIFTS)
+    for r in (300.0, 800.0, 1500.0, 3000.0, 5500.0):
+        pc = float(ev.p_chance(np.array([r]))[0])
+        none = float(np.exp(prop_llr_each(np.zeros((1, S), bool), [r]))[0])
+        one = [float(np.exp(prop_llr_each(np.eye(S, dtype=bool)[k][None, :], [r]))[0]) for k in range(S)]
+        # first order in pc (independent or not, the mean is linear in the single-shift rates)
+        mean = none + sum(pc * (one[k] - none) for k in range(S))
+        assert abs(mean - 1.0) < 0.02
+        assert none >= ev.SHIFT_W_OUT  # a miss can never cost more than the out-of-window mass allows
+        assert max(one) > 1.0
+    # fully correlated shifts (all found together with the chance rate): still mean 1
+    r = 1500.0
+    pc = float(ev.p_chance(np.array([r]))[0])
+    allf = float(np.exp(prop_llr_each(np.ones((1, S), bool), [r]))[0])
+    none = float(np.exp(prop_llr_each(np.zeros((1, S), bool), [r]))[0])
+    assert abs(pc * allf + (1 - pc) * none - 1.0) < 1e-9
