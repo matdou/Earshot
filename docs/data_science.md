@@ -418,6 +418,52 @@ z 4 and several at +-6..8 s). Margin to the threshold: 7.0.
 Still true: the 10 cases were used to develop every version (3 of 10 -> 5 of 10 is not a test result), the
 30 nulls are 10 recordings x 3 traffic conditions, and all of it is rendered audio.
 
+### 4.6 Three questions, one score: verify, locate with a timestamp, locate blind (2026-11-10)
+The score needed depends only on how many hypotheses are tried (p = N exp(-score)). Until now only the hardest
+question was tested (place and start unknown within +-1 h, N = 2.6e7, needs 20.1). Two easier ones, same code
+(v6.2; `python -m earshot verify | locate`, `earshot/cli.py`):
+
+**Verify** (`scripts/verify_eval.py`, `results/verify_eval/`): score at the claimed place and start, N = 1, or a
+fixed lattice of the stated tolerances (250 m, 5 s: 105 points). Supported: p <= 0.05; contradicted: score <= -3
+(the claim's best reading is 20 : 1 against); undetermined otherwise.
+
+| Claim | n | supported | contradicted | undetermined |
+|---|---|---|---|---|
+| true place and start, exact | 10 | 10 | 0 | 0 |
+| true, stated 150 m and 3 s off, with tolerances | 10 | 9 | 0 | 1 (Ames: score 4.2 at the truth) |
+| false: random place and start (>= 5 km, >= 5 min off) | 1,500 | 4 (0.27 %; scores 3.1-3.9) | 698 | 798 |
+| false: true place, 10-45 min off | 80 | 0 | 51 | 29 |
+| false: true start, 3-25 km off | 200 | 0 | 108 | 92 |
+| false random, with tolerances | 120 | 0 | 33 | 87 |
+
+Resolution (share of displaced true claims still supported, exact check): 100 m 99 %, 250 m 95 %, 500 m 88 %,
+1 km 40 %, 2 km 10 %; 5 s 95 %, 10 s 80 %, 20 s and more 0 % (65-85 % contradicted). All ten recordings can be
+verified, including the five that no search can locate: Dallas (one helicopter and nine jet peaks) is supported
+at p = 3e-8.
+
+**Locate with the start known to +-5 s** (a file timestamp; `--time-tol 5`; N = 3.7e4, needs 13.5; strict 17.9;
+`results/e5c_runs/cases_dense_v6_2_time5.jsonl`, `negatives_v6_2_time5.json`):
+
+| Case | Timestamp | Score | Error | Blind |
+|---|---|---|---|---|
+| Los Angeles | located | 47.1 | 103 m | located |
+| Seattle | located | 32.2 | 40 m | located |
+| Chicago | located | 32.1 | 199 m | located |
+| Wichita | located | 22.8 | 83 m | located |
+| New York | located | 20.5 | 280 m | located |
+| Phoenix | located | 18.3 | 268 m | ambiguous |
+| Dallas | located | 16.4 | 238 m | ambiguous |
+| Denver | ambiguous | 13.3 | 158 m | no match |
+| Atlanta | no match | 8.7 | 1.5 km | no match |
+| Ames | no match | 3.5 | 14.3 km | no match |
+
+7 located (5 with the strict count), all within 280 m. Nulls: 30 of 30 "no match", highest score 6.9, median 3.9
+(wrong time max 5.8, 07-12 traffic 4.8, 01-15 traffic 6.9): margin 6.6. Searches take 3-28 min (blind: 8-64).
+The along-track look-alikes that made Phoenix and Dallas ambiguous (the same aircraft, 2-3 km further along its
+path, 13-19 s later) fall outside the window. The local search is now confined to the window (it used to step up
+to 27 s outside, which the hypothesis count did not cover).
+Same caveats as 4.5: development cases, rendered audio.
+
 ## 5. Distribution assumptions to test
 
 - **Flyby counts per 30 min are Poisson?** Traffic is bursty (training circuits, morning peaks, weekends,
