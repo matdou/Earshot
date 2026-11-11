@@ -35,13 +35,14 @@ from earshot.audio import Spectrogram  # noqa: E402
 from earshot.loudness import Loudness  # noqa: E402
 
 
-def halves(npz, work):
-    """Write the two half hours as recording directories; returns [(dir, offset of its first sample in the file)]."""
+def halves(npz, work, parts=2):
+    """Write the recording cut into `parts` equal pieces as recording directories; returns [(dir, offset of its
+    first sample in the file, its length)]."""
     sp = Spectrogram.load(str(npz))
     ld = Loudness.load(str(npz)[:-4] + "_loud.npz")
-    mid = float(sp.t[-1]) / 2.0
+    edges = np.linspace(0.0, float(sp.t[-1]) + 1.0, parts + 1)
     out = []
-    for name, lo, hi in (("A", 0.0, mid), ("B", mid, float(sp.t[-1]) + 1.0)):
+    for name, lo, hi in [("ABCDEFGH"[i], edges[i], edges[i + 1]) for i in range(parts)]:
         d = work / name
         d.mkdir(parents=True, exist_ok=True)
         m = (sp.t >= lo) & (sp.t < hi)
@@ -62,6 +63,9 @@ def main():
     ap.add_argument("--data", default="data/eclipse_pilot")
     ap.add_argument("--sites")
     ap.add_argument("--radius-km", type=float, default=5.0)
+    ap.add_argument("--tag", default="1h", help="which excerpt (fetch_eclipse_audio.py --tag)")
+    ap.add_argument("--parts", type=int, default=2, help="pieces the excerpt is cut into")
+    ap.add_argument("--from-part", type=int, help="only search this piece and confirm it on the others (to run pieces in parallel)")
     ap.add_argument("--out", default="results/eclipse_split")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -69,15 +73,22 @@ def main():
     want = {int(x) for x in a.sites.split(",")} if a.sites else None
     for _, s in sites.iterrows():
         esid, wav = int(s.esid), str(s.daytime_wav)[:-4]
-        npz = Path(a.data) / f"ESID_{esid}" / f"{wav}_1h.npz"
-        res_path = f"{a.out}/ESID_{esid:04d}.json"
+        npz = Path(a.data) / f"ESID_{esid}" / f"{wav}_{a.tag}.npz"
+        res_path = f"{a.out}/ESID_{esid:04d}.json" if (a.tag, a.parts, a.from_part) == ("1h", 2, None) else \
+            f"{a.out}/ESID_{esid:04d}_{a.tag}_{a.parts}parts_from{a.from_part}.json"
         if (want and esid not in want) or not npz.is_file() or os.path.exists(res_path):
             continue
         t0 = datetime.strptime(wav, "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
-        work = Path(a.data) / f"ESID_{esid}" / "split"
-        hv = halves(npz, work)
+        work = Path(a.data) / f"ESID_{esid}" / ("split" if (a.tag, a.parts) == ("1h", 2) else f"split_{a.tag}_{a.parts}")
+        hv = halves(npz, work, a.parts) if not (work / "ABCDEFGH"[a.parts - 1] / "loudness.npz").exists() else \
+            [(work / "ABCDEFGH"[i], *json.load(open(work / "ABCDEFGH"[i] / "piece.json"))) for i in range(a.parts)]
+        for d, off, dur in hv:
+            json.dump([off, dur], open(d / "piece.json", "w"))
         found = []
-        for d, off, dur in hv:  # 1. search each half
+        for k, (d, off, dur) in enumerate(hv):  # 1. search each piece (or only --from-part)
+            if a.from_part is not None and k != a.from_part:
+                found.append(None)
+                continue
             ns = SimpleNamespace(spec=str(d / "spec.npz"), loudness=str(d / "loudness.npz"), day=a.day, center=[s.lat, s.lon],
                                  half_km=a.radius_km, t_from=t0 + off - 60, t_to=t0 + off + 60, dur=dur, grid_m=500.0,
                                  out=str(d / "search"))
@@ -86,24 +97,27 @@ def main():
             b = r["best"]
             found.append(dict(lat=b["lat"], lon=b["lon"], clock=b["start"] - (t0 + off), score=b["score"], verdict=r["verdict"],
                               found=b["found"], missed=b["missed"], jets=b["jets"]))
-        res = dict(site=f"ESID_{esid:04d}", halves=found, between_m=dist((found[0]["lat"], found[0]["lon"]), (found[1]["lat"], found[1]["lon"])),
-                   from_reported_m=[dist((f["lat"], f["lon"]), (s.lat, s.lon)) for f in found], confirm=[])
-        for i, j in ((0, 1), (1, 0)):  # 2. the place and clock found on half i, tested on half j
+        ok = [f for f in found if f is not None]
+        res = dict(site=f"ESID_{esid:04d}", halves=found, between_m=dist((ok[0]["lat"], ok[0]["lon"]), (ok[-1]["lat"], ok[-1]["lon"])),
+                   from_reported_m=[dist((f["lat"], f["lon"]), (s.lat, s.lon)) if f else None for f in found], confirm=[])
+        pairs = [(i, j) for i in range(a.parts) for j in range(a.parts) if i != j and found[i] is not None]
+        for i, j in pairs:  # 2. the place and clock found on piece i, tested on piece j
             f, (d, off, dur) = found[i], hv[j]
             if f["score"] <= 0 or not (f["found"] or not f["jets"].startswith("0.0")):
                 res["confirm"].append(dict(skipped="nothing found on the other half"))
                 continue
             va = SimpleNamespace(recording=str(d), day=a.day, lat=f["lat"], lon=f["lon"], time=str(t0 + off + f["clock"]),
-                                 pos_tol=100.0, time_tol=2.0, elev=None, out=str(d / "verify"))
+                                 pos_tol=100.0, time_tol=2.0, elev=None, out=str(d / f"verify_from{i}"))
             with contextlib.redirect_stdout(io.StringIO()):
                 v = cli.verify(va)
-            res["confirm"].append(dict(verdict=v["verdict"], p=v["rank"]["p"], p_time=v["rank"]["p_time"], p_place=v["rank"]["p_place"],
+            res["confirm"].append(dict(src=i, on=j, verdict=v["verdict"], p=v["rank"]["p"], p_time=v["rank"]["p_time"], p_place=v["rank"]["p_place"],
                                        claim=v["rank"]["claim"], best_wrong_time=v["rank"]["best_wrong_time"],
                                        best_wrong_place=v["rank"]["best_wrong_place"], aircraft=cli.aircraft_line(v["aircraft"])))
         json.dump(res, open(res_path, "w"), indent=1, default=float)
-        c = ["%s p=%.3f" % (x["verdict"], x["p"]) if "p" in x else "skipped" for x in res["confirm"]]
-        print(f"{res['site']}: A score {found[0]['score']:.1f} ({len(found[0]['found'])} props), B score {found[1]['score']:.1f} "
-              f"({len(found[1]['found'])} props); A and B places {res['between_m']:.0f} m apart; A->B {c[0]}, B->A {c[1]}", flush=True)
+        c = ["%s->%s %s p=%.3f" % ("ABCDEFGH"[x["src"]], "ABCDEFGH"[x["on"]], x["verdict"], x["p"]) if "p" in x else "skipped"
+             for x in res["confirm"]]
+        print(f"{res['site']}: " + "; ".join(f"{'ABCDEFGH'[k]} score {f['score']:.1f} ({len(f['found'])} props, jets {f['jets']}, "
+              f"{res['from_reported_m'][k]:.0f} m from reported)" for k, f in enumerate(found) if f) + " | " + ", ".join(c), flush=True)
 
 
 if __name__ == "__main__":
