@@ -1,6 +1,8 @@
 """Detect flyby events in a spectrogram and save them. Usage: python scripts/run_events.py SPEC.npz OUT.json"""
 import json, os, sys, time
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from earshot.audio import Spectrogram  # noqa: E402
 from earshot.events import detect  # noqa: E402
 
