@@ -251,6 +251,15 @@ EDGE_S = 10.0  # an aircraft is tested only if its closest approach is heard thi
 #                detection curve was fitted on such passes only (scripts/fit_likelihoods.py)
 
 
+# Strength of a find, for the statistics that are ranked against wrong times and places (earshot.cli rank_pvalue,
+# locate_ranked). Per range bin, the z of the chance finds measured on this recording (calibrate_chance "z_found").
+# A found aircraft then adds log((1 + chance finds) / (1 + chance finds at least this strong)): nothing for a bare
+# z 4, about log(number of chance finds) for a z none of them reaches. This is not a likelihood ratio and is not
+# used for the union-bound p; a ranked statistic needs no calibration, only to be the same for the claim and for
+# the wrong times and places it is ranked against. None = off.
+GRADE = None
+
+
 def prop_evidence(tested, p_chance=None, exclusive_s=20.0):
     """Per-aircraft log likelihood ratios of the tonal test. `tested`: (heard time, best z, range, ..., z per
     shift) per aircraft. One sound per aircraft: found aircraft whose heard closest approaches fall within
@@ -268,6 +277,10 @@ def prop_evidence(tested, p_chance=None, exclusive_s=20.0):
     llr = ev.prop_llr_each(np.array([e[-1] > Z_FOUND for e in tested]), np.array([e[2] for e in tested]), p_chance)
     for i in shadowed:
         llr[i] = min(0.0, llr[i])
+    if GRADE is not None:  # ranking statistic only (see GRADE): a strong find counts for more than a bare one
+        for i in credited:
+            zc = GRADE[int(ev.chance_bin(tested[i][2]))]
+            llr[i] += np.log((1.0 + len(zc)) / (1.0 + np.sum(zc >= tested[i][1])))
     return llr, credited, shadowed
 
 
@@ -329,6 +342,7 @@ def calibrate_chance(sp, logpow, props, t_from, t_to, seed=0):
     dur = float(sp.t[-1])
     nb = len(ev.CHANCE_EDGES) + 1
     tests, found = np.zeros(nb), np.zeros(nb)
+    zf = [[] for _ in range(nb)]
     pr = [s for s in props if len(s.t) > 30]
     n = tries = 0
     while pr and n < CAL_MAX_N and tries < 50 * CAL_MAX_N and (n < CAL_N or tests.min() < CAL_MIN_TESTS):
@@ -345,8 +359,10 @@ def calibrate_chance(sp, logpow, props, t_from, t_to, seed=0):
             b = int(ev.chance_bin(e[2]))
             tests[b] += len(e[5])
             found[b] += int((e[5] > Z_FOUND).sum())
+            if e[1] > Z_FOUND:
+                zf[b].append(float(e[1]))
     return dict(table=[float(v) for v in ev.chance_upper(tests, found)], tests=[int(v) for v in tests],
-                found=[int(v) for v in found], n=n)
+                found=[int(v) for v in found], n=n, z_found=[sorted(v) for v in zf])
 
 
 def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20.0, p_chance=None):
