@@ -57,6 +57,20 @@ score 13.1 against 20.1. `docs/data_science.md` 4.3-4.5; audit in `docs/audit_v6
   Runs: `e5_blind_synthetic.py ... --time-tol 5`, `negatives.py ... --time-tol 5`.
 - `docs/data_science.md` 4.6. Intern tasks T21-T25 in `docs/intern_tasks_next.md`.
 
+## 2026-11-11: real recordings, and a confidence measured on the recording
+- Intern PRs #15-#25: T9, T12, T22, T23 merged; the other seven not reviewed. T22 (40 held-out rendered cases,
+  timestamp mode): 16 located correctly, 2 located 1.2 and 2.3 km off, 7 ambiguous, 15 no match; verify 34 of 40.
+  T23 / T9 (Eclipse) are not valid tests: the site coordinates are volunteer-entered and km off
+  (`docs/data_science.md` 4.7, `results/real_passes/`).
+- Real data is on disk only (not in git): `scripts/fetch_eclipse_audio.py` (first hour of 14 Eclipse sites),
+  `data/adsb_20240408_conus_low.parquet`; one phone recording with an exact position in `results/user_rec/`.
+- New confidence: `earshot.cli.rank_pvalue` (verify) and `locate_ranked` (locate with `--time`): the claim or the
+  best place is ranked against wrong times / places on the same recording. Ranked statistics also count the
+  strength of a find (`earshot.locate.GRADE`). The union-bound verdict remains for blind searches (`--from/--to`)
+  and with `--bound`. Check on rendered cases: `scripts/rank_eval.py` (10 of 10 true, 4 of 120 false supported;
+  run before GRADE was added: rerun it).
+- Phone recording: verify supported, p = 0.007; locate best place ~200 m from the truth, p = 0.1.
+
 ## Next steps
 1. Real recordings (T23, or do it directly): the 14 Eclipse pilot sites, first 30 min of each daytime WAV
    (`scripts/eclipse_pilot.py` `extract_wav_excerpt` reads it from Zenodo by range request, ~150 MB per site),
