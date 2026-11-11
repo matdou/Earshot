@@ -1,0 +1,97 @@
+{
+  "n_boot": 1000,
+  "sample": {
+    "n_real_sites": 12,
+    "n_real_sweeps": 49,
+    "n_synth_cases": 10,
+    "n_synth_sweeps": 63,
+    "total_sweeps": 112
+  },
+  "real": {
+    "unexplained_share_slack": {
+      "mean": 0.7959183673469388,
+      "ci95": [
+        0.6363636363636364,
+        0.9200392156862746
+      ],
+      "n": 49
+    },
+    "unexplained_share_exact": {
+      "mean": 0.7959183673469388,
+      "ci95": [
+        0.6363636363636364,
+        0.9200392156862746
+      ],
+      "n": 49
+    },
+    "unexplained_share_z_10_20": {
+      "mean": 0.8409090909090909,
+      "ci95": [
+        0.6976744186046512,
+        0.9655728587319243
+      ],
+      "n": 44
+    },
+    "unexplained_share_z_20_plus": {
+      "mean": 0.4,
+      "ci95": [
+        0.0,
+        0.75
+      ],
+      "n": 5
+    },
+    "breakdown": {
+      "explained_and_found": 3,
+      "explained_not_found": 7,
+      "unexplained": 39
+    },
+    "visual_labels": {
+      "road-vehicle": 20,
+      "other": 18,
+      "aircraft-like": 1
+    }
+  },
+  "synthetic": {
+    "unexplained_share_slack": {
+      "mean": 0.6031746031746031,
+      "ci95": [
+        0.4418604651162791,
+        0.7368636755823985
+      ],
+      "n": 63
+    },
+    "unexplained_share_exact": {
+      "mean": 0.6031746031746031,
+      "ci95": [
+        0.4418604651162791,
+        0.7368636755823985
+      ],
+      "n": 63
+    },
+    "unexplained_share_z_10_20": {
+      "mean": 0.7659574468085106,
+      "ci95": [
+        0.5640625,
+        0.9047843665768194
+      ],
+      "n": 47
+    },
+    "unexplained_share_z_20_plus": {
+      "mean": 0.125,
+      "ci95": [
+        0.0,
+        0.36363636363636365
+      ],
+      "n": 16
+    },
+    "breakdown": {
+      "explained_and_found": 22,
+      "explained_not_found": 3,
+      "unexplained": 38
+    },
+    "visual_labels": {
+      "other": 25,
+      "road-vehicle": 13
+    }
+  }
+}
