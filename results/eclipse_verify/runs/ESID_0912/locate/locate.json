@@ -1,0 +1,33 @@
+{
+  "site": "ESID_0912",
+  "esid": 912,
+  "true_lat": 42.0729086,
+  "true_lon": -71.450002,
+  "true_start": 1712589016.024,
+  "near_lat": 41.985185159451255,
+  "near_lon": -71.31194337591072,
+  "verdict": "no match",
+  "p_value": 1.0,
+  "best": {
+    "score": 6.330605638839257,
+    "proxy": 5.996121911641724,
+    "probe": 0.3573028708523305,
+    "refined": true,
+    "lat": 42.072869016028335,
+    "lon": -71.4468444328625,
+    "start": 1712589011.024,
+    "found": [
+      "P28A:a2ba3f@1035m z8.1+2s",
+      "SR22:a99323@2067m z4.1+0s"
+    ],
+    "missed": 2,
+    "shadowed": 0,
+    "jets": "0.0/0",
+    "loudness": 0.0
+  },
+  "position_error_m": 260.66027655429656,
+  "aircraft_line": "propeller aircraft and helicopters heard where predicted: 2 (P28A at 1.0 km, SR22 at 2.1 km); predicted but not heard: 2",
+  "threshold": 15.990334064736519,
+  "margin": 2.1797308143125393,
+  "n_hypotheses": 440031.5866604722
+}
