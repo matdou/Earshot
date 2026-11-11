@@ -1,6 +1,6 @@
 """Rescore blind-search candidates (location + start) with more detected events.
 
-Usage: python scripts/rescore_candidates.py BLIND_LOG EVENTS.json DAY.parquet --center LAT LON [--truth LAT LON] [--true-start UNIX]
+Usage: python scripts/history/rescore_candidates.py BLIND_LOG EVENTS.json DAY.parquet --center LAT LON [--truth LAT LON] [--true-start UNIX]
 """
 import argparse, json, os, sys
 import numpy as np

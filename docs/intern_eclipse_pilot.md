@@ -19,10 +19,10 @@ around 2023-10-14 and 2024-04-08).
    (`python -c "from earshot.audio import from_file; from_file('x.wav').save('x.npz')"`, or Audacity's
    spectrogram view). Note every aircraft-like sound: a steady tone that slides down in pitch over
    10-60 s (propeller) or a broad roar (jet). Write the time in the file (s) and type (prop / jet / unsure).
-4. **Flight data** for the recording day: `scripts/fetch_adsblol_day.sh DAY BBOX OUT` with a box of
+4. **Flight data** for the recording day: `scripts/history/fetch_adsblol_day.sh DAY BBOX OUT` with a box of
    ~30 km around the site (see the script header for the format). Days: 2023-10-12..16, 2024-04-06..10.
 5. **Check each heard sound against ADS-B**: using the true site position, list aircraft passing
-   within ~5 km during the file (`scripts/audit_flights.py` does this; ask for help the first time).
+   within ~5 km during the file (`scripts/history/audit_flights.py` does this; ask for help the first time).
    Mark each sound as matched to a tail number, or unmatched.
 6. **Deliverable**: `results/eclipse_pilot/labels.csv` with one row per sound
    (site, file, t_in_file, type, matched_hex, closest_distance_m), plus a one-page summary: how many

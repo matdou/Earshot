@@ -1,7 +1,7 @@
 """Locate a real recording: detected Doppler events + one day of ADS-B, searched over a box.
 
 Usage:
-  python scripts/locate_recording.py EVENTS.json DAY.parquet --center LAT LON --half-km 75
+  python scripts/history/locate_recording.py EVENTS.json DAY.parquet --center LAT LON --half-km 75
       --start UNIX [--offsets -600:600:30] [--truth LAT LON] [--elev 10] --out DIR
 
 --start is the assumed unix time of the first sample. With --offsets, the start is scanned over

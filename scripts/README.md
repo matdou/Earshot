@@ -37,11 +37,8 @@ explain its answers and fetch its data. Most of the others are the history of ho
 `REGIONS`, the test regions).
 
 ## History (the event-based method and earlier experiments; not used by the current method)
-`run_pipeline.py`, `run_events.py`, `blind_time_search.py`, `locate_recording.py`, `oracle_known_point.py`,
-`benchmark.py`, `benchmark_search.py` (its `fixture` is still used by tests), `compare_local_search.py`,
-`e1_identifiability.py`, `e3_real_audio.py`, `e4_codecs.py`, `gt_aerosonic.py`, `gt_tailor.py`, `jet_loudness.py`,
-`rescore_candidates.py`, `rescore_negative.py`, `rescore_nuisance.py`, `rescore_v6.py`, `summarize_v6.py`,
-`reverdict.py`, `score_candidates_full.py`, `smoke_search.py`, `summarize_e2.py`, `null_calibration.py`,
-`audit_flights.py`, `adsbx_to_parquet.py`, `fetch_adsbx.py`, `fetch_adsbx_curl.sh`, `fetch_a2o.sh`,
-`fetch_adsblol_day.sh`.
-Moving these into `scripts/history/` is intern task T21 (`docs/intern_tasks_next.md`).
+Moved to `scripts/history/`:
+- **Old pipeline:** `run_pipeline.py`, `run_events.py`, `blind_time_search.py`, `locate_recording.py`, `oracle_known_point.py`, `benchmark.py`, `benchmark_search.py` (fixtures moved to `tests/helpers.py`), `smoke_search.py`
+- **e1–e4 experiments:** `compare_local_search.py`, `e1_identifiability.py`, `e3_real_audio.py`, `e4_codecs.py`, `gt_aerosonic.py`, `gt_tailor.py`, `jet_loudness.py`, `summarize_e2.py`, `audit_flights.py`
+- **Rescoring helpers:** `rescore_candidates.py`, `rescore_negative.py`, `rescore_nuisance.py`, `rescore_v6.py`, `summarize_v6.py`, `reverdict.py`, `score_candidates_full.py`, `null_calibration.py`
+- **Old data fetchers:** `adsbx_to_parquet.py`, `fetch_adsbx.py`, `fetch_adsbx_curl.sh`, `fetch_a2o.sh`, `fetch_adsblol_day.sh`

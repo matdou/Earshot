@@ -5,7 +5,7 @@ For each propeller/rotor flight passing within R of the point during the recordi
   score = best brightness over f0 along the predicted curve
   null  = same curve with random time offsets (+-60..600 s), giving a z-score per flight.
 
-Usage: python scripts/oracle_known_point.py SPEC.npz DAY.parquet LAT LON ELEV_M START_UNIX OUTDIR
+Usage: python scripts/history/oracle_known_point.py SPEC.npz DAY.parquet LAT LON ELEV_M START_UNIX OUTDIR
 """
 import json
 import os

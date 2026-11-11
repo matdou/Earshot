@@ -5,7 +5,7 @@ dB, smoothed), detect peaks, and test whether peaks line up with the predicted h
 approach of each jet passing within R. Control: the same test with the predictions shifted by random
 offsets (how often a peak lands near a random time).
 
-Usage: python scripts/jet_loudness.py AUDIO DAY.parquet LAT LON ELEV START_UNIX [--band 300 3000]
+Usage: python scripts/history/jet_loudness.py AUDIO DAY.parquet LAT LON ELEV START_UNIX [--band 300 3000]
 """
 import argparse
 import os

@@ -6,7 +6,7 @@ falls below R_LOUD during the recording, and whose heard closest approach is not
 detected event, is tested with the audit's ridge matcher (predicted curve vs ridges, against a
 time-shifted control). Each such flight that is NOT found costs PENALTY.
 
-Usage: python scripts/rescore_negative.py RESCORE.json BLIND_LOG EVENTS.json DAY.parquet SPEC_LOW.npz
+Usage: python scripts/history/rescore_negative.py RESCORE.json BLIND_LOG EVENTS.json DAY.parquet SPEC_LOW.npz
            --center LAT LON [--r-loud 2500 --penalty 20]
 """
 import argparse

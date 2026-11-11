@@ -1,6 +1,6 @@
 """Small deterministic, offline score benchmark; also writes a cProfile report.
 
-Run: python scripts/benchmark_search.py --out results/performance/before
+Run: python scripts/history/benchmark_search.py --out results/performance/before
 This is a numerical/performance fixture, not evidence of real-world accuracy.
 """
 import argparse

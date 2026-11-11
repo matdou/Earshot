@@ -1,7 +1,7 @@
 """Convert downloaded ADSBExchange readsb-hist snapshots (a directory of HHMMSSZ.json.gz) into the
 track table used everywhere else (same columns as scripts/extract_adsblol.py).
 
-Usage: python scripts/adsbx_to_parquet.py DIR LAT0,LAT1,LON0,LON1 OUT.parquet
+Usage: python scripts/history/adsbx_to_parquet.py DIR LAT0,LAT1,LON0,LON1 OUT.parquet
 """
 import glob
 import gzip

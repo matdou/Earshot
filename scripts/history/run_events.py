@@ -1,4 +1,4 @@
-"""Detect flyby events in a spectrogram and save them. Usage: python scripts/run_events.py SPEC.npz OUT.json"""
+"""Detect flyby events in a spectrogram and save them. Usage: python scripts/history/run_events.py SPEC.npz OUT.json"""
 import json, os, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
