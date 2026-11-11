@@ -1,0 +1,167 @@
+"""Real public recordings: how precisely do several hours of one fixed recorder agree on where it is?
+
+A recorder does not move, and each hour hears different aircraft. For a site cut into hour-long pieces
+(scripts/eclipse_split.py --parts 4), with one clock offset for the whole file:
+  1. each piece's score map on a grid around the reported coordinates (earshot.locate.full_score, the chance
+     table measured on that piece);
+  2. leave one hour out: the best place of the sum of the other hours' maps is ranked among all the cells of the
+     left-out hour's map. The left-out hour played no part in choosing that place, so
+         p = (1 + cells scoring at least as high) / (cells + 1)
+     is the chance that a place picked without it fits it this well (a rank over places at the right time);
+  3. precision: the distances between the leave-one-out places, and from each hour's own best place to the best
+     place of all hours together.
+The clock offset is the one that maximises the summed score at the best place (one scan, then the maps are
+recomputed if it moved by more than 2 s).
+Writes results/eclipse_joint/<site>.json, <site>_maps.npz and <site>.png.
+
+Usage: python scripts/eclipse_joint.py --site 755 [--tag 4h --parts 4 --radius-km 5 --grid-m 250 --procs 1]
+"""
+import argparse
+import json
+import multiprocessing as mp
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from earshot import locate as L  # noqa: E402
+from earshot.adsb import engine_class, flights, load_box  # noqa: E402
+from earshot.audio import Spectrogram  # noqa: E402
+from earshot.loudness import Loudness  # noqa: E402
+from earshot.terrain import elevation  # noqa: E402
+
+P = {}  # the pieces (set before the pool forks)
+
+
+def piece_score(job):
+    k, x, y, clock = job
+    p = P[k]
+    return float(L.full_score(p["sp"], p["logpow"], p["ld"], p["props"], p["jets"], np.array([x, y, 1.5]), p["t0"] + clock,
+                              p_chance=p["pc"])[0])
+
+
+def maps(pool, grid, clock):
+    jobs = [(k, x, y, clock) for k in sorted(P) for x, y in grid]
+    return np.array(pool.map(piece_score, jobs, chunksize=64)).reshape(len(P), len(grid))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--site", type=int, required=True)
+    ap.add_argument("--day", default="data/adsb_20240408_conus_low.parquet")
+    ap.add_argument("--data", default="data/eclipse_pilot")
+    ap.add_argument("--tag", default="4h")
+    ap.add_argument("--parts", type=int, default=4)
+    ap.add_argument("--radius-km", type=float, default=5.0)
+    ap.add_argument("--grid-m", type=float, default=250.0)
+    ap.add_argument("--clock", type=float, help="clock offset to start from (default: median of the pieces' searches)")
+    ap.add_argument("--procs", type=int, default=1)
+    ap.add_argument("--out", default="results/eclipse_joint")
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    s = pd.read_csv("results/eclipse_pilot/sites.csv").set_index("esid").loc[a.site]
+    wav = str(s.daytime_wav)[:-4]
+    t_file = datetime.strptime(wav, "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
+    work = Path(a.data) / f"ESID_{a.site}" / f"split_{a.tag}_{a.parts}"
+    ground = float(elevation(s.lat, s.lon))
+    half = a.radius_km + 9.0
+    clocks = []
+    for k in range(a.parts):
+        d = work / "ABCDEFGH"[k]
+        off, dur = json.load(open(d / "piece.json"))
+        sp = Spectrogram.load(str(d / "spec.npz"))
+        t0 = t_file + off
+        segs = flights(load_box(a.day, s.lat, s.lon, half, t0 - 2300, t0 + dur + 2300), s.lat, s.lon, half, t0 - 2300, t0 + dur + 2300,
+                       ground_m=ground, keep=("prop", "rotor", "unknown", "jet"))
+        props = [x for x in segs if engine_class(x.type) != "jet"]
+        logpow = np.log(np.maximum(sp.W, 1e-3))
+        tbd = d / "search" / "tbd.json"
+        if tbd.exists():
+            r = json.load(open(tbd))
+            pc = np.array(r["p_chance"]["table"])
+            clocks.append(r["best"]["start"] - t0)
+        else:
+            pc = np.array(L.calibrate_chance(sp, logpow, props, t0 - 1800, t0 + 1800)["table"])
+        P[k] = dict(sp=sp, logpow=logpow, ld=Loudness.load(str(d / "loudness.npz")), props=props,
+                    jets=[x for x in segs if engine_class(x.type) == "jet"], pc=pc, t0=t0)
+        print(f"piece {'ABCDEFGH'[k]}: {len(props)} props, {len(P[k]['jets'])} jets in the area", flush=True)
+    h = a.radius_km * 1000.0
+    xs = np.arange(-h, h + 1, a.grid_m)
+    grid = np.array([(x, y) for y in xs for x in xs])
+    clock = a.clock if a.clock is not None else float(np.median(clocks)) if clocks else 0.0
+    scan = np.arange(-30.0, 31.0, 2.0)
+    with mp.get_context("fork").Pool(a.procs) as pool:
+        for it in range(3):
+            M = maps(pool, grid, clock)
+            bx, by = grid[int(np.argmax(M.sum(0)))]
+            cs = np.array(pool.map(piece_score, [(k, bx, by, clock + c) for c in scan for k in sorted(P)])).reshape(len(scan), len(P))
+            best = clock + float(scan[int(np.argmax(cs.sum(1)))])
+            print(f"pass {it + 1}: clock {clock:+.0f} s, best place ({bx:+.0f}, {by:+.0f}) m, summed score {M.sum(0).max():.1f}; "
+                  f"best clock at that place {best:+.0f} s", flush=True)
+            if abs(best - clock) <= 2.0:
+                break
+            clock = best
+    n, tot = len(P), M.sum(0)
+    j_all = int(np.argmax(tot))
+    own = [int(np.argmax(M[k])) for k in range(n)]
+    loo = []
+    for k in range(n):
+        j = int(np.argmax(tot - M[k]))
+        loo.append(dict(left_out="ABCDEFGH"[k], x=float(grid[j][0]), y=float(grid[j][1]), score_on_left_out=float(M[k, j]),
+                        best_on_left_out=float(M[k].max()), p=float((1 + np.sum(M[k] >= M[k, j])) / (len(grid) + 1)),
+                        to_all_m=float(np.hypot(*(grid[j] - grid[j_all]))),
+                        own_to_loo_m=float(np.hypot(*(grid[own[k]] - grid[j])))))
+    R = 6371000.0
+    ll = lambda x, y: (float(s.lat + np.rad2deg(y / R)), float(s.lon + np.rad2deg(x / (R * np.cos(np.deg2rad(s.lat))))))
+    lx = np.array([[q["x"], q["y"]] for q in loo])
+    res = dict(site=f"ESID_{a.site:04d}", clock_s=clock, grid_m=a.grid_m, radius_km=a.radius_km, cells=len(grid),
+               all=dict(x=float(grid[j_all][0]), y=float(grid[j_all][1]), lat=ll(*grid[j_all])[0], lon=ll(*grid[j_all])[1],
+                        score=float(tot[j_all]), from_reported_m=float(np.hypot(*grid[j_all])),
+                        within_2_points_m=float(np.max(np.hypot(*(grid[tot >= tot[j_all] - 2.0] - grid[j_all]).T)))),
+               own=[dict(piece="ABCDEFGH"[k], x=float(grid[own[k]][0]), y=float(grid[own[k]][1]), score=float(M[k].max()),
+                         to_all_m=float(np.hypot(*(grid[own[k]] - grid[j_all]))), score_at_all=float(M[k, j_all]),
+                         score_at_reported=float(M[k, int(np.argmin(np.hypot(*grid.T)))])) for k in range(n)],
+               leave_one_out=loo,
+               loo_spread_m=float(max(np.hypot(*(lx[i] - lx[j])) for i in range(n) for j in range(n))))
+    json.dump(res, open(f"{a.out}/ESID_{a.site:04d}.json", "w"), indent=1)
+    np.savez_compressed(f"{a.out}/ESID_{a.site:04d}_maps.npz", M=M.astype(np.float32), grid=grid, xs=xs, clock=clock)
+    print(json.dumps(res["all"]))
+    for q, o in zip(loo, res["own"]):
+        print(f"  without {q['left_out']}: best place ({q['x']:+.0f}, {q['y']:+.0f}) m, {q['to_all_m']:.0f} m from the all-hours place; on "
+              f"{q['left_out']} it scores {q['score_on_left_out']:.1f} (best cell of {q['left_out']} {q['best_on_left_out']:.1f}), "
+              f"p = {q['p']:.4f}; {q['left_out']}'s own best place is {q['own_to_loo_m']:.0f} m from it")
+    plot(res, M, xs, a.out)
+
+
+def plot(res, M, xs, out):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    n = len(M)
+    fig, ax = plt.subplots(1, n + 1, figsize=(3.6 * (n + 1), 3.9), constrained_layout=True)
+    ext = [xs[0] / 1e3, xs[-1] / 1e3, xs[0] / 1e3, xs[-1] / 1e3]
+    panels = [(M.sum(0), "all hours together")] + [(M[k], f"hour {'ABCDEFGH'[k]} alone") for k in range(n)]
+    for a_, (m, title) in zip(ax, panels):
+        g = m.reshape(len(xs), len(xs))
+        im = a_.imshow(g, origin="lower", extent=ext, cmap="viridis", vmin=np.percentile(m, 50), vmax=m.max())
+        a_.plot(0, 0, "w+", ms=10, mew=1.5)
+        a_.plot(res["all"]["x"] / 1e3, res["all"]["y"] / 1e3, "o", mfc="none", mec="w", ms=9, mew=1.5)
+        a_.set_title(title, fontsize=10)
+        a_.set_xlabel("km east of the reported position")
+        fig.colorbar(im, ax=a_, shrink=0.8, label="score")
+    for k in range(n):
+        q = res["leave_one_out"][k]
+        ax[k + 1].plot(q["x"] / 1e3, q["y"] / 1e3, "rx", ms=8, mew=1.5)
+    ax[0].set_ylabel("km north")
+    fig.suptitle(f"{res['site']}: score of each place (+ reported position, o best place of all hours, x best place of the other hours)",
+                 fontsize=10)
+    fig.savefig(f"{out}/{res['site']}.png", dpi=130)
+
+
+if __name__ == "__main__":
+    main()
