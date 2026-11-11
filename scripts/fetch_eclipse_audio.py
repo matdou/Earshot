@@ -29,10 +29,10 @@ from eclipse_pilot import HttpRangeFile, extract_wav_excerpt  # noqa: E402
 UA = {"User-Agent": "python-urllib"}
 
 
-def fetch(row, out_dir: Path, seconds: int):
+def fetch(row, out_dir: Path, seconds: int, tag: str = "1h"):
     esid, wav_name = int(row["esid"]), str(row["daytime_wav"])
     d = out_dir / f"ESID_{esid}"
-    wav, npz, loud = d / f"{wav_name[:-4]}_1h.wav", d / f"{wav_name[:-4]}_1h.npz", d / f"{wav_name[:-4]}_1h_loud.npz"
+    wav, npz, loud = d / f"{wav_name[:-4]}_{tag}.wav", d / f"{wav_name[:-4]}_{tag}.npz", d / f"{wav_name[:-4]}_{tag}_loud.npz"
     if npz.is_file() and loud.is_file():
         return "cached"
     if not wav.is_file():
@@ -58,6 +58,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sites", help="comma-separated ESIDs (default: the 14 sites of results/eclipse_pilot/passes.csv)")
     ap.add_argument("--seconds", type=int, default=3600)
+    ap.add_argument("--tag", default="1h", help="suffix of the files written (use e.g. 4h with --seconds 14400)")
     ap.add_argument("--out", default="data/eclipse_pilot")
     a = ap.parse_args()
     sites = pd.read_csv("results/eclipse_pilot/sites.csv")
@@ -66,7 +67,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     for _, row in sites[sites.esid.isin(want)].iterrows():
         try:
-            print(f"ESID_{int(row['esid'])}: {fetch(row, Path(a.out), a.seconds)}", flush=True)
+            print(f"ESID_{int(row['esid'])}: {fetch(row, Path(a.out), a.seconds, a.tag)}", flush=True)
         except Exception as e:  # one site failing must not stop the others
             print(f"ESID_{int(row['esid'])}: FAILED {type(e).__name__}: {e}", flush=True)
 
