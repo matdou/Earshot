@@ -38,7 +38,7 @@ class HttpRangeFile(io.RawIOBase):
         self._tail_len = min(size, 1048576)
         req = urllib.request.Request(
             url,
-            headers={"Range": f"bytes={size - self._tail_len}-{size - 1}", "User-Agent": "earshot-research"},
+            headers={"Range": f"bytes={size - self._tail_len}-{size - 1}", "User-Agent": "python-urllib"},
         )
         with urllib.request.urlopen(req, timeout=60) as resp:
             self._tail = resp.read()
@@ -72,7 +72,7 @@ class HttpRangeFile(io.RawIOBase):
             end = min(self.pos + max(n, 65536) - 1, self.size - 1)
             req = urllib.request.Request(
                 self.url,
-                headers={"Range": f"bytes={self.pos}-{end}", "User-Agent": "earshot-research"},
+                headers={"Range": f"bytes={self.pos}-{end}", "User-Agent": "python-urllib"},
             )
             with urllib.request.urlopen(req, timeout=60) as resp:
                 chunk = resp.read()
@@ -90,7 +90,7 @@ def extract_wav_excerpt(url: str, zip_size: int, zinfo: zipfile.ZipInfo, out_pat
     comp_fetch = min(zinfo.compress_size + 1024, int(target_total * 0.85))
     start = zinfo.header_offset
     end = min(start + comp_fetch - 1, zip_size - 1)
-    req = urllib.request.Request(url, headers={"Range": f"bytes={start}-{end}", "User-Agent": "earshot-research"})
+    req = urllib.request.Request(url, headers={"Range": f"bytes={start}-{end}", "User-Agent": "python-urllib"})
     with urllib.request.urlopen(req, timeout=120) as resp:
         buf = resp.read()
     fname_len, extra_len = struct.unpack("<HH", buf[26:30])
@@ -126,7 +126,7 @@ def ensure_site_spectrogram(row: pd.Series, data_dir: Path) -> Spectrogram:
         dur_s = int(float(row.get("excerpt_length_s", 300.0)))
         zip_key = f"ESID_{esid:04d}_2024_04_08.zip"
         url = f"https://zenodo.org/api/records/{rid}/files/{zip_key}/content"
-        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "earshot-research"})
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "python-urllib"})
         with urllib.request.urlopen(req, timeout=60) as resp:
             zsize = int(resp.headers["Content-Length"])
         with zipfile.ZipFile(io.BufferedReader(HttpRangeFile(url, zsize), buffer_size=65536)) as zf:

@@ -35,7 +35,7 @@ def download(url, path, expected_size=None, refresh=False):
     try:
         sha = hashlib.sha256()
         size = 0
-        request = urllib.request.Request(url, headers={"User-Agent": "earshot-research"})
+        request = urllib.request.Request(url, headers={"User-Agent": "python-urllib"})
         with os.fdopen(fd, "wb") as target, urllib.request.urlopen(request, timeout=60) as response:
             length = response.headers.get("Content-Length")
             while chunk := response.read(1024 * 1024):
@@ -56,7 +56,7 @@ def download(url, path, expected_size=None, refresh=False):
 def _head_size(url, tries=5):
     """Content-Length of `url` by a HEAD request; retries 5xx and network errors (GitHub's release CDN answers
     502/504 now and then). A 4xx (404 = no such part) is raised at once."""
-    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "earshot-research"})
+    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "python-urllib"})
     for attempt in range(tries):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
