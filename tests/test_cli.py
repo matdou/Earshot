@@ -32,3 +32,17 @@ def test_aircraft_line_reads_the_score_details():
     line = aircraft_line(dict(found=["C172:a3f348@1742m z8.2+0s", ":a1@600m z5.0+2s"], missed=1, jets="2.0/5"))
     assert "heard where predicted: 2" in line and "C172 at 1.7 km" in line and "unknown type at 0.6 km" in line
     assert "not heard: 1" in line and "2 (of 5 jets passing)" in line
+
+
+def test_rank_pvalue_counts_wrong_times_and_places():
+    from earshot.cli import rank_pvalue
+    # a claim that nothing wrong matches: the smallest p the pool allows
+    r = rank_pvalue(lambda dx, dy, dt: 0.0, 5.0, k=40)
+    assert r["p"] == 1 / 41 and r["p_time"] == r["p_place"] == 1 / 41
+    # wrong places fit as well (an aircraft heard from everywhere nearby): the place pool decides
+    r = rank_pvalue(lambda dx, dy, dt: 6.0 if dt == 0.0 else 0.0, 5.0, k=40)
+    assert r["p_time"] == 1 / 41 and r["p_place"] == 1.0 and r["p"] == 1.0
+    # unrelated recording: the claim is one more draw, p is uniform (about 5 % of claims get p <= 0.05)
+    rng = np.random.default_rng(0)
+    ps = [rank_pvalue(lambda dx, dy, dt: rng.normal(), rng.normal(), k=40, seed=i)["p"] for i in range(400)]
+    assert np.mean(np.array(ps) <= 0.05) < 0.08

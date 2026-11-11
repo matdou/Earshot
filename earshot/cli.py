@@ -186,8 +186,99 @@ def verify(a) -> dict:
     return res
 
 
+_MAP = {}  # what the map workers need (set before the pool forks)
+
+
+def _map_stat(start):
+    """Best score over the search box for one start: every cell of a coarse grid, then a 5 x 5 grid at a quarter
+    of the step around the 3 best cells, then the start moved by -4 / +4 s at the best point. The same procedure
+    for the true start and for the wrong ones, so their results can be ranked against each other."""
+    from . import locate as L
+    m = _MAP
+    f = lambda x, y, t: float(L.full_score(m["sp"], m["logpow"], m["ld"], m["props"], m["jets"], np.array([x, y, 1.5]), t,
+                                           p_chance=m["pc"])[0])
+    g = m["grid"]
+    coarse = np.array([f(x, y, start) for x, y in g])
+    best = (-np.inf, 0.0, 0.0, start)
+    q = m["step"] / 4.0
+    for i in np.argsort(-coarse)[:3]:
+        for dx in (-2, -1, 0, 1, 2):
+            for dy in (-2, -1, 0, 1, 2):
+                x, y = g[i][0] + dx * q, g[i][1] + dy * q
+                sc = coarse[i] if dx == 0 and dy == 0 else f(x, y, start)
+                if sc > best[0]:
+                    best = (sc, x, y, start)
+    for d in (-4.0, 4.0):
+        sc = f(best[1], best[2], start + d)
+        if sc > best[0]:
+            best = (sc, best[1], best[2], start + d)
+    return best, coarse
+
+
+def locate_ranked(a) -> dict:
+    """Where was it recorded, given its start time? The best place of the box at the stated start is compared with
+    the best place of the same box at `--nulls` wrong starts (the same search each time). If the recording had
+    nothing to do with this area and time, the true start would be one more draw, so
+        p = (1 + number of wrong starts whose best place scores at least as high) / (nulls + 1)
+    is an exact p-value: a permutation test on the recording itself, no model and no count of hypotheses."""
+    import multiprocessing as mp
+    from . import locate as L
+    from .adsb import engine_class, flights, load_box
+    from .audio import Spectrogram
+    from .loudness import Loudness
+    from .terrain import elevation
+    out = a.out or os.path.join("results", "locate")
+    spec, loud, dur = prepare(a.recording, out)
+    T = parse_time(a.time)
+    lat0, lon0 = a.near
+    sp = Spectrogram.load(spec)
+    logpow = np.log(np.maximum(sp.W, 1e-3))
+    ld = Loudness.load(loud)
+    ground = float(elevation(lat0, lon0)) if a.elev is None else a.elev
+    half_s = 1800.0
+    t0, t1 = T - half_s - 400, T + half_s + dur + 400
+    segs = flights(load_box(a.day, lat0, lon0, a.radius_km + 9.0, t0, t1), lat0, lon0, a.radius_km + 9.0, t0, t1,
+                   ground_m=ground, keep=("prop", "rotor", "unknown", "jet"))
+    props = [s for s in segs if engine_class(s.type) != "jet"]
+    jets = [s for s in segs if engine_class(s.type) == "jet"]
+    cal = L.calibrate_chance(sp, logpow, props, T - half_s, T + half_s)
+    h = a.radius_km * 1000.0
+    xs = np.arange(-h, h + 1, a.grid_m)
+    grid = np.array([(x, y) for y in xs for x in xs])
+    _MAP.update(sp=sp, logpow=logpow, ld=ld, props=props, jets=jets, pc=np.array(cal["table"]), grid=grid, step=a.grid_m)
+    rng = np.random.default_rng(0)
+    wrong = T + rng.uniform(120.0, half_s, a.nulls) * rng.choice([-1.0, 1.0], a.nulls)
+    print(f"{len(props)} propeller aircraft and helicopters, {len(jets)} jets in the area; {len(grid)} places x "
+          f"{a.nulls + 1} starts", flush=True)
+    with mp.get_context("fork").Pool(min(a.procs, a.nulls + 1)) as pool:
+        res = pool.map(_map_stat, [T] + list(wrong), chunksize=1)
+    (score, x, y, start), coarse = res[0]
+    nulls = np.array([r[0][0] for r in res[1:]])
+    p = float((1 + np.sum(nulls >= score)) / (a.nulls + 1))
+    label = "located" if p <= SUPPORT_P and score > 0 else "no match"
+    R = 6371000.0
+    lat, lon = float(lat0 + np.rad2deg(y / R)), float(lon0 + np.rad2deg(x / (R * np.cos(np.deg2rad(lat0)))))
+    close = grid[coarse >= score - 2.0]  # places that fit nearly as well: how well the place is pinned
+    spread = float(np.max(np.hypot(close[:, 0] - x, close[:, 1] - y))) if len(close) else 0.0
+    _, det, _ = L.full_score(sp, logpow, ld, props, jets, np.array([x, y, 1.5]), start, p_chance=_MAP["pc"])
+    s = dict(question="locate", verdict=label, p_value=p, score=float(score), lat=lat, lon=lon, start=float(start), nulls=nulls.tolist(),
+             best_wrong_start=float(nulls.max()), spread_m=spread, aircraft=det, grid_m=a.grid_m, radius_km=a.radius_km,
+             map=coarse.tolist(), p_chance=cal)
+    os.makedirs(out, exist_ok=True)
+    json.dump(s, open(os.path.join(out, "locate.json"), "w"), indent=1, default=float)
+    print("\nLOCATED" if label == "located" else "\nNO MATCH: no place in this area fits better at the stated time than at wrong times")
+    print(f"  best place {lat:.5f}, {lon:.5f}   start {utc(start)}")
+    print(f"  measured on this recording: the same search at {a.nulls} wrong start times found a place fitting as well "
+          f"{int(np.sum(nulls >= score))} times (p = {p:.3g}; best place at the stated time {score:.1f}, best at a wrong time {nulls.max():.1f})")
+    print(f"  places within 2 points of the best lie within {spread:.0f} m of it")
+    print(f"  {aircraft_line(det)}")
+    return s
+
+
 def locate(a) -> dict:
     from . import locate as L
+    if a.time is not None and not getattr(a, "bound", True):
+        return locate_ranked(a)
     out = a.out or os.path.join("results", "locate")
     spec, loud, dur = prepare(a.recording, out)
     if a.time is not None:
@@ -234,7 +325,11 @@ def main(argv=None):
     lo.add_argument("recording")
     lo.add_argument("day")
     lo.add_argument("--near", nargs=2, type=float, required=True, metavar=("LAT", "LON"), help="centre of the search area")
-    lo.add_argument("--radius-km", type=float, default=30.0, help="half side of the search box")
+    lo.add_argument("--radius-km", type=float, default=5.0, help="half side of the search box")
+    lo.add_argument("--nulls", type=int, default=19, help="wrong start times the answer is ranked against (19: p can reach 0.05)")
+    lo.add_argument("--grid-m", type=float, default=500.0, help="step of the place grid")
+    lo.add_argument("--procs", type=int, default=4)
+    lo.add_argument("--bound", action="store_true", help="with --time: the older search with the union-bound verdict")
     lo.add_argument("--time", help="start of the recording (file timestamp): unix seconds or ISO 8601")
     lo.add_argument("--time-tol", type=float, default=5.0, help="how well --time is known, seconds (phone: 5)")
     lo.add_argument("--from", dest="t_from", help="earliest possible start (instead of --time)")
