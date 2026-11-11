@@ -71,17 +71,35 @@ score 13.1 against 20.1. `docs/data_science.md` 4.3-4.5; audit in `docs/audit_v6
   run before GRADE was added: rerun it).
 - Phone recording: verify supported, p = 0.007; locate best place ~200 m from the truth, p = 0.1.
 
+## 2026-11-11, later: the method holds on real public recordings (`docs/data_science.md` 4.8)
+- Goal, as it now stands: given a recording and its start time, say whether it was made at a claimed place
+  (`verify`) and find the place within a few kilometres' radius (`locate`), each with a p-value counted on the
+  recording itself.
+- Test without trusted coordinates: a place found on one hour of a fixed recorder must hold on the other hours.
+  `scripts/eclipse_split.py` (search one piece, verify on the others), `scripts/eclipse_joint.py` (all hours on
+  one 250 m map, leave one hour out). ESID 755 (jets): 12 of 12 hour-to-hour verifications supported, leave-one-out
+  places within 354 m, 2.25 km from the reported point. ESID 912 (props): best place 250 m from the reported
+  point, three of four hours confirm. Half an hour or one hour at the 12 other sites: too few aircraft.
+- Real audio needs hours: real flybys give z 4-8 (rendered 10-40). `locate` on one hour fits a clock per hour and
+  its place moves by 1-2 km on jets alone; the joint map with one clock is what agrees to ~350 m.
+- Intern PRs: T21 (history scripts moved) and T25 (ICAO type table; 2.8 % of flights change class, not used by
+  the score yet) merged; T24's findings taken into the README, its report kept (`docs/readme_check.md`). Not
+  merged: T14 (its test fails on a plot file from T9; verdict names in the doc are not the code's), T15 (claims
+  "exact coordinates", "sub-100 m", verdict names and an optimiser the code does not have), T10 and T20 (rest on
+  the Eclipse reported coordinates and recorder offsets, which 4.7 showed unreliable; T20's prediction is fitted
+  and scored on the same 10 cases).
+
 ## Next steps
-1. Real recordings (T23, or do it directly): the 14 Eclipse pilot sites, first 30 min of each daytime WAV
-   (`scripts/eclipse_pilot.py` `extract_wav_excerpt` reads it from Zenodo by range request, ~150 MB per site),
-   ADS-B of 2024-04-08 (`fetch_adsblol_day.py 2024.04.08 24,50,-125,-66 data/adsb_20240408_conus_low.parquet 15000`),
-   then `python -m earshot verify` at each site (clock offsets in `results/eclipse_pilot/recorder_offsets.csv`;
-   two recorders are ~50 s off, so also `--time-tol 60`) and at false claims. Use a generic User-Agent.
-2. Held-out cases (T22): 40 new recordings, the three modes, code frozen.
-3. The user's own recording: `python -m earshot verify` with its timestamp (one tracked flyby: enough to verify,
-   not to locate).
-4. Later: explain figure from the command line; graded detection strength; penalty for unexplained strong sweeps
-   (T10); a ridge as output for single-aircraft cases; strict count as the verdict if wanted.
+1. Accuracy against a surveyed position: recordings of an hour or more with exact coordinates (own recordings, or
+   a public set with GPS positions). The public test shows repeatability everywhere and accuracy at one site.
+2. `locate` for long recordings: cut into hours, one clock, summed map (what `eclipse_joint.py` does) as the
+   command line's default above ~1 hour, with the leave-one-out agreement as the confidence.
+3. Real-audio probabilities: P(found | range) and the jet loudness law refitted on real flybys at the two
+   confirmed sites (the place is now known well enough there), then rerun 4.8.
+4. More sites with four hours (`fetch_eclipse_audio.py --seconds 14400 --tag 4h`, then the two scripts): which
+   share of sites can be placed at all.
+5. `scripts/rank_eval.py --grade` (false-claim rate of the statistic the command line uses); use
+   `engine_class_8643` in the score and rerun the evaluations; blind search still uses the union bound.
 
 Findings: `docs/data_science.md`. Intern tasks: `docs/intern_tasks.md`, `docs/intern_tasks_next.md`.
 Privacy: never commit audio, ADS-B data, or the user's recording results or coordinates (`results/user_rec/` is gitignored).
