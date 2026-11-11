@@ -498,3 +498,26 @@ Same caveats as 4.5: development cases, rendered audio.
 - Compare candidates only at equal search effort (refined vs refined).
 - Null runs must use the full pipeline (shortlist + local search), not rescoring at fixed points.
 - Each number in a summary must trace to a file; a draft summary invented site lists once (T5 draft).
+
+### 4.7 Real recordings: pilot tests (T23, T9) and what the audio shows (2026-11-11)
+T23 ran `verify` and `locate` at the reported coordinates of 8 Eclipse sites: 0 of 8 true claims supported with
++-60 s, 2 of 8 with the clock offset applied, 0 of 8 located. T9 measured our detector at those coordinates: 46 %
+of props found under 2.5 km, 4 % beyond. **Both rest on coordinates that are not the microphone's position.**
+The Zenodo README says the coordinates were "provided by the data collector through an online form"; all 20 pilot
+sites have `shared_coords = 1`. Check at ESID 786 (`results/real_passes/figures/`): the recording holds a loud
+C152 flyby with four harmonics; from the reported coordinates ADS-B (GPS quality, 777 points) puts it at 1,969 m
+and predicts a slow sweep, the real one drops in ~10 s (a pass at a few hundred metres). From a point 2.2 km away
+(656 m from the track) the predicted curve follows all four harmonics. Same at ESID 175 (real sweep twice as
+steep as predicted). So T23 and T9 measure the method at wrong places and say little about it. T9 also adds the
+recorder offset where T23 subtracts it; the sign is not settled.
+Search within 5 km of the reported coordinates, start +-60 s (`results/real_passes/search_5km.csv`, 10 of 14
+sites): one "located" (ESID 755, 1.85 km from the reported point, score 15.3, mostly 8 jet peaks), one ambiguous,
+the rest "no match" with 1-3 props found (z 5-8) at 0.6-7 km from the reported point. No exact truth to compare.
+What it shows about the method on real audio:
+- real flybys are loud and clear, and the Doppler model fits them when the geometry is right;
+- our test gives them z 5-7 where rendered flybys give 10-40, and the chance rate measured on real recordings is
+  ~4 % per test under 1 km, so one real flyby is worth ~3 points: a single flyby cannot be verified or located;
+- a test against the same curve at wrong times of the recording gives -ln p ~ 11 for that flyby, but the same
+  at the wrong position 2 km away (the aircraft's steady tone is there either way): it detects, it does not place.
+Needed next: recordings with an exact position (the user's phone memo; our own recordings), and a per-aircraft
+statistic that uses the shape of the sweep (how steep, when), which is what carries the distance.
