@@ -75,7 +75,7 @@ def main():
             window = ["--t-from", str(start + off - a.time_tol), "--t-to", str(start + off + a.time_tol)]
         known = ["--truth", str(lat), str(lon), "--true-start", str(start)]
         if a.method == "events":
-            proc = subprocess.run([sys.executable, "-u", f"{HERE}/run_pipeline.py", wav, a.day, "--center", str(lat0),
+            proc = subprocess.run([sys.executable, "-u", f"{HERE}/history/run_pipeline.py", wav, a.day, "--center", str(lat0),
                                    str(lon0), "--half-km", str(a.half_km), *window, *known, "--out", case],
                                   capture_output=True, text=True)
             result_path = f"{case}/result.json"
