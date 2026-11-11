@@ -4,6 +4,8 @@ The archive is produced by scripts/extract_adsblol.py (adsb.lol globe_history, a
 """
 from __future__ import annotations
 
+import csv
+import os
 import re
 
 import numpy as np
@@ -31,6 +33,50 @@ def engine_class(type_code: str) -> str:
     if re.match(r"^(R22|R44|R66|EC\d\d|H\d\d\w|AS\d\d|B06|B407|B412|B429|S76|S92|A109|A119|A139|AW\d\d\d|EXPL|UH\d+|MD\d\d)", t):
         return "rotor"
     return "prop"
+
+
+_ICAO_TABLE: dict[str, tuple[str, str, str, str]] | None = None
+
+
+def _load_icao_table() -> dict[str, tuple[str, str, str, str]]:
+    global _ICAO_TABLE
+    if _ICAO_TABLE is None:
+        p = os.path.join(os.path.dirname(__file__), "data", "icao_types.csv")
+        table = {}
+        if os.path.exists(p):
+            with open(p, newline="", encoding="utf-8") as f:
+                reader = csv.DictReader(f)
+                for r in reader:
+                    table[r["designator"].strip().upper()] = (
+                        r["engine_type"].strip().upper(),
+                        r["engine_count"].strip(),
+                        r["class"].strip().upper(),
+                        r["source"].strip(),
+                    )
+        _ICAO_TABLE = table
+    return _ICAO_TABLE
+
+
+def engine_class_8643(type_code: str) -> str:
+    """Classify aircraft as 'jet', 'prop', 'rotor', or 'unknown' using ICAO Doc 8643.
+
+    Does not replace engine_class (which is frozen for v6.2 scoring).
+    """
+    t = (type_code or "").strip().upper()
+    if not t:
+        return "unknown"
+    table = _load_icao_table()
+    rec = table.get(t)
+    if rec is None:
+        return "unknown"
+    engine_type, engine_count, cls, _ = rec
+    if cls in ("H", "G"):
+        return "rotor"
+    if engine_type in ("J", "R"):
+        return "jet"
+    if engine_type in ("P", "T", "E"):
+        return "prop"
+    return "unknown"
 
 
 def load_day(path: str, bbox=None) -> pd.DataFrame:
