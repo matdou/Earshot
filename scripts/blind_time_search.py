@@ -73,7 +73,7 @@ def join(table, tA, tB, tol, t_from, t_to):
         h = tab[a:b, 2]
         fl = tab[a:b, 1]
         lo = np.searchsorted(h, h + dt - tol)
-        hi = np.searchsorted(h, h + dt + tol)
+        hi = np.searchsorted(h, h + dt + tol, side="right")
         for i in np.where(hi > lo)[0]:
             T = h[i] - tA
             if not (t_from <= T <= t_to):
