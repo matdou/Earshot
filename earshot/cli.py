@@ -106,6 +106,27 @@ def judge_claim(score_at, pos_tol=0.0, time_tol=0.0):
     return dict(verdict=label, p_value=p, score=best[0], n_hypotheses=len(lat), offset=list(best[1]), details=best[2])
 
 
+def rank_pvalue(stat, claim_stat, half_s=1800.0, gap_s=120.0, r_lo=2000.0, r_hi=12000.0, k=150, seed=0):
+    """Probability, measured on this recording, that a wrong time or a wrong place fits as well as the claim.
+
+    `stat(dx, dy, dt)` is the claim's statistic (best score over its lattice) recomputed with the whole claim
+    moved by (dx, dy) metres and dt seconds. It is evaluated at `k` wrong times at the claimed place (dt between
+    gap_s and half_s, both signs) and at `k` wrong places at the claimed time (r_lo to r_hi away). If the
+    recording has nothing to do with the claimed place and time, the claim is one more draw from the same pool, so
+        p = (1 + number of wrong ones scoring at least as high) / (k + 1)
+    is an exact p-value for each pool (a permutation test: no model, no fitted constant). The claim must beat
+    both pools: the larger of the two p is returned, with both. Smallest possible value 1 / (k + 1)."""
+    rng = np.random.default_rng(seed)
+    dts = rng.uniform(gap_s, half_s, k) * rng.choice([-1.0, 1.0], k)
+    rr, th = rng.uniform(r_lo, r_hi, k), rng.uniform(0, 2 * np.pi, k)
+    t_null = np.array([stat(0.0, 0.0, d) for d in dts])
+    p_null = np.array([stat(r * np.cos(q), r * np.sin(q), 0.0) for r, q in zip(rr, th)])
+    pt = float((1 + np.sum(t_null >= claim_stat)) / (k + 1))
+    pp = float((1 + np.sum(p_null >= claim_stat)) / (k + 1))
+    return dict(p=max(pt, pp), p_time=pt, p_place=pp, k=k, best_wrong_time=float(t_null.max()), best_wrong_place=float(p_null.max()),
+                median_wrong=float(np.median(np.r_[t_null, p_null])))
+
+
 def verify(a) -> dict:
     """Score the claimed place and start (and, with tolerances, a fixed lattice around them); the number of
     lattice points is the number of hypotheses."""
@@ -137,9 +158,15 @@ def verify(a) -> dict:
 
     j = judge_claim(score_at, a.pos_tol, a.time_tol)
     label, p, score, n, (x, y, d), det = j["verdict"], j["p_value"], j["score"], j["n_hypotheses"], j["offset"], j["details"]
+    # measured on this recording: how often does a wrong time or a wrong place fit as well? (same statistic)
+    lat_pts = claim_lattice(a.pos_tol, a.time_tol)
+    k = int(max(19, min(150, 3000 // len(lat_pts))))
+    rk = rank_pvalue(lambda mx, my, md: max(score_at(mx + px, my + py, md + pd_)[0] for px, py, pd_ in lat_pts), score, k=k)
+    if label != "contradicted":
+        label = "supported" if (rk["p"] <= SUPPORT_P or p <= SUPPORT_P) and score > 0 else "undetermined"
     res = dict(question="verify", verdict=label, p_value=p, score=score, n_hypotheses=n, claim=dict(lat=a.lat, lon=a.lon, start=T),
                best_offset_m=[x, y], best_start_offset_s=d, aircraft=det, props_in_area=len(props), jets_in_area=len(jets),
-               p_chance=cal, duration_s=dur)
+               p_chance=cal, duration_s=dur, rank=rk)
     os.makedirs(out, exist_ok=True)
     json.dump(res, open(os.path.join(out, "verify.json"), "w"), indent=1)
     head = {"supported": "SUPPORTED: the recording fits this place and time.",
@@ -148,9 +175,12 @@ def verify(a) -> dict:
     print(f"\n{head}")
     print(f"  claim: {a.lat:.5f}, {a.lon:.5f}, start {utc(T)}" + (
         f"  (best fit {np.hypot(x, y):.0f} m and {d:+.0f} s from it, {n} positions and starts tried)" if n > 1 else ""))
-    if label == "supported":
-        print(f"  chance that a wrong place or time fits this well: {odds(p)} (p = {p:.2g}, score {score:.1f})")
-    else:
+    print(f"  measured on this recording: of {rk['k']} wrong times at this place, {round(rk['p_time'] * (rk['k'] + 1)) - 1} fit as well; "
+          f"of {rk['k']} wrong places at this time, {round(rk['p_place'] * (rk['k'] + 1)) - 1} (p = {rk['p']:.3g}; "
+          f"best wrong time {rk['best_wrong_time']:.1f}, best wrong place {rk['best_wrong_place']:.1f}, claim {score:.1f})")
+    if p <= SUPPORT_P:
+        print(f"  bound from the score alone: {odds(p)} (p = {p:.2g})")
+    elif label != "supported":
         print(f"  score {score:.1f} (a claim is supported from {np.log(n / SUPPORT_P):.1f}; contradicted below {AGAINST_LLR:.1f})")
     print(f"  {aircraft_line(det)}")
     return res
