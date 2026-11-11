@@ -10,7 +10,26 @@ contain, and when. Earshot scores how well the recording fits, and turns the sco
 Status: research prototype. Tested on rendered recordings (real traffic, real background noise, simulated
 aircraft sound); the test on real recordings is in progress. Numbers and caveats are below.
 
-## Three questions
+## What it does, and how sure it is
+
+Give it a recording and the time it started (a phone's file timestamp is enough). It answers:
+
+- **Was it recorded here?** `python -m earshot verify ... --lat --lon --time`
+- **Where was it recorded?** `python -m earshot locate ... --near LAT LON --radius-km 5 --time`
+
+The probability it reports is counted on the recording itself. For a claim: the claimed place and time are scored,
+then 150 wrong times at that place and 150 wrong places at that time; p is the share that fit at least as well.
+For a search: the best place at the stated time is ranked against the best place the same search finds at 19 or
+more wrong times. If the recording had nothing to do with the place and time, it would be one more draw from that
+pool, so p is exact (a permutation test: no fitted constant, no count of hypotheses). The smallest p is
+1 / (number of wrong ones + 1).
+
+State on real audio (2026-11-11): on one phone recording with an exactly known position and a single propeller
+flyby, the claim is supported (p = 0.007) and the search's best place is about 200 m from the truth but not
+confirmed (p = 0.1: one flyby is not enough to rule out a chance match somewhere in 64 km2). On rendered
+recordings, 10 of 10 true claims are supported and 4 of 120 false ones (3 %; allowed 5 %).
+
+## Three questions (older verdict: a bound from the score alone)
 
 | Question | You give | It needs | On 10 test recordings | Wrong answers |
 |---|---|---|---|---|
