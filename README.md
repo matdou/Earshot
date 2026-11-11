@@ -6,46 +6,97 @@ matched against archived ADS-B flight tracks.
 Status: research prototype. See `docs/feasibility.md` for what works, what does not, and the numbers.
 The research plan is `docs/plan.md`.
 
-## Quick start
+## Installation
+
+System prerequisite: `ffmpeg` (required for decoding audio files to float32 PCM).
+- macOS: `brew install ffmpeg`
+- Debian/Ubuntu: `sudo apt install ffmpeg`
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install numpy scipy pandas pyarrow matplotlib soundfile pillow scikit-learn pytest
-
-# 1. one day of ADS-B (adsb.lol, any day since 2023), cut to a region; ~4 GB download
-scripts/fetch_adsblol_day.sh 2026.09.08 40.2,41.6,-74.7,-72.3 data/adsb_20260908_nyc.parquet 25000
-
-# 2. everything else in one command: spectrogram, flyby events, loudness, blind place + time search
-python scripts/run_pipeline.py recording.m4a data/adsb_20260908_nyc.parquet \
-    --center 40.85 -73.5 --half-km 75 --t-from <unix> --t-to <unix> --out results/myrun
 ```
 
-The result line gives the best location, start time, and a calibrated verdict
-(`located` p < 0.05, `ambiguous`, or `no match`).
+## Quick start
+
+The method is frozen at v6.2 and accessed through a single command-line interface (`python -m earshot verify | locate`).
+
+### 1. Download ADS-B flight tracks
+
+Download and extract one day of ADS-B data (adsb.lol archives, any day since 2023) cut to a regional bounding box:
+
+```bash
+# Example: 2025-07-15 for the NYC / Long Island region (lat_min,lat_max,lon_min,lon_max)
+python scripts/fetch_adsblol_day.py 2025.07.15 40.2,41.6,-74.7,-72.3 data/adsb_20250715_nyc.parquet 25000
+```
+
+Alternatively, use `scripts/fetch_adsblol_day.sh 2025.07.15 40.2,41.6,-74.7,-72.3 data/adsb_20250715_nyc.parquet 25000` with the project environment activated.
+
+### 2. Render or prepare a recording
+
+Audio recordings (`.wav`, `.m4a`) or directories holding precomputed `spec.npz` and `loudness.npz` can be used.
+
+To re-render one of the committed synthetic test cases from ground truth (`results/e5c/case*.json`):
+```bash
+# Download background audio clips (AeroSonicDB, Zenodo record 10215080)
+mkdir -p data/aerosonicdb
+curl -L -o data/aerosonicdb/audio.zip https://zenodo.org/api/records/10215080/files/audio.zip/content
+unzip -q 'audio/0/*' -d data/aerosonicdb && rm data/aerosonicdb/audio.zip
+
+# Render case 0 (Centre Island, NY)
+python scripts/render_e5_cases.py data/adsb_20250715_nyc.parquet results/e5c --cases 1 --first 0
+```
+
+### 3. Verify a claimed location and time
+
+Test whether the audio supports, contradicts, or leaves undetermined a claimed place and start time:
+
+```bash
+python -m earshot verify results/e5c/case000_centre_island_ny.wav data/adsb_20250715_nyc.parquet \
+    --lat 40.82247 --lon -73.59838 --time 1752603468 --pos-tol 250 --time-tol 5
+```
+
+The output gives the verdict (`SUPPORTED`, `CONTRADICTED`, `UNDETERMINED`), the calibrated p-value, and matched aircraft.
+
+### 4. Locate an unknown recording
+
+Where was it recorded? Search within a region around a nominal point:
+
+```bash
+# Search using the file's timestamp (phone clock known within ±5 s)
+python -m earshot locate results/e5c/case000_centre_island_ny.wav data/adsb_20250715_nyc.parquet \
+    --near 40.85 -73.5 --radius-km 30 --time 1752603468 --time-tol 5
+
+# Or blind time search over an interval
+python -m earshot locate results/e5c/case000_centre_island_ny.wav data/adsb_20250715_nyc.parquet \
+    --near 40.85 -73.5 --radius-km 30 --from 1752599868 --to 1752607068
+```
+
+The result gives the estimated coordinates, start time, margin, and calibrated verdict (`LOCATED` $p < 0.05$, `AMBIGUOUS`, or `NO MATCH`).
 
 ## How it works
 
-1. **Audio** (`earshot/audio.py`): whitened 40–450 Hz spectrogram.
-2. **Events** (`earshot/events.py`): Doppler sweeps of propeller aircraft and helicopters.
-3. **Traffic** (`earshot/adsb.py`, `earshot/traffic.py`, `earshot/terrain.py`): flight tracks in a local
-   frame, with an engine-class filter and ground elevation.
-4. **Physics** (`earshot/physics.py`): exact retarded-time Doppler on real trajectories, with wind.
-5. **Search** (`scripts/blind_time_search.py`): event pairs are joined to flight pairs, which gives
-   candidate (place, start) pairs. These are scored cheaply, screened, refined, and scored with every
-   piece of evidence:
-   - Doppler fit (`earshot/search.py`);
-   - jet loudness timing (`earshot/loudness.py`);
-   - silence where loud props should be heard;
-   - faint extra flybys found along predicted curves (`earshot/trackscore.py`).
-6. **Verdict** (`earshot/verdict.py`): the winner's lead compared with the score tail of wrong candidates.
+1. **Audio** (`earshot/audio.py`): whitened 40–450 Hz spectrogram and broadband loudness envelopes (`earshot/loudness.py`).
+2. **Traffic & Terrain** (`earshot/adsb.py`, `earshot/terrain.py`): flight tracks in a local tangent frame, with an engine-class filter and ground elevation.
+3. **Physics** (`earshot/physics.py`): retarded-time Doppler curves on real 4D trajectories, accounting for sound speed and wind.
+4. **Search** (`earshot/locate.py`, `earshot/evidence.py`): two-stage search over spatial grid cells and start times:
+   - Coarse Doppler curve proxy to shortlist candidate (place, start) pairs;
+   - Full likelihood evaluation combining:
+     - Propeller and helicopter Doppler fit (`earshot/evidence.py`);
+     - Jet broadband loudness peak timing (`earshot/loudness.py`);
+     - Silence penalties where loud propeller passes should have been heard;
+     - Faint flybys detected along predicted curves (`earshot/trackscore.py`).
+5. **Verdict** (`earshot/verdict.py`): extreme-value calibrated probability bounding the chance of a false match over the tried hypotheses.
 
-All thresholds live in `earshot/config.py` or in script arguments.
+All thresholds live in `earshot/config.py` or command-line arguments.
 
 ## Timings, repeat runs and profiling
 
-`run_pipeline.py`, `blind_time_search.py` and `tbd_search.py` print progress and
-write `OUT/timings.json` after each completed stage. Each entry reports wall
+`python -m earshot locate` and `earshot/cli.py` print progress across search stages and
+write `OUT/search/timings.json` and `tbd.json`. Each entry reports wall
 seconds and whether the stage ran, was cached, or failed. Search progress is
-visible when launched through the pipeline.
+visible on the terminal.
 
 Repeat the same command with the same `--out` directory to resume. Search
 checkpoints cover prepared tracks, closest-approach tables, event-pair scores,
@@ -113,3 +164,5 @@ ignored). Redraw, e.g. `python scripts/plot_explain.py results/explain/denver_tr
 ```bash
 python -m pytest -q tests
 ```
+
+*Note:* Case report tests (`test_case_report.py`) expect synthetic test audio and spectrograms to be rendered first. On a fresh clone, run `python scripts/render_e5_cases.py data/adsb_20250715_nyc.parquet results/e5c --cases 10` before running the full test suite.
