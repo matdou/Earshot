@@ -161,7 +161,11 @@ def verify(a) -> dict:
     # measured on this recording: how often does a wrong time or a wrong place fit as well? (same statistic)
     lat_pts = claim_lattice(a.pos_tol, a.time_tol)
     k = int(max(19, min(150, 3000 // len(lat_pts))))
-    rk = rank_pvalue(lambda mx, my, md: max(score_at(mx + px, my + py, md + pd_)[0] for px, py, pd_ in lat_pts), score, k=k)
+    L.GRADE = [np.array(v) for v in cal["z_found"]]  # ranked statistic: strong finds count for more
+    stat = lambda mx, my, md: max(score_at(mx + px, my + py, md + pd_)[0] for px, py, pd_ in lat_pts)
+    claim_stat = stat(0.0, 0.0, 0.0)
+    rk = dict(rank_pvalue(stat, claim_stat, k=k), claim=float(claim_stat))
+    L.GRADE = None
     if label != "contradicted":
         label = "supported" if (rk["p"] <= SUPPORT_P or p <= SUPPORT_P) and score > 0 else "undetermined"
     res = dict(question="verify", verdict=label, p_value=p, score=score, n_hypotheses=n, claim=dict(lat=a.lat, lon=a.lon, start=T),
@@ -177,7 +181,7 @@ def verify(a) -> dict:
         f"  (best fit {np.hypot(x, y):.0f} m and {d:+.0f} s from it, {n} positions and starts tried)" if n > 1 else ""))
     print(f"  measured on this recording: of {rk['k']} wrong times at this place, {round(rk['p_time'] * (rk['k'] + 1)) - 1} fit as well; "
           f"of {rk['k']} wrong places at this time, {round(rk['p_place'] * (rk['k'] + 1)) - 1} (p = {rk['p']:.3g}; "
-          f"best wrong time {rk['best_wrong_time']:.1f}, best wrong place {rk['best_wrong_place']:.1f}, claim {score:.1f})")
+          f"best wrong time {rk['best_wrong_time']:.1f}, best wrong place {rk['best_wrong_place']:.1f}, claim {rk['claim']:.1f})")
     if p <= SUPPORT_P:
         print(f"  bound from the score alone: {odds(p)} (p = {p:.2g})")
     elif label != "supported":
@@ -246,6 +250,7 @@ def locate_ranked(a) -> dict:
     xs = np.arange(-h, h + 1, a.grid_m)
     grid = np.array([(x, y) for y in xs for x in xs])
     _MAP.update(sp=sp, logpow=logpow, ld=ld, props=props, jets=jets, pc=np.array(cal["table"]), grid=grid, step=a.grid_m)
+    L.GRADE = [np.array(v) for v in cal["z_found"]]  # ranked statistic: strong finds count for more
     rng = np.random.default_rng(0)
     wrong = T + rng.uniform(120.0, half_s, a.nulls) * rng.choice([-1.0, 1.0], a.nulls)
     print(f"{len(props)} propeller aircraft and helicopters, {len(jets)} jets in the area; {len(grid)} places x "
