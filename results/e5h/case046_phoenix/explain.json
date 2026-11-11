@@ -1,0 +1,354 @@
+{
+ "points": [
+  {
+   "name": "truth",
+   "lat": 33.46551755131331,
+   "lon": -112.1142742157694,
+   "start": 1752615305.2658014,
+   "score": 12.043724425425907,
+   "terms": [
+    {
+     "kind": "prop",
+     "hex": "a9da1b",
+     "type": "BE9L",
+     "source": "a9da1b",
+     "heard_s": 128.10510873794556,
+     "z": 12.602291834454292,
+     "zs": [
+      1.2804544475924038,
+      2.7990189988388656,
+      4.306869344479145,
+      3.812881153970241,
+      12.602291834454292,
+      3.7356830459536376,
+      4.802695144014382,
+      2.554224181646805,
+      1.3379082865365781
+     ],
+     "shift_s": 0.0,
+     "r": 1166.3349150716447,
+     "heard": true,
+     "points": 4.6563514790195,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "a283ed",
+     "type": "E75L",
+     "heard_s": 1697.0822911262512,
+     "z": NaN,
+     "r": 5656.439999796769,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.055907471295093075,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "a2e93c",
+     "type": "A320",
+     "heard_s": 517.4053666591644,
+     "z": NaN,
+     "r": 3692.2241826589934,
+     "heard": true,
+     "points": 0.0,
+     "p_detect": 0.14860806791984757,
+     "note": "loudness peak"
+    },
+    {
+     "kind": "jet",
+     "hex": "a53975",
+     "type": "A21N",
+     "heard_s": 1596.9098062515259,
+     "z": NaN,
+     "r": 5596.760261759647,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.05734323916633242,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "a68a95",
+     "type": "E75L",
+     "heard_s": 271.41668605804443,
+     "z": NaN,
+     "r": 3696.1406674191603,
+     "heard": true,
+     "points": 0.0,
+     "p_detect": 0.1482684691424785,
+     "note": "loudness peak"
+    },
+    {
+     "kind": "jet",
+     "hex": "a7133f",
+     "type": "B752",
+     "heard_s": 1170.07661318779,
+     "z": NaN,
+     "r": 5654.475449615893,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.05595395231867835,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "aa7aeb",
+     "type": "B737",
+     "heard_s": 1107.6890785694122,
+     "z": NaN,
+     "r": 3790.388497231449,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.14039006537091478,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "aab1af",
+     "type": "B737",
+     "heard_s": 30.971362829208374,
+     "z": NaN,
+     "r": 5618.058800405508,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.05682515517432329,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "aaf0c3",
+     "type": "B38M",
+     "heard_s": 797.4023396968842,
+     "z": NaN,
+     "r": 3691.176863726666,
+     "heard": true,
+     "points": 0.0,
+     "p_detect": 0.1486990509171487,
+     "note": "loudness peak"
+    },
+    {
+     "kind": "jet",
+     "hex": "abc107",
+     "type": "B738",
+     "heard_s": 435.3356158733368,
+     "z": NaN,
+     "r": 3668.090407795009,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.15072297810660745,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "abeb31",
+     "type": "B738",
+     "heard_s": 1017.0469949245453,
+     "z": NaN,
+     "r": 5644.227511974766,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.05619727057716864,
+     "note": ""
+    },
+    {
+     "kind": "loudness",
+     "hex": "",
+     "type": "",
+     "heard_s": NaN,
+     "z": NaN,
+     "r": NaN,
+     "heard": false,
+     "points": 7.387372946406407,
+     "note": "point-process LLR: 10 jets, 3.0 of 3 peaks explained"
+    }
+   ],
+   "unexplained": [
+    112.524,
+    170.524
+   ]
+  },
+  {
+   "name": "winner",
+   "lat": 33.455395929635515,
+   "lon": -112.11742534526758,
+   "start": 1752615303.2641246,
+   "score": 14.065385156901794,
+   "terms": [
+    {
+     "kind": "prop",
+     "hex": "a9da1b",
+     "type": "BE9L",
+     "source": "a9da1b",
+     "heard_s": 127.57517886161804,
+     "z": 8.535895189612171,
+     "zs": [
+      1.779061424068862,
+      5.092302813752246,
+      7.116055788688239,
+      6.935213212551296,
+      8.535895189612171,
+      5.00899171580377,
+      4.0392451601654535,
+      3.143676692541996,
+      0.5801844835121974
+     ],
+     "shift_s": 0.0,
+     "r": 1674.3990318598146,
+     "heard": true,
+     "points": 5.303409009144908,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "a283ed",
+     "type": "E75L",
+     "heard_s": 1701.288212299347,
+     "z": NaN,
+     "r": 4689.108570305172,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.08696666835292428,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "a2e93c",
+     "type": "A320",
+     "heard_s": 519.2029340267181,
+     "z": NaN,
+     "r": 2583.602273200755,
+     "heard": true,
+     "points": 0.0,
+     "p_detect": 0.30137283841457374,
+     "note": "loudness peak"
+    },
+    {
+     "kind": "jet",
+     "hex": "a53975",
+     "type": "A21N",
+     "heard_s": 1601.1395635604858,
+     "z": NaN,
+     "r": 4637.676073758874,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.08921168538221251,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "a68a95",
+     "type": "E75L",
+     "heard_s": 272.2511646747589,
+     "z": NaN,
+     "r": 2600.290133247366,
+     "heard": true,
+     "points": 0.0,
+     "p_detect": 0.2979488119818726,
+     "note": "loudness peak"
+    },
+    {
+     "kind": "jet",
+     "hex": "a7133f",
+     "type": "B752",
+     "heard_s": 1174.2464482784271,
+     "z": NaN,
+     "r": 4674.658213293973,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.08758972416533374,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "aa7aeb",
+     "type": "B737",
+     "heard_s": 1109.703711271286,
+     "z": NaN,
+     "r": 2756.8712405172755,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.2679079374372498,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "aab1af",
+     "type": "B737",
+     "heard_s": 36.244619607925415,
+     "z": NaN,
+     "r": 4674.025482090602,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.08761714177994781,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "aaf0c3",
+     "type": "B38M",
+     "heard_s": 798.2679145336151,
+     "z": NaN,
+     "r": 2606.0855673660376,
+     "heard": true,
+     "points": 0.0,
+     "p_detect": 0.2967700631420351,
+     "note": "loudness peak"
+    },
+    {
+     "kind": "jet",
+     "hex": "abc107",
+     "type": "B738",
+     "heard_s": 436.25271463394165,
+     "z": NaN,
+     "r": 2600.826414344269,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.2978395128798645,
+     "note": ""
+    },
+    {
+     "kind": "jet",
+     "hex": "abeb31",
+     "type": "B738",
+     "heard_s": 1022.2839584350586,
+     "z": NaN,
+     "r": 4687.636741571927,
+     "heard": false,
+     "points": 0.0,
+     "p_detect": 0.08702985763838038,
+     "note": ""
+    },
+    {
+     "kind": "loudness",
+     "hex": "",
+     "type": "",
+     "heard_s": NaN,
+     "z": NaN,
+     "r": NaN,
+     "heard": false,
+     "points": 8.761976147756885,
+     "note": "point-process LLR: 10 jets, 3.0 of 3 peaks explained"
+    }
+   ],
+   "unexplained": [
+    112.524,
+    170.524
+   ]
+  }
+ ],
+ "strong_sweeps": [
+  [
+   133.024,
+   33.59699322991837
+  ],
+  [
+   112.524,
+   17.894916336765643
+  ],
+  [
+   170.524,
+   11.852929593605575
+  ]
+ ]
+}
