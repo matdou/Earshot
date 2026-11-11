@@ -1,7 +1,7 @@
 """Locate a real recording: detected Doppler events + one day of ADS-B, searched over a box.
 
 Usage:
-  python scripts/locate_recording.py EVENTS.json DAY.parquet --center LAT LON --half-km 75
+  python scripts/history/locate_recording.py EVENTS.json DAY.parquet --center LAT LON --half-km 75
       --start UNIX [--offsets -600:600:30] [--truth LAT LON] [--elev 10] --out DIR
 
 --start is the assumed unix time of the first sample. With --offsets, the start is scanned over
@@ -16,7 +16,9 @@ import time
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from earshot.adsb import flights, load_day  # noqa: E402
 from earshot.search import SearchConfig, locate  # noqa: E402
 from earshot.sim import Curve  # noqa: E402

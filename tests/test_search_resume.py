@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from benchmark_search import write_fixture
+from helpers import write_fixture
 import blind_time_search
 import tbd_search
 from earshot.runtime import StageCache

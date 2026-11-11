@@ -5,7 +5,7 @@ For each propeller/rotor flight passing within R of the point during the recordi
   score = best brightness over f0 along the predicted curve
   null  = same curve with random time offsets (+-60..600 s), giving a z-score per flight.
 
-Usage: python scripts/oracle_known_point.py SPEC.npz DAY.parquet LAT LON ELEV_M START_UNIX OUTDIR
+Usage: python scripts/history/oracle_known_point.py SPEC.npz DAY.parquet LAT LON ELEV_M START_UNIX OUTDIR
 """
 import json
 import os
@@ -17,7 +17,9 @@ import numpy as np
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from earshot.adsb import engine_class, flights, load_day  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
 from earshot.score import brightness, predict_curve  # noqa: E402

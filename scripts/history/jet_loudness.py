@@ -5,7 +5,7 @@ dB, smoothed), detect peaks, and test whether peaks line up with the predicted h
 approach of each jet passing within R. Control: the same test with the predictions shifted by random
 offsets (how often a peak lands near a random time).
 
-Usage: python scripts/jet_loudness.py AUDIO DAY.parquet LAT LON ELEV START_UNIX [--band 300 3000]
+Usage: python scripts/history/jet_loudness.py AUDIO DAY.parquet LAT LON ELEV START_UNIX [--band 300 3000]
 """
 import argparse
 import os
@@ -15,7 +15,9 @@ import numpy as np
 from scipy.ndimage import uniform_filter1d
 from scipy.signal import find_peaks
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from earshot.adsb import engine_class, flights, load_day  # noqa: E402
 from earshot.audio import decode  # noqa: E402
 from earshot.score import predict_curve  # noqa: E402

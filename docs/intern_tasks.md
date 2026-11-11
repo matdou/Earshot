@@ -20,7 +20,7 @@ two-stage version: a coarse pass (for example 500 m, start offsets -10/0/+10 s),
 areas, then the 250 m pass only around them.
 
 Acceptance:
-- `python scripts/benchmark.py results/benchmark_t1.json --procs 2` (stage 4 fields: `region_refined_err_m`,
+- `python scripts/history/benchmark.py results/benchmark_t1.json --procs 2` (stage 4 fields: `region_refined_err_m`,
   `region_refined_score`) is no worse than with the current dense grid on every case where the true
   region is shortlisted; report both tables side by side in the PR;
 - at least 2x fewer `full_score` calls per region (count them);

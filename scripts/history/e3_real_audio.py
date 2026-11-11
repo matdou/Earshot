@@ -15,7 +15,9 @@ import pandas as pd
 import soundfile as sf
 from scipy.optimize import curve_fit
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from earshot import ridges as R  # noqa: E402
 
 ROOT = "data/aerosonicdb"

@@ -15,7 +15,9 @@ import tempfile
 import numpy as np
 import soundfile as sf
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from earshot import ridges as R  # noqa: E402
 from earshot.physics import predict_log_freq, straight_track  # noqa: E402
 
