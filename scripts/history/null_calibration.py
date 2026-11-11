@@ -4,7 +4,7 @@ Compares the winning score and lead (margin over the runner-up) of the true e5 c
 (every answer wrong: window 4 h off, or another day's traffic), and prints for each case its empirical p-value,
 p_emp = (1 + #nulls with score >= s) / (N + 1), plus the counts a score floor or a lead floor would give.
 
-Usage: python scripts/null_calibration.py results/e5c_runs/cases_dense_v5_probe.jsonl \
+Usage: python scripts/history/null_calibration.py results/e5c_runs/cases_dense_v5_probe.jsonl \
            results/e5c_runs/negatives_v5_probe.json [--e5 results/e5c] [--correct-m 1000]
 """
 import argparse

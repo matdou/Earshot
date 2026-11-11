@@ -1,7 +1,7 @@
 """Score candidate (place, start) pairs with every evidence term: Doppler fit (with an error floor
 for model error), jet loudness timing, and silence of loud nearby props.
 
-Usage: python scripts/score_candidates_full.py OUT.json LOG [LOG ...] --events E.json --day D.parquet
+Usage: python scripts/history/score_candidates_full.py OUT.json LOG [LOG ...] --events E.json --day D.parquet
            --spec SPEC_LOW.npz --loudness L.npz --center LAT LON [--sigma 0.01 --p 2 --c 346]
            [--truth LAT LON START]
 """

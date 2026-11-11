@@ -1,6 +1,6 @@
 """Recompute verdicts of saved tbd_search results with the current final_verdict rule.
 
-Usage: python scripts/reverdict.py results/e5c/case*/tbd/tbd.json
+Usage: python scripts/history/reverdict.py results/e5c/case*/tbd/tbd.json
 """
 import json
 import os

@@ -4,7 +4,7 @@ For each candidate (place, start) from a blind-search log: locate within 1.5 km 
 atmosphere, then maximise the score over sound speed, a uniform wind and small start shifts on a
 fine local grid. Every candidate gets the same freedom, so the comparison stays fair.
 
-Usage: python scripts/rescore_nuisance.py BLIND_LOG EVENTS.json DAY.parquet --center LAT LON
+Usage: python scripts/history/rescore_nuisance.py BLIND_LOG EVENTS.json DAY.parquet --center LAT LON
            [--p 2 --rpm-tau 0.003]
 """
 import argparse
