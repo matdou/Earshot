@@ -7,11 +7,14 @@ A recorder does not move, and each hour hears different aircraft. For a site cut
   2. leave one hour out: the best place of the sum of the other hours' maps is ranked among all the cells of the
      left-out hour's map. The left-out hour played no part in choosing that place, so
          p = (1 + cells scoring at least as high) / (cells + 1)
-     is the chance that a place picked without it fits it this well (a rank over places at the right time);
+     is roughly the chance that a place picked without it fits it this well (a rank over places at the right
+     time; approximate, because cells see different traffic and are not exchangeable. The exact test of a place
+     against wrong times and wrong places is `python -m earshot verify`, run hour to hour by eclipse_split.py);
   3. precision: the distances between the leave-one-out places, and from each hour's own best place to the best
      place of all hours together.
 The clock offset is the one that maximises the summed score at the best place (one scan, then the maps are
 recomputed if it moved by more than 2 s).
+`--offset-m` is a control: with the grid centred elsewhere the best place must stay where it was.
 Writes results/eclipse_joint/<site>.json, <site>_maps.npz and <site>.png.
 
 Usage: python scripts/eclipse_joint.py --site 755 [--tag 4h --parts 4 --radius-km 5 --grid-m 250 --procs 1]
@@ -60,6 +63,8 @@ def main():
     ap.add_argument("--radius-km", type=float, default=5.0)
     ap.add_argument("--grid-m", type=float, default=250.0)
     ap.add_argument("--clock", type=float, help="clock offset to start from (default: median of the pieces' searches)")
+    ap.add_argument("--offset-m", type=float, nargs=2, default=[0.0, 0.0], metavar=("EAST", "NORTH"),
+                    help="centre the grid this far from the reported position (control: the best place must not follow the grid)")
     ap.add_argument("--procs", type=int, default=1)
     ap.add_argument("--out", default="results/eclipse_joint")
     a = ap.parse_args()
@@ -92,7 +97,7 @@ def main():
         print(f"piece {'ABCDEFGH'[k]}: {len(props)} props, {len(P[k]['jets'])} jets in the area", flush=True)
     h = a.radius_km * 1000.0
     xs = np.arange(-h, h + 1, a.grid_m)
-    grid = np.array([(x, y) for y in xs for x in xs])
+    grid = np.array([(x + a.offset_m[0], y + a.offset_m[1]) for y in xs for x in xs])
     clock = a.clock if a.clock is not None else float(np.median(clocks)) if clocks else 0.0
     scan = np.arange(-30.0, 31.0, 2.0)
     with mp.get_context("fork").Pool(a.procs) as pool:
@@ -125,17 +130,21 @@ def main():
                         within_2_points_m=float(np.max(np.hypot(*(grid[tot >= tot[j_all] - 2.0] - grid[j_all]).T)))),
                own=[dict(piece="ABCDEFGH"[k], x=float(grid[own[k]][0]), y=float(grid[own[k]][1]), score=float(M[k].max()),
                          to_all_m=float(np.hypot(*(grid[own[k]] - grid[j_all]))), score_at_all=float(M[k, j_all]),
-                         score_at_reported=float(M[k, int(np.argmin(np.hypot(*grid.T)))])) for k in range(n)],
+                         score_near_reported=float(M[k, int(np.argmin(np.hypot(*grid.T)))])) for k in range(n)],
                leave_one_out=loo,
                loo_spread_m=float(max(np.hypot(*(lx[i] - lx[j])) for i in range(n) for j in range(n))))
-    json.dump(res, open(f"{a.out}/ESID_{a.site:04d}.json", "w"), indent=1)
-    np.savez_compressed(f"{a.out}/ESID_{a.site:04d}_maps.npz", M=M.astype(np.float32), grid=grid, xs=xs, clock=clock)
+    tag = "" if not any(a.offset_m) else "_offset%+d%+d" % tuple(a.offset_m)
+    res["site"] += tag
+    res["grid_offset_m"] = list(a.offset_m)
+    json.dump(res, open(f"{a.out}/{res['site']}.json", "w"), indent=1)
+    np.savez_compressed(f"{a.out}/{res['site']}_maps.npz", M=M.astype(np.float32), grid=grid, xs=xs, clock=clock)
     print(json.dumps(res["all"]))
     for q, o in zip(loo, res["own"]):
         print(f"  without {q['left_out']}: best place ({q['x']:+.0f}, {q['y']:+.0f}) m, {q['to_all_m']:.0f} m from the all-hours place; on "
               f"{q['left_out']} it scores {q['score_on_left_out']:.1f} (best cell of {q['left_out']} {q['best_on_left_out']:.1f}), "
               f"p = {q['p']:.4f}; {q['left_out']}'s own best place is {q['own_to_loo_m']:.0f} m from it")
-    plot(res, M, xs, a.out)
+    if not tag:
+        plot(res, M, xs, a.out)
 
 
 def plot(res, M, xs, out):
