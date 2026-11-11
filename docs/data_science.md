@@ -187,7 +187,7 @@ lead and on the score, with the same search effort as the real run. Extreme-valu
 empirical tail is too thin.
 
 ### 4.1 v5 null runs: 30 full-pipeline nulls (2026-11-09)
-`results/e5c_runs/negatives_v5_probe.json`, compared with the true cases by `scripts/null_calibration.py`.
+`results/e5c_runs/negatives_v5_probe.json`, compared with the true cases by `scripts/history/null_calibration.py`.
 Each of the 10 synthetic recordings searched exactly as in e5 (same 60 km box, 2 h window), three ways with every
 answer wrong: window 4 h early (10), traffic of 2025-07-12 (10) and of 2025-01-15 (10), same clock time.
 - Null winning score: max 18.9, 90th percentile 10.3, median 5.5. Lead: max 6.9.
@@ -250,7 +250,7 @@ ratio, with every probability measured (`earshot/evidence.py`, `results/likeliho
 `scripts/quick_check.py` (truth vs best false estimate, plus the truth with errors; minutes per case), LA:
 truth 43.3, best false 8.0; start -5 / +5 s: 38.1 / 34.8 (before the allowance 8.4 / -6.8); 500 m off: 16.0.
 
-**Re-scoring of the v5 runs** (`scripts/rescore_v6.py`: the v5 candidates of each run re-scored, the top 5
+**Re-scoring of the v5 runs** (`scripts/history/rescore_v6.py`: the v5 candidates of each run re-scored, the top 5
 refined locally; no new search; `results/v6/SUMMARY.txt`):
 
 | | v5 | v6 |

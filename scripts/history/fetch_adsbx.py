@@ -1,6 +1,6 @@
 """Fetch ADSBExchange readsb-hist 5 s global snapshots, keep low-altitude CONUS aircraft.
 
-Usage: python scripts/fetch_adsbx.py 2025/07/01 15 19 data/adsb_20250701.csv.gz [UNIX_CENTRES] [HALF_S]
+Usage: python scripts/history/fetch_adsbx.py 2025/07/01 15 19 data/adsb_20250701.csv.gz [UNIX_CENTRES] [HALF_S]
   With UNIX_CENTRES (comma-separated), only snapshots within HALF_S (default 150) of a centre are fetched.
 Output columns: t (unix s, position time), hex, type, cat, lat, lon, alt_baro_ft, alt_geom_ft,
 gs_kt, track_deg, baro_rate_fpm, src (adsb/mlat/tisb/other).

@@ -1,6 +1,8 @@
 import sys, os, time
 import numpy as np
-sys.path.insert(0, os.getcwd())
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from earshot.traffic import Segment
 from earshot.sim import SimConfig, simulate, perturb_catalog
 from earshot.search import SearchConfig, locate

@@ -1,7 +1,7 @@
-"""Summary of the v6 re-scoring (scripts/rescore_v6.py): verdicts of the true cases and nulls, and the honesty
+"""Summary of the v6 re-scoring (scripts/history/rescore_v6.py): verdicts of the true cases and nulls, and the honesty
 check of the likelihood ratios at random wrong hypotheses.
 
-Usage: python scripts/summarize_v6.py results/v6/rescore_*.json
+Usage: python scripts/history/summarize_v6.py results/v6/rescore_*.json
 """
 import json
 import sys

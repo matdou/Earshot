@@ -25,7 +25,7 @@ from earshot.adsb import engine_class, flights, load_day  # noqa: E402
 from earshot.audio import Spectrogram, from_file  # noqa: E402
 from earshot.events import _fit, detect  # noqa: E402
 from earshot.score import predict_curve  # noqa: E402
-from scripts.audit_flights import match, ridge_candidates  # noqa: E402
+from scripts.history.audit_flights import match, ridge_candidates  # noqa: E402
 
 
 class HttpRangeFile(io.RawIOBase):

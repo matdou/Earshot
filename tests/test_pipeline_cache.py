@@ -6,7 +6,7 @@ import wave
 
 import numpy as np
 
-from benchmark_search import write_fixture
+from helpers import write_fixture
 
 
 def test_pipeline_reuses_features_and_invalidates_changed_search(tmp_path):
@@ -17,7 +17,7 @@ def test_pipeline_reuses_features_and_invalidates_changed_search(tmp_path):
         stream.setparams((1, 2, 2000, len(samples), "NONE", "not compressed"))
         stream.writeframes(samples.tobytes())
     out = tmp_path / "pipeline"
-    script = Path(__file__).resolve().parents[1] / "scripts" / "run_pipeline.py"
+    script = Path(__file__).resolve().parents[1] / "scripts" / "history" / "run_pipeline.py"
     cmd = [sys.executable, str(script), str(audio), str(tmp_path / "input" / "day.parquet"),
            "--center", "40", "-73", "--half-km", "4", "--t-from", str(start),
            "--t-to", str(start + 10), "--out", str(out)]

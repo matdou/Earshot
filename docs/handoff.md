@@ -4,7 +4,7 @@ State on 2026-11-09 (second session). Everything below is committed on branch `c
 
 ## Done this session
 - v5 null runs finished: 30 of 30 (`results/e5c_runs/negatives_v5_probe.json`). Analysis in
-  `docs/data_science.md` section 4.1, by `scripts/null_calibration.py`. Result: null scores max 18.9 (all top
+  `docs/data_science.md` section 4.1, by `scripts/history/null_calibration.py`. Result: null scores max 18.9 (all top
   nulls are loudness-term matches in busy jet airspace); a floor "score > 20" keeps the 3 correct located cases
   and rejects all 30 nulls; the old tail-fit verdict gave 1 false located in 30.
 - New machine setup is now scripted:
