@@ -521,3 +521,62 @@ What it shows about the method on real audio:
   at the wrong position 2 km away (the aircraft's steady tone is there either way): it detects, it does not place.
 Needed next: recordings with an exact position (the user's phone memo; our own recordings), and a per-aircraft
 statistic that uses the shape of the sweep (how steep, when), which is what carries the distance.
+
+### 4.8 Public recordings without a trusted position: one hour against another (2026-11-11)
+**Question.** Does the method find a real recorder, on real audio, when no exact position is available to check
+against? **Idea.** A recorder does not move and each hour hears different aircraft, so a place found on one piece
+of the recording can be tested on another piece that played no part in choosing it.
+**Data.** Eclipse Soundscapes (Zenodo, CC-BY), 2024-04-08, AudioMoth recorders; ADS-B from adsb.lol for that day.
+14 sites, first hour each; then four hours for the two sites with the most traffic (ESID 755, jets only;
+ESID 912, propeller aircraft near a general-aviation airport). Not in git: `scripts/fetch_eclipse_audio.py`
+fetches the audio.
+
+**Test 1: half hour against half hour, 14 sites** (`scripts/eclipse_split.py`, `results/eclipse_split/ESID_*.json`).
+Each half is searched within 5 km of the reported coordinates, start +-60 s; the place and clock found are then
+verified on the other half (`python -m earshot verify`, rank p-value against 150 wrong times and 150 wrong
+places, `--pos-tol 100 --time-tol 2`). 23 verifications: 3 supported (755 both ways, p = 0.007; 912 one way,
+p = 0.033), 20 undetermined, 0 contradicted. Half an hour holds 0-2 heard aircraft at most sites: too few.
+
+**Test 2: hour against hour, 2 sites, 4 hours** (`results/eclipse_split/ESID_*_4h_4parts_from*.json`). Each hour
+searched alone, its place and clock verified on each of the three other hours.
+
+| Site | Evidence | Verifications supported (p <= 0.05) | Places found by the single-hour searches |
+|---|---|---|---|
+| 755 | jets (7-13 loudness peaks matched per hour) | 12 of 12 (ten at p = 0.007, the smallest possible) | 0.7-1.9 km apart, 1.9-3.2 km from the reported point |
+| 912 | props (4-5 found in hours A and B) | 1 of 6 from hours A and B (A to B p = 0.007; B to A p = 0.053); hours C and D not finished | A and B 363 m apart, 0 and 363 m from the reported point |
+
+At 755 every hour confirms the time and the area found by every other hour, but the single-hour places differ
+by 1-2 km: the search fits a clock per hour (5 to 23 s) and jets alone do not pin a place within an hour.
+
+**Test 3: all hours on one map** (`scripts/eclipse_joint.py`, `results/eclipse_joint/`). One clock offset for the
+whole file, each hour's score on a 250 m grid over 10 x 10 km (1,681 places) around the reported coordinates.
+Leave one hour out: the best place of the three other hours' summed map is ranked among the cells of the left-out
+hour's map.
+
+| Site | Best place, all hours | Leave-one-out places | Rank of that place in the left-out hour (share of cells at least as good) | Each hour's own best place, distance to the leave-one-out place |
+|---|---|---|---|---|
+| 755 | 2,250 m from the reported point (summed score 38.3; 2.5-3.7 per hour at the reported point) | within 354 m of each other | A 0.7 %, B 0.4 %, C 2.6 %, D 1.2 % | 250, 559, 1,458, 250 m |
+| 912 | 250 m from the reported point, one grid cell (summed score 27.4) | 250 m apart at most | A 0.3 %, B 0.1 %, C 76 %, D 0.6 % | 250, 0, 5,385, 500 m |
+
+At 912 the evidence at the best place is 10 different propeller aircraft over the four hours (PA-28s, a Cirrus,
+a C210, a Caravan, a Navajo... at 0.9-3.3 km, z 4.2-8.5), with 13 predicted and not found. Hour C holds almost
+nothing (best cell of its map 2.8) and does not confirm.
+Control (the 912 map again with the grid centred 1.5 km away, `--offset-m 1300 -700`): not finished.
+
+**What this shows.**
+- On real audio the method finds a place that independent hours agree on (755: four of four; 912: three of four).
+  At 912 that place is within one grid cell (250 m) of the reported coordinates. The acoustics and the
+  volunteer's form are independent sources, and 9 of the 1,681 cells are that close to the centre: the
+  agreement is not luck (0.5 %), so both are right to ~250 m there.
+- 755 is repeatable to ~350 m but 2.25 km from its reported coordinates. Agreement between hours does not prove
+  accuracy: a bias shared by all hours (the law "how far is a jet heard", fitted on rendered audio, sets which
+  jets count at a place) would move all four alike. The coordinates are volunteer-entered and shared between
+  recorders at every pilot site (`shared_coords = 1`); section 4.7 found another site 2.2 km off. Not decided.
+- It takes hours, not minutes, on real audio: real flybys give z 4-8 where rendered ones give 10-40 (4.7). One
+  hour at a busy site carries a score of 9-15; half an hour at an ordinary site carries nothing usable.
+- The leave-one-out rank is not an exact p-value (cells see different traffic, so they are not exchangeable);
+  the exact tests are the hour-to-hour verifications of Test 2.
+
+**Not tested.** Accuracy against a surveyed position (needs recordings with exact coordinates: one phone
+recording so far, a single flyby). Sites chosen for their traffic: at the 12 other sites one hour was not enough,
+and four hours were not tried.
