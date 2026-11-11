@@ -1,0 +1,32 @@
+{
+  "site": "ESID_0786",
+  "esid": 786,
+  "true_lat": 41.40948,
+  "true_lon": -81.41458,
+  "true_start": 1712598086.0,
+  "near_lat": 41.334948416914564,
+  "near_lon": -81.56449863398521,
+  "verdict": "no match",
+  "p_value": 1.0,
+  "best": {
+    "score": 4.248864093853141,
+    "proxy": 3.7586187411570755,
+    "probe": 3.0415431982329073,
+    "refined": true,
+    "lat": 41.07999074163661,
+    "lon": -81.88488868798413,
+    "start": 1712598026.0,
+    "found": [
+      "C172:a9ef42@1041m z11.6-6s"
+    ],
+    "missed": 0,
+    "shadowed": 0,
+    "jets": "0.0/0",
+    "loudness": 0.0
+  },
+  "position_error_m": 53744.382247499074,
+  "aircraft_line": "propeller aircraft and helicopters heard where predicted: 1 (C172 at 1.0 km)",
+  "threshold": 15.990334064736519,
+  "margin": 0.0886532208146642,
+  "n_hypotheses": 440031.5866604722
+}
