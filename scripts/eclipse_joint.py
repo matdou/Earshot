@@ -133,7 +133,8 @@ def main():
                          score_near_reported=float(M[k, int(np.argmin(np.hypot(*grid.T)))])) for k in range(n)],
                leave_one_out=loo,
                loo_spread_m=float(max(np.hypot(*(lx[i] - lx[j])) for i in range(n) for j in range(n))))
-    tag = "" if not any(a.offset_m) else "_offset%+d%+d" % tuple(a.offset_m)
+    tag = ("" if not any(a.offset_m) else "_offset%+d%+d" % tuple(a.offset_m)) + (
+        "" if (a.grid_m, a.radius_km) == (250.0, 5.0) else "_grid%d" % a.grid_m)
     res["site"] += tag
     res["grid_offset_m"] = list(a.offset_m)
     json.dump(res, open(f"{a.out}/{res['site']}.json", "w"), indent=1)
@@ -143,7 +144,7 @@ def main():
         print(f"  without {q['left_out']}: best place ({q['x']:+.0f}, {q['y']:+.0f}) m, {q['to_all_m']:.0f} m from the all-hours place; on "
               f"{q['left_out']} it scores {q['score_on_left_out']:.1f} (best cell of {q['left_out']} {q['best_on_left_out']:.1f}), "
               f"p = {q['p']:.4f}; {q['left_out']}'s own best place is {q['own_to_loo_m']:.0f} m from it")
-    if not tag:
+    if not any(a.offset_m):
         plot(res, M, xs, a.out)
 
 
