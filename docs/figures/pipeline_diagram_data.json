@@ -1,0 +1,177 @@
+{
+  "title": "Earshot Acoustic Localization Pipeline Architecture",
+  "stages": [
+    {
+      "id": "inputs",
+      "title": "Inputs",
+      "items": [
+        "Outdoor audio (mono, 8-48 kHz)",
+        "ADS-B traffic (.parquet day archive)",
+        "Search box [lat, lon, r] & start window [t0, t1]"
+      ],
+      "box": [
+        0.6,
+        2.2,
+        2.4,
+        3.6
+      ],
+      "color": "#E8F0FE",
+      "border": "#1A73E8"
+    },
+    {
+      "id": "stage1",
+      "title": "Stage 1: Acoustic Maps",
+      "items": [
+        "Whitened spectrogram W(f, t)",
+        "Doppler curve map Z(t, tau)",
+        "Jet loudness envelope L(t)"
+      ],
+      "box": [
+        3.4,
+        4.4,
+        2.3,
+        3.2
+      ],
+      "color": "#FEF7E0",
+      "border": "#F9AB00"
+    },
+    {
+      "id": "stage2",
+      "title": "Stage 2: Shortlist Proxy",
+      "items": [
+        "Coarse flight screening",
+        "15 Doppler curve templates",
+        "Top 100 candidate cells (500m / 10s)"
+      ],
+      "box": [
+        3.4,
+        0.4,
+        2.3,
+        3.2
+      ],
+      "color": "#FEF7E0",
+      "border": "#F9AB00"
+    },
+    {
+      "id": "stage3",
+      "title": "Stage 3: Full Score & Probe",
+      "items": [
+        "5x5 spatial probe around candidates",
+        "Tonal spatial contrast LR (Laplace dt)",
+        "Jet point-process Poisson LR",
+        "Self-calibrated chance rates"
+      ],
+      "box": [
+        6.2,
+        2.0,
+        2.5,
+        4.0
+      ],
+      "color": "#E6F4EA",
+      "border": "#137333"
+    },
+    {
+      "id": "stage4",
+      "title": "Stage 4: Local Search",
+      "items": [
+        "Continuous Nelder-Mead simplex",
+        "Joint optimization of (x, y, start)",
+        "Sub-100m spatial convergence"
+      ],
+      "box": [
+        9.1,
+        2.2,
+        2.2,
+        3.6
+      ],
+      "color": "#FCE8E6",
+      "border": "#C5221F"
+    },
+    {
+      "id": "stage5",
+      "title": "Stage 5: Statistical Verdict",
+      "items": [
+        "Hypothesis union bound: p = N exp(-s)",
+        "Score threshold s > 20.1",
+        "Lead margin: s1 - s2 >= ln 19",
+        "Verdicts: found / ambiguous / no_match"
+      ],
+      "box": [
+        11.7,
+        2.0,
+        2.0,
+        4.0
+      ],
+      "color": "#F3E8FD",
+      "border": "#8430CE"
+    }
+  ],
+  "arrows": [
+    {
+      "from": [
+        3.0,
+        4.5
+      ],
+      "to": [
+        3.4,
+        5.8
+      ],
+      "label": "audio"
+    },
+    {
+      "from": [
+        3.0,
+        3.5
+      ],
+      "to": [
+        3.4,
+        2.0
+      ],
+      "label": "ADS-B + box"
+    },
+    {
+      "from": [
+        5.7,
+        5.8
+      ],
+      "to": [
+        6.2,
+        4.8
+      ],
+      "label": "maps"
+    },
+    {
+      "from": [
+        5.7,
+        2.0
+      ],
+      "to": [
+        6.2,
+        3.2
+      ],
+      "label": "top cells"
+    },
+    {
+      "from": [
+        8.7,
+        4.0
+      ],
+      "to": [
+        9.1,
+        4.0
+      ],
+      "label": "top 10"
+    },
+    {
+      "from": [
+        11.3,
+        4.0
+      ],
+      "to": [
+        11.7,
+        4.0
+      ],
+      "label": "winner"
+    }
+  ]
+}
