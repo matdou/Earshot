@@ -1,0 +1,53 @@
+{
+ "question": "verify",
+ "verdict": "undetermined",
+ "p_value": 1.0,
+ "score": 1.4963227293312682,
+ "n_hypotheses": 61,
+ "claim": {
+  "lat": 39.807606,
+  "lon": -83.88765,
+  "start": 1712591517.524
+ },
+ "best_offset_m": [
+  0.0,
+  0.0
+ ],
+ "best_start_offset_s": -38.0,
+ "aircraft": {
+  "found": [
+   "DA40:a519b3@1132m z4.3+6s"
+  ],
+  "missed": 1,
+  "shadowed": 0,
+  "jets": "0.0/0",
+  "loudness": 0.0
+ },
+ "props_in_area": 71,
+ "jets_in_area": 6,
+ "p_chance": {
+  "table": [
+   0.025660746567805443,
+   0.03589110774220044,
+   0.009101125754439372,
+   0.003703405176236046,
+   0.004575652585983742
+  ],
+  "tests": [
+   1422,
+   6075,
+   12906,
+   14139,
+   14724
+  ],
+  "found": [
+   18,
+   173,
+   84,
+   30,
+   42
+  ],
+  "n": 1500
+ },
+ "duration_s": 1800.5
+}
