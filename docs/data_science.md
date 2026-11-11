@@ -561,7 +561,11 @@ hour's map.
 At 912 the evidence at the best place is 10 different propeller aircraft over the four hours (PA-28s, a Cirrus,
 a C210, a Caravan, a Navajo... at 0.9-3.3 km, z 4.2-8.5), with 13 predicted and not found. Hour C holds almost
 nothing (best cell of its map 2.8) and does not confirm.
-Control (the 912 map again with the grid centred 1.5 km away, `--offset-m 1300 -700`): not finished.
+Control (the 912 map again with the grid centred 1.5 km away, `--offset-m 1300 -700`, so that the reported point
+is no longer a cell): the best place does not follow the grid. It is the cell at (+50, +50) m, 71 m from the
+reported point, with a higher summed score (30.8) than any cell of the first grid: the peak is narrower than a
+250 m cell and the first grid straddled it. On this grid hours A, B and C each have their own best cell exactly
+there and D 250 m away; leave-one-out ranks 0.1 %, 0.1 %, 0.1 %, 0.4 %: four hours of four.
 
 **What this shows.**
 - On real audio the method finds a place that independent hours agree on (755: four of four; 912: three of four).
