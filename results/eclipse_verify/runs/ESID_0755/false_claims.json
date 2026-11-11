@@ -1,0 +1,427 @@
+{
+  "site": "ESID_0755",
+  "esid": 755,
+  "n_claims": 20,
+  "claims": [
+    {
+      "id": "place_1",
+      "lat": 29.795766619376163,
+      "lon": -98.49580115683814,
+      "start": 1712586482.524,
+      "r_km": 17.870835830650964,
+      "dt_min": 0.0,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": 0.0,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.0/0",
+        "loudness": 0.0
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0",
+      "props_in_area": 8,
+      "jets_in_area": 15
+    },
+    {
+      "id": "place_2",
+      "lat": 29.876737102383384,
+      "lon": -98.50497448990072,
+      "start": 1712586482.524,
+      "r_km": 24.86432356221012,
+      "dt_min": 0.0,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": 0.0,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.0/0",
+        "loudness": 0.0
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0",
+      "props_in_area": 7,
+      "jets_in_area": 13
+    },
+    {
+      "id": "place_3",
+      "lat": 29.545507135383108,
+      "lon": -98.53395282893366,
+      "start": 1712586482.524,
+      "r_km": 16.800421075608106,
+      "dt_min": 0.0,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": -1.1504660115845793,
+      "aircraft": {
+        "found": [],
+        "missed": 1,
+        "shadowed": 0,
+        "jets": "0.0/6",
+        "loudness": -1.1206878953721287
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; predicted but not heard: 1; loudness peaks matched to jets: 0 (of 6 jets passing)",
+      "props_in_area": 12,
+      "jets_in_area": 17
+    },
+    {
+      "id": "place_4",
+      "lat": 29.728475514247062,
+      "lon": -98.65219167485026,
+      "start": 1712586482.524,
+      "r_km": 6.533557365904441,
+      "dt_min": 0.0,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": -1.6152147196373052,
+      "aircraft": {
+        "found": [],
+        "missed": 1,
+        "shadowed": 0,
+        "jets": "0.0/2",
+        "loudness": -0.13461383780482095
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; predicted but not heard: 1; loudness peaks matched to jets: 0 (of 2 jets passing)",
+      "props_in_area": 9,
+      "jets_in_area": 18
+    },
+    {
+      "id": "place_5",
+      "lat": 29.759444068422873,
+      "lon": -98.43482506324061,
+      "start": 1712586482.524,
+      "r_km": 20.123939754253318,
+      "dt_min": 0.0,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": -0.6173877628225597,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.3/6",
+        "loudness": -0.6173877628225597
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; loudness peaks matched to jets: 0 (of 6 jets passing)",
+      "props_in_area": 9,
+      "jets_in_area": 17
+    },
+    {
+      "id": "place_6",
+      "lat": 29.67780162968805,
+      "lon": -98.52712240165596,
+      "start": 1712586482.524,
+      "r_km": 8.984271099884023,
+      "dt_min": 0.0,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": -1.6430997073007632,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.1/6",
+        "loudness": -1.6430997073007632
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; loudness peaks matched to jets: 0 (of 6 jets passing)",
+      "props_in_area": 9,
+      "jets_in_area": 18
+    },
+    {
+      "id": "place_7",
+      "lat": 29.733753260300652,
+      "lon": -98.5420135956974,
+      "start": 1712586482.524,
+      "r_km": 9.854003641633135,
+      "dt_min": 0.0,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": -0.5066683899148359,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.7/4",
+        "loudness": -0.5066683899148359
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; loudness peaks matched to jets: 1 (of 4 jets passing)",
+      "props_in_area": 8,
+      "jets_in_area": 21
+    },
+    {
+      "id": "place_8",
+      "lat": 29.595616708035227,
+      "lon": -98.53741056830836,
+      "start": 1712586482.524,
+      "r_km": 12.050839267990916,
+      "dt_min": 0.0,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": -2.089069417566031,
+      "aircraft": {
+        "found": [],
+        "missed": 1,
+        "shadowed": 0,
+        "jets": "2.1/8",
+        "loudness": -0.6079895483587023
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; predicted but not heard: 1; loudness peaks matched to jets: 2 (of 8 jets passing)",
+      "props_in_area": 9,
+      "jets_in_area": 17
+    },
+    {
+      "id": "place_9",
+      "lat": 29.870041611417797,
+      "lon": -98.55608416771237,
+      "start": 1712586482.524,
+      "r_km": 22.365413381942655,
+      "dt_min": 0.0,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": 0.0,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.0/0",
+        "loudness": 0.0
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0",
+      "props_in_area": 6,
+      "jets_in_area": 13
+    },
+    {
+      "id": "place_10",
+      "lat": 29.68361812680741,
+      "lon": -98.51316803224431,
+      "start": 1712586482.524,
+      "r_km": 10.359825847791054,
+      "dt_min": 0.0,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": -1.0460121987942301,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.5/6",
+        "loudness": -1.0460121987942301
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; loudness peaks matched to jets: 0 (of 6 jets passing)",
+      "props_in_area": 9,
+      "jets_in_area": 18
+    },
+    {
+      "id": "time_1",
+      "lat": 29.67675,
+      "lon": -98.62011,
+      "start": 1712585311.0135999,
+      "r_km": 0.0,
+      "dt_min": -19.525173334977918,
+      "verdict": "undetermined",
+      "p_value": 0.9630832435636357,
+      "score": 0.03761542900542736,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.6/2",
+        "loudness": 0.03761542900542736
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; loudness peaks matched to jets: 1 (of 2 jets passing)",
+      "props_in_area": 4,
+      "jets_in_area": 19
+    },
+    {
+      "id": "time_2",
+      "lat": 29.67675,
+      "lon": -98.62011,
+      "start": 1712588509.508457,
+      "r_km": 0.0,
+      "dt_min": 33.78307428435951,
+      "verdict": "contradicted",
+      "p_value": 1.0,
+      "score": -3.2744052967707877,
+      "aircraft": {
+        "found": [],
+        "missed": 3,
+        "shadowed": 0,
+        "jets": "0.0/6",
+        "loudness": -2.27127641687548
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; predicted but not heard: 3; loudness peaks matched to jets: 0 (of 6 jets passing)",
+      "props_in_area": 23,
+      "jets_in_area": 19
+    },
+    {
+      "id": "time_3",
+      "lat": 29.67675,
+      "lon": -98.62011,
+      "start": 1712585787.9723208,
+      "r_km": 0.0,
+      "dt_min": -11.575861318429208,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": -0.507410783003607,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "1.0/4",
+        "loudness": -0.507410783003607
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; loudness peaks matched to jets: 1 (of 4 jets passing)",
+      "props_in_area": 5,
+      "jets_in_area": 16
+    },
+    {
+      "id": "time_4",
+      "lat": 29.67675,
+      "lon": -98.62011,
+      "start": 1712588947.3201003,
+      "r_km": 0.0,
+      "dt_min": 41.07993500763965,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": -1.1189899135927677,
+      "aircraft": {
+        "found": [],
+        "missed": 5,
+        "shadowed": 0,
+        "jets": "1.1/5",
+        "loudness": -0.46610280530727266
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; predicted but not heard: 5; loudness peaks matched to jets: 1 (of 5 jets passing)",
+      "props_in_area": 27,
+      "jets_in_area": 18
+    },
+    {
+      "id": "time_5",
+      "lat": 29.67675,
+      "lon": -98.62011,
+      "start": 1712583982.089248,
+      "r_km": 0.0,
+      "dt_min": -41.673912533449496,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": -0.2535816923885932,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.7/4",
+        "loudness": -0.2535816923885932
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; loudness peaks matched to jets: 1 (of 4 jets passing)",
+      "props_in_area": 6,
+      "jets_in_area": 15
+    },
+    {
+      "id": "both_1",
+      "lat": 29.634593979678918,
+      "lon": -98.75644942598696,
+      "start": 1712584752.978798,
+      "r_km": 13.9809583701839,
+      "dt_min": -28.825753368037294,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": -0.061295505664588745,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.0/1",
+        "loudness": -0.061295505664588745
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; loudness peaks matched to jets: 0 (of 1 jets passing)",
+      "props_in_area": 3,
+      "jets_in_area": 10
+    },
+    {
+      "id": "both_2",
+      "lat": 29.765937014521107,
+      "lon": -98.47469138680157,
+      "start": 1712584555.9055061,
+      "r_km": 17.19651564854875,
+      "dt_min": -32.11030822834311,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": -0.1295461827410378,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.0/1",
+        "loudness": -0.1295461827410378
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; loudness peaks matched to jets: 0 (of 1 jets passing)",
+      "props_in_area": 6,
+      "jets_in_area": 15
+    },
+    {
+      "id": "both_3",
+      "lat": 29.655472289360592,
+      "lon": -98.5341251580331,
+      "start": 1712585392.4902382,
+      "r_km": 8.63734166846266,
+      "dt_min": -18.16722936238585,
+      "verdict": "undetermined",
+      "p_value": 0.48785607746029985,
+      "score": 0.7177348398644909,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.7/1",
+        "loudness": 0.7177348398644909
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; loudness peaks matched to jets: 1 (of 1 jets passing)",
+      "props_in_area": 4,
+      "jets_in_area": 18
+    },
+    {
+      "id": "both_4",
+      "lat": 29.639233626432162,
+      "lon": -98.47677720906808,
+      "start": 1712584646.4537477,
+      "r_km": 14.462072053653543,
+      "dt_min": -30.601170869596185,
+      "verdict": "undetermined",
+      "p_value": 1.0,
+      "score": 0.0,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.0/0",
+        "loudness": 0.0
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0",
+      "props_in_area": 7,
+      "jets_in_area": 19
+    },
+    {
+      "id": "both_5",
+      "lat": 29.643534189909403,
+      "lon": -98.49686927485038,
+      "start": 1712587990.8258016,
+      "r_km": 12.46596931596367,
+      "dt_min": 25.138363360922217,
+      "verdict": "undetermined",
+      "p_value": 0.7659431858734443,
+      "score": 0.2666472818702772,
+      "aircraft": {
+        "found": [],
+        "missed": 0,
+        "shadowed": 0,
+        "jets": "0.4/2",
+        "loudness": 0.2666472818702772
+      },
+      "aircraft_line": "propeller aircraft and helicopters heard where predicted: 0; loudness peaks matched to jets: 0 (of 2 jets passing)",
+      "props_in_area": 16,
+      "jets_in_area": 15
+    }
+  ]
+}
