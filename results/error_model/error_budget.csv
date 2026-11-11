@@ -1,0 +1,13 @@
+Quantity,Definition,Sample,Estimate,CI95_or_Range,Source_File
+"1. Flyby Measurement Error (t_CPA, close props < 2km)",Standard error of CPA time from ridge tracing,11 synthetic passes < 2 km,2.92 s,1-sigma coverage 71.4%,results/sweep_accuracy/summary.json
+"1. Flyby Measurement Error (v, speed, close props < 2km)",Standard error of speed from Doppler pitch ratio,11 synthetic passes < 2 km,21.88 m/s,1-sigma coverage 42.9%,results/sweep_accuracy/summary.json
+"1. Flyby Measurement Error (r, range, close props < 2km)",Standard error of distance from maximum log slope,11 synthetic passes < 2 km,443.0 m,1-sigma coverage 28.6%,results/sweep_accuracy/summary.json
+"2. P(miss | true location, real field audio, < 2.5km)",1 - P(flight_z > 4) for audible prop passes,24 real passes < 2.5 km (14 sites),45.8% miss (54.2% heard),"95% CI: [19.1%, 100.0%]",results/detector_hit_rate/fit.json
+"2. P(miss | true location, real field audio, > 2.5km)",1 - P(flight_z > 4) for far prop passes,46 real passes > 2.5 km (14 sites),93.5% miss (6.5% heard),"95% CI: [85.0%, 100.0%]",results/detector_hit_rate/fit.json
+3. P(false hit | random wrong place),"P(flight_z > 4) on random wrong (place, start)","11,252 tests across 2,000 candidates","0.116% (13 / 11,252)","95% CI: [0.035%, 0.211%]",results/chance_hits/summary.json
+"3. P(false hit | look-elsewhere search winner, 0.5-1km)",Tonal false hit rate at rival flight paths,"15,000 wrong hypotheses from E5 fit cases",2.04%,Exact upper 95% limit,results/likelihood_fit/chance_by_recording.json
+"4. P(unexplained sweep | true place, moderate z 10-20)",Share of strong sweeps without matching ADS-B,44 sweeps across 12 real field sites,84.1%,"95% CI: [69.8%, 96.6%]",results/unexplained_sweeps/summary.json
+"4. P(unexplained sweep | true place, very strong z >= 20)",Share of extreme sweeps without matching ADS-B,5 sweeps across 12 real field sites,40.0%,"95% CI: [0.0%, 75.0%]",results/unexplained_sweeps/summary.json
+5. ADS-B Low-Altitude Coverage Gap Share,"Fraction of CONUS area with no track < 1,000 m MSL","10 km CONUS grid, 2025-07-15",43.0%,Coverage doubtful in rural basins,results/exposure/SUMMARY.md
+6. Recorder Clock Offset Distribution,Acoustic arrival minus ADS-B time difference,14 Eclipse Soundscapes recorders,"Median: -0.5 s, IQR: [-3.1 s, +2.0 s]",Max: +52.0 s (drift < 0.1 s/hr),results/eclipse_pilot/recorder_offsets.csv
+7. Maximum False Candidate Score (Look-Elsewhere),Maximum score achieved over 30 blind null runs,30 full-pipeline searches (wrong time/days),"Max: 13.1 pts, Median: 7.8 pts",Margin to 20.1 threshold: 7.0 pts,results/e5c_runs/negatives_v6_2.json

@@ -1,0 +1,19 @@
+{
+  "brier_score": 0.0585,
+  "n_cases": 10,
+  "n_located_observed": 5,
+  "n_located_predicted_sum": 3.89,
+  "null_runs": {
+    "n_null_runs": 30,
+    "max_score": 13.1,
+    "median_score": 7.8,
+    "threshold": 20.1,
+    "margin_to_threshold": 7.0,
+    "false_located": 0
+  },
+  "exposure_conus_share": {
+    "prop_ge_1_per_30min": 0.04,
+    "prop_ge_2_per_30min": 0.01,
+    "predicted_locatable_share_conus": 0.012
+  }
+}

@@ -1,0 +1,11 @@
+case,region,props_under_2_5km,jets_under_3km,expected_score,p_above_threshold,p_located_pred,verdict_observed,observed_binary,position_error_m
+case000_centre_island_ny,centre_island_ny,0,20,24.0,0.785,0.471,located,1,228.9
+case001_los_angeles,los_angeles,7,1,27.4,1.0,0.98,located,1,102.7
+case002_dallas,dallas,1,11,17.0,0.198,0.168,ambiguous,0,202.3
+case003_atlanta,atlanta,1,0,3.7,0.0,0.0,no match,0,1640.0
+case004_chicago,chicago,1,15,21.8,0.651,0.553,located,1,262.3
+case005_denver,denver,2,0,7.5,0.0,0.0,no match,0,808.1
+case006_phoenix,phoenix,0,11,13.2,0.031,0.019,ambiguous,0,143.9
+case007_seattle,seattle,6,2,24.8,0.999,0.979,located,1,40.3
+case008_wichita_ks,wichita_ks,5,2,21.1,0.738,0.723,located,1,122.8
+case009_ames_ia,ames_ia,2,0,7.5,0.0,0.0,no match,0,23888.7
