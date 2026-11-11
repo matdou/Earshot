@@ -162,7 +162,9 @@ def main():
         a.spec, a.loudness = f"{d}/spec.npz", f"{d}/loudness.npz"
         a.day = a.day or "data/adsb_20250715_conus_low.parquet"
         a.center = REGIONS[os.path.basename(d).split("_", 1)[1]][:2]
-        w = json.load(open(f"{d}/tbd/tbd.json"))["best"]
+        tbd_path = f"{d}/tbd/tbd.json" if os.path.exists(f"{d}/tbd/tbd.json") else f"{d}/tbd_t5/tbd.json"
+        w = json.load(open(tbd_path))["best"]
+        a.chance_from = a.chance_from or tbd_path
         a.t_from, a.t_to = t["start"] - 3600.0, t["start"] + 3600.0  # as e5_blind_synthetic.py (--window-h 1)
         a.point = [("truth", t["lat"], t["lon"], t["start"]), ("winner", w["lat"], w["lon"], w["start"])] + a.point
     lat0, lon0 = a.center
