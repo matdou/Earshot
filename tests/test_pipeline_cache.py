@@ -6,7 +6,7 @@ import wave
 
 import numpy as np
 
-from benchmark_search import write_fixture
+from helpers import write_fixture
 
 
 def test_pipeline_reuses_features_and_invalidates_changed_search(tmp_path):
