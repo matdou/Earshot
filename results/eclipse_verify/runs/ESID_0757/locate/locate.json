@@ -1,0 +1,32 @@
+{
+  "site": "ESID_0757",
+  "esid": 757,
+  "true_lat": 29.68731,
+  "true_lon": -98.35259,
+  "true_start": 1712600420.024,
+  "near_lat": 29.74692751919309,
+  "near_lon": -98.49188285874165,
+  "verdict": "no match",
+  "p_value": 1.0,
+  "best": {
+    "score": 4.258562950415203,
+    "proxy": 6.653119003728596,
+    "probe": 3.520730137032624,
+    "refined": true,
+    "lat": 29.668236878675202,
+    "lon": -98.65088058316054,
+    "start": 1712600480.024,
+    "found": [
+      "S22T:a1d5a9@2473m z6.1+0s"
+    ],
+    "missed": 0,
+    "shadowed": 0,
+    "jets": "4.3/11",
+    "loudness": 0.8816090369044787
+  },
+  "position_error_m": 28895.41815716551,
+  "aircraft_line": "propeller aircraft and helicopters heard where predicted: 1 (S22T at 2.5 km); loudness peaks matched to jets: 4 (of 11 jets passing)",
+  "threshold": 15.990334064736519,
+  "margin": 0.8604702971341873,
+  "n_hypotheses": 440031.5866604722
+}
