@@ -97,8 +97,11 @@ def nearest_templates(r, v, n=2):
     """Indices of the n templates closest to (speed v, CPA distance r) in log space."""
     tv = np.log(np.array([t[0] for t in TEMPLATES]))
     td = np.log(np.array([t[1] for t in TEMPLATES]))
-    dist = (np.log(np.maximum(v, 20.0))[:, None] - tv[None, :]) ** 2 + (np.log(np.maximum(r, 100.0))[:, None] - td[None, :]) ** 2
-    return np.argsort(dist, axis=1)[:, :n]
+    r_arr = np.atleast_1d(np.asarray(r, float))
+    v_arr = np.atleast_1d(np.asarray(v, float))
+    dist = (np.log(np.maximum(v_arr, 20.0))[:, None] - tv[None, :]) ** 2 + (np.log(np.maximum(r_arr, 100.0))[:, None] - td[None, :]) ** 2
+    out = np.argsort(dist, axis=1)[:, :n]
+    return out[0] if np.ndim(r) == 0 and np.ndim(v) == 0 else out
 
 
 def cpa_rows(segs, grid, r_max, step_s=10):
@@ -156,7 +159,7 @@ def shortlist(rows_p, rows_j, starts, Rmap, t_spec, peaks, dur, n_cells, map_kin
         for c in np.unique(rows[:, 0]).astype(int):
             rr = rows[rows[:, 0] == c]
             tau = rr[None, :, 2] - starts[:, None]  # recording time of each heard CPA, per start
-            inside = (tau > 10) & (tau < dur - 10)
+            inside = (tau >= EDGE_S) & (tau <= dur - EDGE_S)
             if kind == "prop":
                 # per flight: is there a falling tone of its expected steepness (v^2 / (c r)) within
                 # +-10 s of its heard CPA? calibrated per steepness band against how often that band spikes
