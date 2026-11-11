@@ -1,0 +1,57 @@
+{
+ "site": "ESID_0756",
+ "halves": [
+  {
+   "lat": 32.73132868605375,
+   "lon": -96.5828877348007,
+   "clock": 13.0,
+   "score": 5.040526324858355,
+   "verdict": "no match",
+   "found": [
+    "C182:a074eb@1523m z5.8-2s"
+   ],
+   "missed": 1,
+   "jets": "1.1/4"
+  },
+  {
+   "lat": 32.78843560802959,
+   "lon": -96.58823626519928,
+   "clock": 0.0,
+   "score": 8.933498695712267,
+   "verdict": "no match",
+   "found": [
+    "SR20:a63b81@4724m z5.8+4s",
+    "BE30:aaaadc@3991m z7.7+0s"
+   ],
+   "missed": 2,
+   "jets": "2.2/10"
+  }
+ ],
+ "between_m": 6358.486525683983,
+ "from_reported_m": [
+  5845.074931514569,
+  558.0370278396491
+ ],
+ "confirm": [
+  {
+   "verdict": "undetermined",
+   "p": 0.44370860927152317,
+   "p_time": 0.44370860927152317,
+   "p_place": 0.4370860927152318,
+   "claim": -1.8936773130457298,
+   "best_wrong_time": 1.9975118463801562,
+   "best_wrong_place": 4.241290006640278,
+   "aircraft": "propeller aircraft and helicopters heard where predicted: 0; predicted but not heard: 3; loudness peaks matched to jets: 1 (of 11 jets passing)"
+  },
+  {
+   "verdict": "undetermined",
+   "p": 0.11258278145695365,
+   "p_time": 0.11258278145695365,
+   "p_place": 0.026490066225165563,
+   "claim": 0.3853071368790091,
+   "best_wrong_time": 2.2017481284348217,
+   "best_wrong_place": 0.6235009935695868,
+   "aircraft": "propeller aircraft and helicopters heard where predicted: 0; predicted but not heard: 1; loudness peaks matched to jets: 0 (of 2 jets passing)"
+  }
+ ]
+}
