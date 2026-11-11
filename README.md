@@ -7,8 +7,9 @@ helicopter passing by leaves a falling tone in a recording (Doppler); a jet leav
 candidate place and start time, the archived flight tracks say exactly which tones and bumps the recording should
 contain, and when. Earshot scores how well the recording fits, and turns the score into a probability.
 
-Status: research prototype. Tested on rendered recordings (real traffic, real background noise, simulated
-aircraft sound); the test on real recordings is in progress. Numbers and caveats are below.
+Status: research prototype. It works on rendered recordings (real traffic, real background noise, simulated
+aircraft sound) and, with hours of audio rather than minutes, on real public recordings. Numbers and caveats are
+below.
 
 ## What it does, and how sure it is
 
@@ -24,10 +25,20 @@ more wrong times. If the recording had nothing to do with the place and time, it
 pool, so p is exact (a permutation test: no fitted constant, no count of hypotheses). The smallest p is
 1 / (number of wrong ones + 1).
 
-State on real audio (2026-11-11): on one phone recording with an exactly known position and a single propeller
-flyby, the claim is supported (p = 0.007) and the search's best place is about 200 m from the truth but not
-confirmed (p = 0.1: one flyby is not enough to rule out a chance match somewhere in 64 km2). On rendered
-recordings, 10 of 10 true claims are supported and 4 of 120 false ones (3 %; allowed 5 %).
+**On real public recordings** (Eclipse Soundscapes, AudioMoth recorders, 2024-04-08; `docs/data_science.md` 4.8).
+Their coordinates are typed in by volunteers and can be kilometres off, so the test is internal: a recorder does
+not move, and a place found from one hour must hold on the other hours, which hear different aircraft.
+
+| Site | Heard | Place found on one hour, verified on another | All four hours on one map |
+|---|---|---|---|
+| 755 | jets | supported 12 times of 12 | each hour ranks the place chosen by the other three in the best 0.4-2.6 % of a 10 x 10 km box; the four places are within 354 m of each other, 2.25 km from the reported coordinates |
+| 912 | propeller aircraft | 1 of 6 from hours A and B (A to B p = 0.007; B to A p = 0.053); hours C and D not finished | best place 250 m from the reported coordinates; three of the four hours rank it in the best 0.1-0.6 %, the fourth hears almost nothing |
+
+At 912 the acoustics and the volunteer's coordinates, two independent sources, agree to 250 m. At 755 the hours
+agree with each other but not with the reported coordinates; which is right is not known. With one hour of audio,
+the 12 other sites tried did not hold enough aircraft to say anything.
+
+**On rendered recordings**: 10 of 10 true claims are supported and 4 of 120 false ones (3 %; allowed 5 %).
 
 ## Three questions (older verdict: a bound from the score alone)
 
@@ -116,9 +127,9 @@ Locate (`results/e5c_runs/cases_dense_v6_2*.jsonl`, `negatives_v6_2*.json`):
 | Ames | no match | no match |
 | searches with no right answer (30) | 0 located; highest score 6.9, needed 13.5 | 0 located; highest score 13.1, needed 20.1 |
 
-What these numbers are not: a test on unseen data (the method was developed on these 10 recordings; 40 held-out
-ones are task T22), or a test on real audio (task T23). On the one real recording tried so far (a phone memo with
-a single tracked flyby) a blind search found nothing, as the table predicts; a verification has not been run yet.
+What these numbers are not: a test on unseen data. The method was developed on these 10 recordings; on 40
+held-out ones (`results/e5h/`, with timestamp) 16 were located correctly, 2 located 1.2 and 2.3 km off, 7 were
+ambiguous and 15 not matched, and 34 of 40 true claims were supported.
 
 ## How it works
 
@@ -144,7 +155,8 @@ a single tracked flyby) a blind search found nothing, as the table predicts; a v
   aircraft within 2.5 km per half hour (`docs/data_science.md` 3.4). Cities near general-aviation airports and
   under arrival routes work; the open countryside mostly does not.
 - A single aircraft gives a line of possible places, not a point: enough to verify, not to locate.
-- The probabilities for "how often is an aircraft heard" come from rendered audio; real recordings will differ.
+- The probabilities for "how often is an aircraft heard" come from rendered audio. Real flybys are fainter in
+  our test (z 4-8 against 10-40), so real recordings need hours where rendered ones need 30 minutes.
 - A blind search over more than a day or more than a region needs more evidence, by a known amount (each tenfold
   increase in area or time costs 2.3 points of score).
 

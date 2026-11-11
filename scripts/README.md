@@ -21,7 +21,17 @@ explain its answers and fetch its data. Most of the others are the history of ho
 | `verify_eval.py` | "was it recorded here, at this time?": true claims, false claims, near misses |
 | `quick_check.py` | one case in minutes: truth against the best false estimate, and the truth with errors |
 | `progress.py` | progress of running searches |
+| `rank_eval.py` | the rank p-value of `verify`: true claims and false claims (`--grade` = as the command line) |
 | `tbd_search.py` | the batch wrapper around `earshot.locate.search` |
+
+## Evaluate on real public recordings (Eclipse Soundscapes; no trusted position)
+| Script | What it does |
+|---|---|
+| `fetch_eclipse_audio.py` | first N seconds of a site's daytime recording from Zenodo, as spectrogram and loudness |
+| `eclipse_split.py` | cut a recording into pieces; search one piece, verify its place and clock on the others |
+| `eclipse_joint.py` | all pieces on one map with one clock; leave one out: does the rest's best place fit it? |
+| `real_passes.py`, `real_fit_map.py` | what the tonal test sees of each real flyby; where a single flyby fits |
+| `eclipse_verify.py`, `detector_hit_rate.py` | intern's tests at the reported coordinates (which are not reliable) |
 
 ## Fit (every probability in the score is measured)
 | Script | What it measures |
