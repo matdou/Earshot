@@ -43,6 +43,9 @@ about it can be checked.
 
 ## Quick start
 
+Needs Python 3.10+ and `ffmpeg` on the path (`apt install ffmpeg` / `brew install ffmpeg`); use a virtual
+environment (`python3 -m venv .venv && source .venv/bin/activate`).
+
 ```bash
 pip install numpy scipy pandas pyarrow matplotlib soundfile pillow scikit-learn pytest
 ```
@@ -155,7 +158,7 @@ a single tracked flyby) a blind search found nothing, as the table predicts; a v
 | `docs/audit_v6.md` | a critical review of the method and what it changed |
 | `docs/handoff.md` | current state and next steps |
 | `docs/intern_tasks_next.md` | open tasks |
-| `tests/` | `python -m pytest -q tests` |
+| `tests/` | `python -m pytest -q tests` (3 tests of `case_report` need the rendered cases, see `docs/readme_check.md`) |
 
 Searches write checkpoints in `OUT/.cache`; the same command again resumes. Figures are saved with their data
 (`NAME.png`, `NAME.json`, `NAME_plot.npz`) and can be redrawn with `scripts/plot_explain.py`.
