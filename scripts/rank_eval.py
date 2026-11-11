@@ -1,7 +1,7 @@
 """Check of the rank p-value of `python -m earshot verify` (earshot.cli.rank_pvalue) on the rendered cases:
 the true claim, and `--n-false` false claims (random place and start, >= 5 km and >= 5 min from the truth), each
 judged against 100 wrong times and 100 wrong places of its own. A false claim must get p <= 0.05 at most 5 % of
-the time. Usage: python scripts/rank_eval.py [--only REGION] [--out results/rank_eval]"""
+the time. Usage: python scripts/rank_eval.py [--only REGION] [--grade] [--out results/rank_eval]"""
 import argparse, glob, json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -20,6 +20,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cases", default="results/e5c"); ap.add_argument("--only"); ap.add_argument("--n-false", type=int, default=12)
     ap.add_argument("--out", default="results/rank_eval")
+    ap.add_argument("--grade", action="store_true", help="as the command line does: chance table and strength of the finds measured on the recording (earshot.locate.GRADE)")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     for js in sorted(glob.glob(f"{a.cases}/case0*.json")):
         case = js[:-5]; name = os.path.basename(case)
@@ -30,6 +31,9 @@ def main():
         props = [s for s in segs if engine_class(s.type) != "jet"]; jets = [s for s in segs if engine_class(s.type) == "jet"]
         sp = Spectrogram.load(f"{case}/spec.npz"); logpow = np.log(np.maximum(sp.W, 1e-3)); ld = Loudness.load(f"{case}/loudness.npz")
         pc = np.array(json.load(open(f"{case}/tbd/tbd.json"))["p_chance"]["table"])
+        if a.grade:
+            cal = L.calibrate_chance(sp, logpow, props, t["start"] - 1800, t["start"] + 1800)
+            pc, L.GRADE = np.array(cal["table"]), [np.array(v) for v in cal["z_found"]]
         x, y = project(np.array([t["lat"]]), np.array([t["lon"]]), lat0, lon0); Ot = np.array([x[0], y[0], 1.5])
         rng = np.random.default_rng(77 + int(name[4:7]))
 
