@@ -3,10 +3,10 @@
 Stages are content-keyed and timed; interrupted searches resume completed candidates.
 
 Usage:
-  python scripts/run_pipeline.py AUDIO DAY.parquet --center LAT LON --half-km 75 \
+  python scripts/history/run_pipeline.py AUDIO DAY.parquet --center LAT LON --half-km 75 \
       --t-from UNIX --t-to UNIX --out OUTDIR [--truth LAT LON --true-start UNIX]
 
-DAY.parquet comes from scripts/fetch_adsblol_day.sh (any day since 2023, any bounding box).
+DAY.parquet comes from scripts/history/fetch_adsblol_day.sh (any day since 2023, any bounding box).
 """
 import argparse
 import json
@@ -17,6 +17,7 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.dirname(HERE))
 from earshot.audio import decode, from_file  # noqa: E402
 from earshot.config import AudioConfig  # noqa: E402

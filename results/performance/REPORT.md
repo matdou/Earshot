@@ -14,7 +14,7 @@ CLI times include interpreter startup and imports. Cached stage execution itself
 Reproduce with a fresh output directory:
 
 ```sh
-python scripts/benchmark_search.py --out data/performance/new-run --search
+python scripts/history/benchmark_search.py --out data/performance/new-run --search
 ```
 
 Validation: 40 tests pass, including scalar/batched numerical equivalence, candidate-batch equivalence, interruption/resume in both search CLIs, cached/uncached outputs, input/parameter/code invalidation, corrupt caches, pipeline cache reuse, failed downloads, and split archive extraction. The GitHub release manifest format was checked against 2025-07-15; no multi-GB archive was downloaded for this pilot.

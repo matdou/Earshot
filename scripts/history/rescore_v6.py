@@ -6,7 +6,7 @@ with the v6 full_score (earshot.evidence), the best 5 get a small local refineme
 (place, start) hypotheses in its box and window (for true cases at least 5 km and 5 min from the truth): the
 direct check that the scores are honest likelihood ratios (mean LR ~ 1, P(LR >= t) <= 1 / t).
 
-Usage: python scripts/rescore_v6.py OUT.json [--day data/adsb_20250715_conus_low.parquet] [--n-random 300]
+Usage: python scripts/history/rescore_v6.py OUT.json [--day data/adsb_20250715_conus_low.parquet] [--n-random 300]
 Runs are grouped by traffic day (one CONUS table in memory per process).
 """
 import argparse
@@ -18,8 +18,11 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.dirname(HERE)
+ROOT = os.path.dirname(SCRIPTS)
+sys.path.insert(0, ROOT)
+sys.path.insert(0, SCRIPTS)
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.dirname(HERE))
 from e2_real_traffic import REGIONS  # noqa: E402
 from earshot.adsb import engine_class, flights, load_day  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402

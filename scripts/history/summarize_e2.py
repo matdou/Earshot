@@ -1,4 +1,4 @@
-"""Summarise E2 trial files: exposure, accuracy, abstention. Usage: python scripts/summarize_e2.py DIR [DIR...]"""
+"""Summarise E2 trial files: exposure, accuracy, abstention. Usage: python scripts/history/summarize_e2.py DIR [DIR...]"""
 import sys
 
 import numpy as np

@@ -9,9 +9,9 @@ the truth (m), start error (s), score and number of full_score calls.
 Limitations, stated in the output too: (1) if the AeroSonicDB no-aircraft clips are not on disk
 (data/aerosonicdb/audio/0), the background is the generator's pink noise only, so the audio is not the
 recording the e5c pipeline run used and errors are not comparable with results/e5c; (2) the starts are chosen
-around the truth, not taken from the shortlist; (3) this is not scripts/benchmark.py (needs results/e5c/*/spec.npz).
+around the truth, not taken from the shortlist; (3) this is not scripts/history/benchmark.py (needs results/e5c/*/spec.npz).
 
-Usage: python scripts/compare_local_search.py DAY.parquet --out results/performance/t1_compare
+Usage: python scripts/history/compare_local_search.py DAY.parquet --out results/performance/t1_compare
 """
 import argparse
 import csv
@@ -25,7 +25,10 @@ import time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(HERE))
+SCRIPTS = os.path.dirname(HERE)
+ROOT = os.path.dirname(SCRIPTS)
+sys.path.insert(0, ROOT)
+sys.path.insert(0, SCRIPTS)
 sys.path.insert(0, HERE)
 import tbd_search  # noqa: E402
 from tbd_search import DENSE_DTS, DENSE_HALF, DENSE_STEP, full_score, near, refine  # noqa: E402

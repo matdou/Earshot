@@ -31,7 +31,7 @@ from earshot.audio import Spectrogram  # noqa: E402
 from earshot.events import _fit  # noqa: E402
 from earshot.loudness import Loudness  # noqa: E402
 from earshot.score import predict_curve  # noqa: E402
-from scripts.audit_flights import match, ridge_candidates  # noqa: E402
+from scripts.history.audit_flights import match, ridge_candidates  # noqa: E402
 
 
 WIDE_SEARCH_S = 65.0  # Pass-1 wide search window (+-65 s) to detect ~1 min recorder clock drift

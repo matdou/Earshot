@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Download one Australian Acoustic Observatory recording in 300 s pieces (the API's per-request limit),
 # politely (one request at a time), and join them losslessly.
-# Usage: scripts/fetch_a2o.sh RECORDING_ID DURATION_S OUT.flac
+# Usage: scripts/history/fetch_a2o.sh RECORDING_ID DURATION_S OUT.flac
 set -euo pipefail
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ] || [ $# -lt 3 ]; then
+  echo "Usage: scripts/history/fetch_a2o.sh RECORDING_ID DURATION_S OUT.flac"
+  exit 0
+fi
 id=$1; dur=$2; out=$3
 tmp=$(dirname "$out")/a2o_${id}_parts
 mkdir -p "$tmp"

@@ -11,7 +11,7 @@ scripts/tbd_search.py):
                    and what local refinement makes of it versus the refined wrong leaders.
 Cases run in parallel (one process per case).
 
-Usage: python scripts/benchmark.py OUT.json [--procs 2] [--synthetic-dir results/e5c] [--real] [--resume]
+Usage: python scripts/history/benchmark.py OUT.json [--procs 2] [--synthetic-dir results/e5c] [--real] [--resume]
 Each case loads a day of traffic (~3 GB in memory for the CONUS file); keep --procs low.
 """
 import argparse
@@ -25,7 +25,10 @@ from multiprocessing import Pool
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.dirname(HERE))
+SCRIPTS = os.path.dirname(HERE)
+ROOT = os.path.dirname(SCRIPTS)
+sys.path.insert(0, ROOT)
+sys.path.insert(0, SCRIPTS)
 sys.path.insert(0, HERE)
 
 N_WRONG = 40

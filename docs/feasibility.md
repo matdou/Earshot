@@ -21,7 +21,7 @@ Feasible, with exposure as the main limit.
 - Local precision is not the problem: the Cramér–Rao bound is metres. Codecs at 24–128 kb/s are not
   the problem. Jets mostly cannot be used.
 
-## 1. Local identifiability (E1, `scripts/e1_identifiability.py`)
+## 1. Local identifiability (E1, `scripts/history/e1_identifiability.py`)
 
 Cramér–Rao bound on microphone position from ridge log-frequency sampled at 1 Hz, measurement noise
 σ(log f) = 0.001, audible within 3 km slant range, real trajectory known. Unknown source tone modelled
@@ -42,7 +42,7 @@ Reading: locally the signal is extremely informative. Feasibility is decided by 
 model error (sound speed, wind, ADS-B errors) and exposure, not by local precision. The bound ignores
 ADS-B position and timing errors (tens of metres, ~0.3 s), which set the practical floor.
 
-## 2. Real aircraft audio (E3, `scripts/e3_real_audio.py`)
+## 2. Real aircraft audio (E3, `scripts/history/e3_real_audio.py`)
 
 AeroSonicDB (Adelaide; 642 ADS-B-labelled 20 s aircraft clips, 1,248 no-aircraft clips).
 
@@ -56,7 +56,7 @@ tracker; jets mostly are not (broadband). The straight-pass slant distance is bi
 0.78 at the 3 km-trigger site): the speed–range confound in the plan is real, so localization should
 use ridge points against real trajectories, never the fitted (v, d).
 
-## 3. Codecs (E4, `scripts/e4_codecs.py`)
+## 3. Codecs (E4, `scripts/history/e4_codecs.py`)
 
 Synthetic propeller flyby in real suburban background, re-encoded. Fraction of 0.25 s frames tracked
 within 0.5 % of the true frequency, harmonic stacking on:
@@ -115,7 +115,7 @@ check, not a blind test.
 Steps, all automatic except the start time:
 
 1. Spectrogram (`earshot/audio.py`): 59:37 of AAC 128k audio, 2 s STFT, whitened 40–450 Hz.
-2. Oracle (`scripts/oracle_known_point.py`). The real ADS-B tracks, modelled at the published point
+2. Oracle (`scripts/history/oracle_known_point.py`). The real ADS-B tracks, modelled at the published point
    and start time, predict the PC-12 N22NY at 35.93 min with closest approach 6,080 m. That matches
    dopplertrack's 20:53:25 UTC and 6.1 km, and the curve sits on its ridge at z = 13 against
    time-shifted nulls. The King Air N93CQ's predicted curve sits exactly on the 51 min ridge
@@ -123,7 +123,7 @@ Steps, all automatic except the start time:
 3. Events (`earshot/events.py`): 72 candidate sweeps in 160 s of compute. The two strongest are the
    PC-12 (straight-pass d = 6.2 km) and the King Air (d = 1.6 km against 3.6 km true, the speed–range
    confound). The rest are fragments and clutter.
-4. Search (`scripts/locate_recording.py`): top-2 and top-5 events, 150 x 150 km box centred on
+4. Search (`scripts/history/locate_recording.py`): top-2 and top-5 events, 150 x 150 km box centred on
    (40.85, −73.50), propeller/rotor traffic from adsb.lol 2026-09-08 up to 25,000 ft.
 
 | Run | Best point | Error | Best score | Best decoy (of 4) | Verdict |
@@ -139,7 +139,7 @@ Clock-offset scan (start unknown within +-300 s, 10 s steps, 50 km box): offset 
 next best (+150 s) 232.6, and most others 205–215, about the decoy level. The +-10 s offsets already
 drop to about 211.
 
-**Blind place + start time** (`scripts/blind_time_search.py`, date known, start within ±30 min,
+**Blind place + start time** (`scripts/history/blind_time_search.py`, date known, start within ±30 min,
 150 km box). The two events are joined to flight pairs whose heard closest approaches are as far
 apart as the events: 846 flights, 62,291 (place, flight pair, start) candidates in 6 s. They are
 scored cheaply (5 min), and the best 10 distinct ones are refined with all flights.
@@ -162,7 +162,7 @@ Reading:
   strict model), use a prior on rpm drift learned from clean flybys instead of a fixed degree,
   and rank events by quality before adding them.
 
-**Fixing the impostors** (`scripts/rescore_nuisance.py`, `scripts/rescore_negative.py`). The same
+**Fixing the impostors** (`scripts/history/rescore_nuisance.py`, `scripts/history/rescore_negative.py`). The same
 10 candidates were rescored. Sound speed, wind (0, 4 or 8 m/s from 8 directions) and a ±2 s start
 shift are fitted per candidate, with every candidate getting the same freedom.
 
@@ -208,7 +208,7 @@ recording. It is not yet a robust capability. What would make it one:
 - a calibrated audibility model for the silence term;
 - more independent flybys (longer recordings, quieter sites).
 
-**Jets are audible through loudness, not tones** (`scripts/jet_loudness.py`, `earshot/loudness.py`).
+**Jets are audible through loudness, not tones** (`scripts/history/jet_loudness.py`, `earshot/loudness.py`).
 The broadband level from 300 Hz to 3 kHz (6 s smoothing) has 25 peaks more than 3 dB above the
 local 2-minute median in the hour. Of the 14 jets passing within 3 km of the true point, 11 have a
 peak within ±10 s of their predicted heard closest approach; a random time hits a peak 15 % of the
@@ -247,14 +247,14 @@ refinement of 40 candidates 7 min. Tightening the join tolerance to ±12 s was t
 it dropped the true candidate, because the 1 km / 10 s closest-approach table adds several seconds
 of timing error on top of the events' 4–6 s.
 
-**Ground-truth tailoring** (`scripts/gt_tailor.py`, `earshot/terrain.py`).
+**Ground-truth tailoring** (`scripts/history/gt_tailor.py`, `earshot/terrain.py`).
 
 Other open ground truth. AeroSonicDB has 642 labelled clips (ICAO address, time, site), but no open
 tracks exist for its dates. adsb.lol's 2023 archive starts in April and has no feeders near Adelaide
 (Australia present, zero points within 1° of the sites on 2023-04-06). ADSBExchange's free 1st-of-month
 samples cover 9 clips on 2023-03-01 (site 1, 500 m from the runway end). They were fetched with curl,
-one file per second (391 snapshots, `scripts/fetch_adsbx_curl.sh`, `scripts/adsbx_to_parquet.py`), and
-compared in `scripts/gt_aerosonic.py`. The clip clock is local daylight time (UTC+10:30), confirmed by
+one file per second (391 snapshots, `scripts/history/fetch_adsbx_curl.sh`, `scripts/history/adsbx_to_parquet.py`), and
+compared in `scripts/history/gt_aerosonic.py`. The clip clock is local daylight time (UTC+10:30), confirmed by
 all 9 tracks.
 
 | Clip | CPA | matched ridge points, baro alt | GNSS alt | control (track 90 s off) |
@@ -432,7 +432,7 @@ shortlist. Its sweep-activity signal is too crude in dense traffic (16 tonal fly
 build the shortlist from cheap per-flight curve checks, one brightness-versus-time profile per flight
 and a few representative pass distances.
 
-**Diagnostic benchmark: where the truth gets lost** (`scripts/benchmark.py`, event-free search, 10
+**Diagnostic benchmark: where the truth gets lost** (`scripts/history/benchmark.py`, event-free search, 10
 recalibrated synthetic US cases plus the real Oyster Bay recording; parallel, one process per case):
 
 | Case | truth score | beats 40 random wrong (place, start)? | shortlist cells above truth | truth − best of top 15 shortlisted | verdict (15 competitors) |
@@ -557,7 +557,7 @@ had no effect on the cases checked (their matches are separated in time).
 against 18 %. Saturday has fewer aircraft below 15,000 ft overall (39.5k against 45.5k) but more usable
 flybys.
 
-Which aircraft are audible (`scripts/audit_flights.py`, true point and start supplied): 62 aircraft
+Which aircraft are audible (`scripts/history/audit_flights.py`, true point and start supplied): 62 aircraft
 passed within 12 km during the hour, 54 of them jets. Ridges near each aircraft's predicted heard
 closest approach were matched against its predicted curve in 40–450 Hz and 200–3500 Hz bands. A
 control repeated the matching against the same curve shifted by ±45 s.
@@ -586,7 +586,7 @@ search rejected the PC-12 curve.
 | physics | `earshot/physics.py` | exact retarded time, uniform wind, any trajectory |
 | events | `earshot/events.py`, `earshot/ridges.py` | stationary-tone removal, Viterbi ridges, robust straight-pass fit, de-duplication |
 | scoring | `earshot/score.py` (brightness), `earshot/search.py` (likelihood ratio) | |
-| search | `earshot/search.py`, `scripts/locate_recording.py` | coarse-to-fine, soft association, decoys |
+| search | `earshot/search.py`, `scripts/history/locate_recording.py` | coarse-to-fine, soft association, decoys |
 | simulation | `earshot/sim.py` | generator for E2 |
 | tests | `tests/` | `python -m pytest -q` |
 
