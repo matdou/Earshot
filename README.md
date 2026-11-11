@@ -12,10 +12,10 @@ The research plan is `docs/plan.md`.
 pip install numpy scipy pandas pyarrow matplotlib soundfile pillow scikit-learn pytest
 
 # 1. one day of ADS-B (adsb.lol, any day since 2023), cut to a region; ~4 GB download
-scripts/fetch_adsblol_day.sh 2026.09.08 40.2,41.6,-74.7,-72.3 data/adsb_20260908_nyc.parquet 25000
+scripts/history/fetch_adsblol_day.sh 2026.09.08 40.2,41.6,-74.7,-72.3 data/adsb_20260908_nyc.parquet 25000
 
 # 2. everything else in one command: spectrogram, flyby events, loudness, blind place + time search
-python scripts/run_pipeline.py recording.m4a data/adsb_20260908_nyc.parquet \
+python scripts/history/run_pipeline.py recording.m4a data/adsb_20260908_nyc.parquet \
     --center 40.85 -73.5 --half-km 75 --t-from <unix> --t-to <unix> --out results/myrun
 ```
 
@@ -29,7 +29,7 @@ The result line gives the best location, start time, and a calibrated verdict
 3. **Traffic** (`earshot/adsb.py`, `earshot/traffic.py`, `earshot/terrain.py`): flight tracks in a local
    frame, with an engine-class filter and ground elevation.
 4. **Physics** (`earshot/physics.py`): exact retarded-time Doppler on real trajectories, with wind.
-5. **Search** (`scripts/blind_time_search.py`): event pairs are joined to flight pairs, which gives
+5. **Search** (`scripts/history/blind_time_search.py`): event pairs are joined to flight pairs, which gives
    candidate (place, start) pairs. These are scored cheaply, screened, refined, and scored with every
    piece of evidence:
    - Doppler fit (`earshot/search.py`);
@@ -42,7 +42,7 @@ All thresholds live in `earshot/config.py` or in script arguments.
 
 ## Timings, repeat runs and profiling
 
-`run_pipeline.py`, `blind_time_search.py` and `tbd_search.py` print progress and
+`scripts/history/run_pipeline.py`, `scripts/history/blind_time_search.py` and `scripts/tbd_search.py` print progress and
 write `OUT/timings.json` after each completed stage. Each entry reports wall
 seconds and whether the stage ran, was cached, or failed. Search progress is
 visible when launched through the pipeline.
@@ -74,7 +74,7 @@ the shell wrapper.
 For a small repeatable benchmark, requiring no downloads:
 
 ```bash
-python scripts/benchmark_search.py --out data/performance/run1 --search
+python scripts/history/benchmark_search.py --out data/performance/run1 --search
 ```
 
 This creates five minutes of synthetic spectral data with two flights, profiles

@@ -3,10 +3,10 @@
 Stages are content-keyed and timed; interrupted searches resume completed candidates.
 
 Usage:
-  python scripts/run_pipeline.py AUDIO DAY.parquet --center LAT LON --half-km 75 \
+  python scripts/history/run_pipeline.py AUDIO DAY.parquet --center LAT LON --half-km 75 \
       --t-from UNIX --t-to UNIX --out OUTDIR [--truth LAT LON --true-start UNIX]
 
-DAY.parquet comes from scripts/fetch_adsblol_day.sh (any day since 2023, any bounding box).
+DAY.parquet comes from scripts/history/fetch_adsblol_day.sh (any day since 2023, any bounding box).
 """
 import argparse
 import json

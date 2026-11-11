@@ -11,7 +11,7 @@ scripts/tbd_search.py):
                    and what local refinement makes of it versus the refined wrong leaders.
 Cases run in parallel (one process per case).
 
-Usage: python scripts/benchmark.py OUT.json [--procs 2] [--synthetic-dir results/e5c] [--real] [--resume]
+Usage: python scripts/history/benchmark.py OUT.json [--procs 2] [--synthetic-dir results/e5c] [--real] [--resume]
 Each case loads a day of traffic (~3 GB in memory for the CONUS file); keep --procs low.
 """
 import argparse

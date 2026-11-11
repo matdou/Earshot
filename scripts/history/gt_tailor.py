@@ -6,7 +6,7 @@ curve with the measured ridge under different assumptions and report the residua
   without a pressure correction), sound speed and wind.
 Then rerun the known-start localization with the best assumption set.
 
-Usage: python scripts/gt_tailor.py SPEC_LOW.npz EVENTS_TOP2.json DAY.parquet LAT LON START
+Usage: python scripts/history/gt_tailor.py SPEC_LOW.npz EVENTS_TOP2.json DAY.parquet LAT LON START
 """
 import itertools
 import json

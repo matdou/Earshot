@@ -7,7 +7,7 @@ predicted curve (log-frequency residual after removing a constant f0 and a slow 
 If heard, fit a straight pass to the matched ridge points and compare speed, slant distance and
 CPA time with ADS-B.
 
-Usage: python scripts/audit_flights.py AUDIO DAY.parquet LAT LON ELEV START_UNIX OUTDIR
+Usage: python scripts/history/audit_flights.py AUDIO DAY.parquet LAT LON ELEV START_UNIX OUTDIR
 """
 import json
 import os

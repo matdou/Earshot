@@ -10,7 +10,7 @@ For every aircraft clip at one site on the days that have ADS-B:
 Then fit the microphone position itself on a grid around the published site (the published point is
 deliberately approximate).
 
-Usage: python scripts/gt_aerosonic.py SITE_ID ADSB.parquet [ADSB.parquet ...] --out DIR
+Usage: python scripts/history/gt_aerosonic.py SITE_ID ADSB.parquet [ADSB.parquet ...] --out DIR
 """
 import argparse
 import glob
