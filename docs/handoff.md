@@ -78,8 +78,9 @@ score 13.1 against 20.1. `docs/data_science.md` 4.3-4.5; audit in `docs/audit_v6
 - Test without trusted coordinates: a place found on one hour of a fixed recorder must hold on the other hours.
   `scripts/eclipse_split.py` (search one piece, verify on the others), `scripts/eclipse_joint.py` (all hours on
   one 250 m map, leave one hour out). ESID 755 (jets): 12 of 12 hour-to-hour verifications supported, leave-one-out
-  places within 354 m, 2.25 km from the reported point. ESID 912 (props): best place 250 m from the reported
-  point, three of four hours confirm. Half an hour or one hour at the 12 other sites: too few aircraft.
+  places within 354 m, 2.25 km from the reported point. ESID 912 (props): best place 100 m from the reported
+  point (50 m grid); four of four hours confirm once the grid does not step over the peak (the prop score has
+  structure at 50-70 m: search grids of 250 m and more must refine around several cells, not one). Half an hour or one hour at the 12 other sites: too few aircraft.
 - Real audio needs hours: real flybys give z 4-8 (rendered 10-40). `locate` on one hour fits a clock per hour and
   its place moves by 1-2 km on jets alone; the joint map with one clock is what agrees to ~350 m.
 - Intern PRs: T21 (history scripts moved) and T25 (ICAO type table; 2.8 % of flights change class, not used by

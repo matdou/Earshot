@@ -566,12 +566,19 @@ is no longer a cell): the best place does not follow the grid. It is the cell at
 reported point, with a higher summed score (30.8) than any cell of the first grid: the peak is narrower than a
 250 m cell and the first grid straddled it. On this grid hours A, B and C each have their own best cell exactly
 there and D 250 m away; leave-one-out ranks 0.1 %, 0.1 %, 0.1 %, 0.4 %: four hours of four.
+Fine maps around the best place (`--grid-m 50 --radius-km 0.6` at 912; `--grid-m 100 --radius-km 1 --offset-m 0
+-2250` at 755; the ranks mean nothing in so small a box): at 912 the all-hours best place is 100 m from the
+reported point (summed score 34.4) and each hour's own best place is 0, 150, 141 and 424 m from it; at 755 the
+all-hours best place is 2,358 m from the reported point (39.1) and the hours' own best places 361, 200, 1,063
+and 361 m from it. The prop score changes by several points between cells 50-70 m apart, so a 250 m grid can
+step over the peak (it did for hour C); the jet score is smooth over 300-400 m.
 
 **What this shows.**
 - On real audio the method finds a place that independent hours agree on (755: four of four; 912: three of four).
-  At 912 that place is within one grid cell (250 m) of the reported coordinates. The acoustics and the
-  volunteer's form are independent sources, and 9 of the 1,681 cells are that close to the centre: the
-  agreement is not luck (0.5 %), so both are right to ~250 m there.
+  At 912 that place is 100 m from the reported coordinates (71 m and 250 m on the two coarse grids). The
+  acoustics and the volunteer's form are independent sources, and 9 of the 1,681 cells of the 10 km box are
+  within 250 m of the centre: the agreement is not luck (0.5 %), so both are right to ~100-250 m there. One hour
+  alone places the recorder within 0-424 m of the four-hour place.
 - 755 is repeatable to ~350 m but 2.25 km from its reported coordinates. Agreement between hours does not prove
   accuracy: a bias shared by all hours (the law "how far is a jet heard", fitted on rendered audio, sets which
   jets count at a place) would move all four alike. The coordinates are volunteer-entered and shared between
