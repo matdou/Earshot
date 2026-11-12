@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 from earshot import locate as L  # noqa: E402
 from earshot.adsb import engine_class, flights, load_box  # noqa: E402
@@ -73,6 +74,10 @@ def main():
     wav = str(s.daytime_wav)[:-4]
     t_file = datetime.strptime(wav, "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
     work = Path(a.data) / f"ESID_{a.site}" / f"split_{a.tag}_{a.parts}"
+    if not (work / "ABCDEFGH"[a.parts - 1] / "piece.json").exists():  # cut the pieces (no search needed here)
+        from eclipse_split import halves
+        for d, off, dur in halves(Path(a.data) / f"ESID_{a.site}" / f"{wav}_{a.tag}.npz", work, a.parts):
+            json.dump([off, dur], open(d / "piece.json", "w"))
     ground = float(elevation(s.lat, s.lon))
     half = a.radius_km + 9.0
     clocks = []
@@ -91,7 +96,10 @@ def main():
             pc = np.array(r["p_chance"]["table"])
             clocks.append(r["best"]["start"] - t0)
         else:
-            pc = np.array(L.calibrate_chance(sp, logpow, props, t0 - 1800, t0 + 1800)["table"])
+            cal = d / "chance.json"  # measured once per piece
+            if not cal.exists():
+                json.dump(L.calibrate_chance(sp, logpow, props, t0 - 1800, t0 + 1800), open(cal, "w"), default=float)
+            pc = np.array(json.load(open(cal))["table"])
         P[k] = dict(sp=sp, logpow=logpow, ld=Loudness.load(str(d / "loudness.npz")), props=props,
                     jets=[x for x in segs if engine_class(x.type) == "jet"], pc=pc, t0=t0)
         print(f"piece {'ABCDEFGH'[k]}: {len(props)} props, {len(P[k]['jets'])} jets in the area", flush=True)
