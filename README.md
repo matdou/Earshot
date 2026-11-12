@@ -52,7 +52,8 @@ two independent sources, agree; at 755 the hours agree with each other but not w
 and which is right is not known. One hour is not enough on real audio: of 14 sites, a place found on one half
 hour held on the other at two.
 
-**On rendered recordings**: 10 of 10 true claims are supported and 4 of 120 false ones (3 %; allowed 5 %).
+**On rendered recordings** (`scripts/rank_eval.py --grade`): 10 of 10 true claims are supported, each at the
+smallest p the test can give, and 9 of 300 false ones (3 %; allowed 5 %).
 
 ## Three questions (older verdict: a bound from the score alone)
 
