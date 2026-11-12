@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 SCRIPTS = ["common", "fetch_adsblol_day", "extract_adsblol", "fetch_eclipse_audio", "synth_recording", "render_e5_cases",
-           "fit_likelihoods", "timing_error_law", "chance_by_recording", "rank_eval", "eclipse_joint", "real_passes",
+           "fit_likelihoods", "timing_error_law", "chance_by_recording", "rank_eval", "eclipse_joint", "real_flybys",
            "explain", "plot_explain", "exposure_map", "flyby_dispersion", "locate_eval"]
 
 

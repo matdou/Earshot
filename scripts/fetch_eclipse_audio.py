@@ -3,7 +3,7 @@
 The recordings are public (Zenodo, one ZIP per site and day, each WAV ~12 h, 4 GB). Only the first `--seconds` of
 the daytime WAV are read, by HTTP range request into the ZIP (extract_wav_excerpt).
 Writes data/eclipse_pilot/ESID_<id>/<wav>_1h.wav, <wav>_1h.npz (earshot.audio spectrogram) and <wav>_1h_loud.npz
-(earshot.loudness), the files scripts/real_passes.py and eclipse_joint.py read.
+(earshot.loudness), the files scripts/eclipse_joint.py and real_flybys.py read.
 Nothing here is committed (data/ is ignored).
 
 Usage: python scripts/fetch_eclipse_audio.py [--sites 175,377,...] [--seconds 3600]
