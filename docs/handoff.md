@@ -77,9 +77,13 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    same distance (coefficient 1.58, se 0.47). 0 of 8 helicopters found (coefficient not identified). Site 755
    (jets): 0 of 11. Not yet used by the score: `earshot/evidence.py` still reads the rendered law.
    Make long scripts print one line per finished unit on stdout so progress shows in the task view.
-1. A/B test: put the real law (log r, then log r + altitude) in the score, fitted without the site being
-   tested, and rerun `scripts/eclipse_joint.py` on the 14 sites and the two rendered evaluations; keep it only if
-   it places more sites and stays at or under 5 % false support.
+1. A/B test done on the public sites (`results/ab_law/summary.json`): real law in log r, fitted without the site
+   tested, places 6 of 14 against 5 (921 added), 24 hours confirmed against 21 (4 gained, 1 lost, sign test
+   p = 0.38). Not adopted yet. To adopt: `EARSHOT_PROP_LAW=results/ab_law/law_all.json` (to write: fit on all
+   116 flybys, keys a, b, p_max, r_max) then `scripts/rank_eval.py --grade --out results/rank_eval_real_law` and
+   `scripts/locate_eval.py`; adopt only if false claims stay at or under 5 %. Then try log r + altitude (needs
+   the altitude passed to `evidence.prop_llr`). Note: at 912 the centred grid confirms 3 hours of 4, the grid
+   centred 1.5 km away 4 of 4.
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
 3. Softmax over cells as the confidence region of `locate`; check calibration on the rendered cases.
 4. Faster maps: the ring of 8 comparison places costs 8 of 9 evaluations per aircraft; a per-aircraft null from
