@@ -561,6 +561,14 @@ hour's map.
 |---|---|---|---|---|
 | 755 | 2,250 m from the reported point (summed score 38.3; 2.5-3.7 per hour at the reported point) | within 354 m of each other | A 0.7 %, B 0.4 %, C 2.6 %, D 1.2 % | 250, 559, 1,458, 250 m |
 | 912 | 250 m from the reported point, one grid cell (summed score 27.4) | 250 m apart at most | A 0.3 %, B 0.1 %, C 76 %, D 0.6 % | 250, 0, 5,385, 500 m |
+| 756 | on the reported point, to the grid's 250 m (17.0) | within 559 m | A 0.5 %, B 0.5 %, C 0.7 %, D 9.9 % | 354, 354, 354, 4,610 m |
+| 786 | 354 m from the reported point (8.6) | three on one cell, the fourth 5.7 km away | A 77 %, B 2.3 %, C 43 %, D 15 % | 1,803, 1,000, 5,657, 5,657 m |
+| 426 | 4.6 km from the reported point (5.2) | up to 4.6 km apart | A 12 %, B 35 %, C 49 %, D 25 % | 4,610, 3,162, 4,250, 7,267 m |
+
+Sites 756, 786 and 426 were added after the first two, picked from Test 1 as the sites with a prop found in
+each half hour, to see what four hours give at sites not chosen for their traffic. 756 is placed (three hours
+of four, on the reported point). 786 and 426 are not: the hours do not confirm one another, the summed scores
+are low, and nothing in the output claims otherwise.
 
 At 912 the evidence at the best place is 10 different propeller aircraft over the four hours (PA-28s, a Cirrus,
 a C210, a Caravan, a Navajo... at 0.9-3.3 km, z 4.2-8.5), with 13 predicted and not found. Hour C holds almost
@@ -586,8 +594,17 @@ On the whole four-hour file of 912 the score at the best place is 35.9 (10 props
 found) and -22 at a place 3.6 km away; the union bound for a blind search of 60 km and +-1 h asks for 20.1 (24.5
 strict).
 
+**Test 4: the command line as a user would run it** (`results/eclipse_locate/ESID_0912/locate.json`).
+`python -m earshot locate` on the four-hour file of 912 with the file's time as `--time`, a 6 x 6 km box centred
+1.5 km from the reported point (so that the answer is not a grid cell), 500 m grid, 19 wrong starts: **LOCATED**,
+best place 181 m from the reported point, start as the file says; score 41.8 at the stated time against 9.8 for
+the best place of the best wrong start (then 4.9, 4.0, ...): p = 0.05, the smallest 19 wrong starts allow.
+9 props heard where predicted, 13 predicted and not heard. 40 minutes on 3 cores.
+
 **What this shows.**
-- On real audio the method finds a place that independent hours agree on (755: four of four; 912: three of four).
+- On real audio, with four hours, the method finds a place that independent hours agree on at 3 of 5 sites
+  (755: four hours of four; 912: four of four on the finer grids; 756: three of four) and says nothing at the
+  two others. At 756 too the place is the reported point (to 250 m).
   At 912 that place is 100 m from the reported coordinates (71 m and 250 m on the two coarse grids). The
   acoustics and the volunteer's form are independent sources, and 9 of the 1,681 cells of the 10 km box are
   within 250 m of the centre: the agreement is not luck (0.5 %), so both are right to ~100-250 m there. One hour
@@ -601,6 +618,5 @@ strict).
 - The leave-one-out rank is not an exact p-value (cells see different traffic, so they are not exchangeable);
   the exact tests are the hour-to-hour verifications of Test 2.
 
-**Not tested.** Accuracy against a surveyed position (needs recordings with exact coordinates: one phone
-recording so far, a single flyby). Sites chosen for their traffic: at the 12 other sites one hour was not enough,
-and four hours were not tried.
+**Not tested.** Accuracy against a surveyed position (needs recordings with exact coordinates). The nine other
+pilot sites with four hours. More than four hours (each site has ~12 h per day, several days).
