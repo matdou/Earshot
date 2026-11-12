@@ -70,7 +70,7 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
   (`scripts/fit_likelihoods.py`) and rerun the three evaluations.
 
 ## Next steps
-0. Finish `python scripts/locate_eval.py --procs 4` (resumable; 3 cases left: seattle, miami, boston or
+0. Finish `python scripts/locate_eval.py --procs 4` (resumable; 3 cases left: seattle, wichita_ks, ames_ia, or
    whichever have no JSON in `results/locate_eval/`), commit the JSONs, then put the final counts in the README
    (Goal table rows "performant" and "quick", and the locate line under Results) and in "Numbers" above.
    `scripts/real_flybys.py` is written and has never been run: run it next (step 1).
