@@ -27,16 +27,22 @@ pool, so p is exact (a permutation test: no fitted constant, no count of hypothe
 
 **On real public recordings** (Eclipse Soundscapes, AudioMoth recorders, 2024-04-08; `docs/data_science.md` 4.8).
 Their coordinates are typed in by volunteers and can be kilometres off, so the test is internal: a recorder does
-not move, and a place chosen from three hours must fit the fourth, which hears different aircraft. Five sites,
-four hours each, a 10 x 10 km box around the reported coordinates:
+not move, and a place chosen from three hours must fit the fourth, which hears other flybys. All 14 sites of
+the pilot, four hours each, a 10 x 10 km box around the reported coordinates. A site counts as placed when that
+holds for at least three of its four hours (by luck: about 1 site in 2,000):
 
 | Site | Heard | Best place of the four hours | The place chosen without an hour, ranked by that hour among 1,681 places |
 |---|---|---|---|
 | 912 | propeller aircraft | 100 m from the reported coordinates | best 0.1-0.4 %, four hours of four |
 | 756 | propeller aircraft, jets | on the reported coordinates (to 250 m) | best 0.5-0.7 %, three hours of four |
 | 755 | jets | 2.25 km from the reported coordinates; the four leave-one-out places within 354 m | best 0.4-2.6 %, four hours of four |
-| 786 | little | not placed | hours do not confirm one another |
-| 426 | little | not placed | hours do not confirm one another |
+| 917 | propeller aircraft | on the reported coordinates (to 250 m) | best 0.3-0.8 %, three hours of four |
+| 910 | propeller aircraft, a helicopter | 500 m from the reported coordinates | best 0.1-0.3 %, three hours of four |
+| 921 | propeller aircraft, most of them missed | 250 m from the reported coordinates; not counted as placed | best 0.2 %, two hours of four |
+| 8 others | little or nothing | not placed, and nothing claimed | hours do not confirm one another |
+
+**5 of 14 sites placed**, four of them within 500 m of the coordinates the volunteers gave (the fifth, 755,
+2.25 km from them).
 
 The command line on the four-hour file of 912, search box centred 1.5 km from the reported point:
 
@@ -47,9 +53,9 @@ LOCATED
   propeller aircraft and helicopters heard where predicted: 9 (C72R at 2.2 km, P28A at 1.0 km, ...); predicted but not heard: 13
 ```
 
-That place is 181 m from the reported coordinates. At 912 and 756 the acoustics and the volunteer's coordinates,
-two independent sources, agree; at 755 the hours agree with each other but not with the reported coordinates,
-and which is right is not known. One hour is not enough on real audio: of 14 sites, a place found on one half
+That place is 181 m from the reported coordinates. At 912, 756, 917 and 910 the acoustics and the volunteer's
+coordinates, two independent sources, agree; at 755 the hours agree with each other but not with the reported
+coordinates, and which is right is not known. The eight others mostly have no low traffic to hear. One hour is not enough on real audio: of 14 sites, a place found on one half
 hour held on the other at two.
 
 **On rendered recordings** (`scripts/rank_eval.py --grade`): 10 of 10 true claims are supported, each at the

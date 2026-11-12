@@ -81,8 +81,10 @@ score 13.1 against 20.1. `docs/data_science.md` 4.3-4.5; audit in `docs/audit_v6
   one 250 m map, leave one hour out). ESID 755 (jets): 12 of 12 hour-to-hour verifications supported, leave-one-out
   places within 354 m, 2.25 km from the reported point. ESID 912 (props): best place 100 m from the reported
   point (50 m grid); four of four hours confirm once the grid does not step over the peak (the prop score has
-  structure at 50-70 m: search grids of 250 m and more must refine around several cells, not one). Then three more sites with four hours: 756 placed (on the reported point,
-  three hours of four), 786 and 426 not placed (hours do not confirm one another; nothing claimed).
+  structure at 50-70 m: search grids of 250 m and more must refine around several cells, not one). Then the 12 other pilot sites with four hours, judged by one rule (the place chosen without an hour ranks in
+  the best 5 % of that hour's map, for three hours of four): 756, 917 and 910 placed, 0-500 m from the reported
+  point; 921 two hours of four, 250 m from the reported point, not counted; eight not placed and nothing claimed
+  (little or no audible traffic). **5 of 14 sites placed, 4 of them within 500 m of the volunteers' coordinates.**
   The command line itself (`python -m earshot locate` on the four-hour file of 912, box centred 1.5 km away):
   LOCATED, 181 m from the reported point, score 41.8 against 9.8 at the best wrong start
   (`results/eclipse_locate/`). Half an hour at 14 sites: a place held on the other half at two.
@@ -97,13 +99,14 @@ score 13.1 against 20.1. `docs/data_science.md` 4.3-4.5; audit in `docs/audit_v6
 
 ## Next steps
 1. Accuracy against a surveyed position: recordings of an hour or more with exact coordinates (own recordings, or
-   a public set with GPS positions). The public test shows repeatability everywhere and accuracy at one site.
+   a public set with GPS positions). The public test shows repeatability at five sites and agreement with volunteer coordinates (to 100-500 m) at four.
 2. `locate` for long recordings: cut into hours, one clock, summed map (what `eclipse_joint.py` does) as the
    command line's default above ~1 hour, with the leave-one-out agreement as the confidence.
 3. Real-audio probabilities: P(found | range) and the jet loudness law refitted on real flybys at the two
    confirmed sites (the place is now known well enough there), then rerun 4.8.
 4. More sites and more hours (`fetch_eclipse_audio.py --seconds 14400 --tag 4h`, then `eclipse_joint.py`; each
-   site has ~12 h a day): 3 of 5 sites placed with four hours so far; does 12 hours place 786 and 426?
+   site has ~12 h a day): 5 of 14 sites placed with four hours; does 12 hours place 921, 786 and 426?
+   921 is the case to study: 9 props found, 30 predicted and missed, so the misses cancel the finds (step 3).
 5. Use `engine_class_8643` in the score and rerun the evaluations; blind search still uses the union bound.
 
 Findings: `docs/data_science.md`. Intern tasks: `docs/intern_tasks.md`, `docs/intern_tasks_next.md`.
