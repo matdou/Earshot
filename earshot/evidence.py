@@ -40,6 +40,8 @@ def load_params(path=_FIT):
 
 
 P = load_params()
+if os.environ.get("EARSHOT_PROP_LAW"):  # A/B tests of the detection law (scripts/ab_detection_law.py): a, b, p_max, r_max
+    P["prop"] = {**P["prop"], **json.load(open(os.environ["EARSHOT_PROP_LAW"]))}
 P_CHANCE_PROP = float(P["prop"]["p_chance"])
 
 
