@@ -80,7 +80,11 @@ score 13.1 against 20.1. `docs/data_science.md` 4.3-4.5; audit in `docs/audit_v6
   one 250 m map, leave one hour out). ESID 755 (jets): 12 of 12 hour-to-hour verifications supported, leave-one-out
   places within 354 m, 2.25 km from the reported point. ESID 912 (props): best place 100 m from the reported
   point (50 m grid); four of four hours confirm once the grid does not step over the peak (the prop score has
-  structure at 50-70 m: search grids of 250 m and more must refine around several cells, not one). Half an hour or one hour at the 12 other sites: too few aircraft.
+  structure at 50-70 m: search grids of 250 m and more must refine around several cells, not one). Then three more sites with four hours: 756 placed (on the reported point,
+  three hours of four), 786 and 426 not placed (hours do not confirm one another; nothing claimed).
+  The command line itself (`python -m earshot locate` on the four-hour file of 912, box centred 1.5 km away):
+  LOCATED, 181 m from the reported point, score 41.8 against 9.8 at the best wrong start
+  (`results/eclipse_locate/`). Half an hour at 14 sites: a place held on the other half at two.
 - Real audio needs hours: real flybys give z 4-8 (rendered 10-40). `locate` on one hour fits a clock per hour and
   its place moves by 1-2 km on jets alone; the joint map with one clock is what agrees to ~350 m.
 - Intern PRs: T21 (history scripts moved) and T25 (ICAO type table; 2.8 % of flights change class, not used by
@@ -97,8 +101,8 @@ score 13.1 against 20.1. `docs/data_science.md` 4.3-4.5; audit in `docs/audit_v6
    command line's default above ~1 hour, with the leave-one-out agreement as the confidence.
 3. Real-audio probabilities: P(found | range) and the jet loudness law refitted on real flybys at the two
    confirmed sites (the place is now known well enough there), then rerun 4.8.
-4. More sites with four hours (`fetch_eclipse_audio.py --seconds 14400 --tag 4h`, then the two scripts): which
-   share of sites can be placed at all.
+4. More sites and more hours (`fetch_eclipse_audio.py --seconds 14400 --tag 4h`, then `eclipse_joint.py`; each
+   site has ~12 h a day): 3 of 5 sites placed with four hours so far; does 12 hours place 786 and 426?
 5. `scripts/rank_eval.py --grade` (false-claim rate of the statistic the command line uses); use
    `engine_class_8643` in the score and rerun the evaluations; blind search still uses the union bound.
 
