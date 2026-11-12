@@ -60,6 +60,44 @@ def halves(npz, work, parts=2):
     return out
 
 
+def load_pieces(site, day="data/adsb_20240408_conus_low.parquet", data="data/eclipse_pilot", tag="4h", parts=4, radius_km=5.0):
+    """Fill P with the hour-long pieces of a site (spectrogram, loudness, traffic, chance table, start time).
+    Returns (the site's row of sites.csv, clock offsets found by earlier per-piece searches, if any)."""
+    s = pd.read_csv("results/eclipse_pilot/sites.csv").set_index("esid").loc[site]
+    wav = str(s.daytime_wav)[:-4]
+    t_file = datetime.strptime(wav, "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
+    work = Path(data) / f"ESID_{site}" / f"split_{tag}_{parts}"
+    if not (work / "ABCDEFGH"[parts - 1] / "piece.json").exists():  # cut the pieces (no search needed here)
+        for d, off, dur in halves(Path(data) / f"ESID_{site}" / f"{wav}_{tag}.npz", work, parts):
+            json.dump([off, dur], open(d / "piece.json", "w"))
+    ground = float(elevation(s.lat, s.lon))
+    half = radius_km + 9.0
+    clocks = []
+    for k in range(parts):
+        d = work / "ABCDEFGH"[k]
+        off, dur = json.load(open(d / "piece.json"))
+        sp = Spectrogram.load(str(d / "spec.npz"))
+        t0 = t_file + off
+        segs = flights(load_box(day, s.lat, s.lon, half, t0 - 2300, t0 + dur + 2300), s.lat, s.lon, half, t0 - 2300, t0 + dur + 2300,
+                       ground_m=ground, keep=("prop", "rotor", "unknown", "jet"))
+        props = [x for x in segs if engine_class(x.type) != "jet"]
+        logpow = np.log(np.maximum(sp.W, 1e-3))
+        tbd = d / "search" / "tbd.json"
+        if tbd.exists():
+            r = json.load(open(tbd))
+            pc = np.array(r["p_chance"]["table"])
+            clocks.append(r["best"]["start"] - t0)
+        else:
+            cal = d / "chance.json"  # measured once per piece
+            if not cal.exists():
+                json.dump(L.calibrate_chance(sp, logpow, props, t0 - 1800, t0 + 1800), open(cal, "w"), default=float)
+            pc = np.array(json.load(open(cal))["table"])
+        P[k] = dict(sp=sp, logpow=logpow, ld=Loudness.load(str(d / "loudness.npz")), props=props,
+                    jets=[x for x in segs if engine_class(x.type) == "jet"], pc=pc, t0=t0)
+        print(f"piece {'ABCDEFGH'[k]}: {len(props)} props, {len(P[k]['jets'])} jets in the area", flush=True)
+    return s, clocks
+
+
 def piece_score(job):
     k, x, y, clock = job
     p = P[k]
@@ -88,38 +126,7 @@ def main():
     ap.add_argument("--out", default="results/eclipse_joint")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    s = pd.read_csv("results/eclipse_pilot/sites.csv").set_index("esid").loc[a.site]
-    wav = str(s.daytime_wav)[:-4]
-    t_file = datetime.strptime(wav, "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
-    work = Path(a.data) / f"ESID_{a.site}" / f"split_{a.tag}_{a.parts}"
-    if not (work / "ABCDEFGH"[a.parts - 1] / "piece.json").exists():  # cut the pieces (no search needed here)
-        for d, off, dur in halves(Path(a.data) / f"ESID_{a.site}" / f"{wav}_{a.tag}.npz", work, a.parts):
-            json.dump([off, dur], open(d / "piece.json", "w"))
-    ground = float(elevation(s.lat, s.lon))
-    half = a.radius_km + 9.0
-    clocks = []
-    for k in range(a.parts):
-        d = work / "ABCDEFGH"[k]
-        off, dur = json.load(open(d / "piece.json"))
-        sp = Spectrogram.load(str(d / "spec.npz"))
-        t0 = t_file + off
-        segs = flights(load_box(a.day, s.lat, s.lon, half, t0 - 2300, t0 + dur + 2300), s.lat, s.lon, half, t0 - 2300, t0 + dur + 2300,
-                       ground_m=ground, keep=("prop", "rotor", "unknown", "jet"))
-        props = [x for x in segs if engine_class(x.type) != "jet"]
-        logpow = np.log(np.maximum(sp.W, 1e-3))
-        tbd = d / "search" / "tbd.json"
-        if tbd.exists():
-            r = json.load(open(tbd))
-            pc = np.array(r["p_chance"]["table"])
-            clocks.append(r["best"]["start"] - t0)
-        else:
-            cal = d / "chance.json"  # measured once per piece
-            if not cal.exists():
-                json.dump(L.calibrate_chance(sp, logpow, props, t0 - 1800, t0 + 1800), open(cal, "w"), default=float)
-            pc = np.array(json.load(open(cal))["table"])
-        P[k] = dict(sp=sp, logpow=logpow, ld=Loudness.load(str(d / "loudness.npz")), props=props,
-                    jets=[x for x in segs if engine_class(x.type) == "jet"], pc=pc, t0=t0)
-        print(f"piece {'ABCDEFGH'[k]}: {len(props)} props, {len(P[k]['jets'])} jets in the area", flush=True)
+    s, clocks = load_pieces(a.site, a.day, a.data, a.tag, a.parts, a.radius_km)
     h = a.radius_km * 1000.0
     xs = np.arange(-h, h + 1, a.grid_m)
     grid = np.array([(x + a.offset_m[0], y + a.offset_m[1]) for y in xs for x in xs])
