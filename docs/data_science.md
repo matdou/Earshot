@@ -620,3 +620,11 @@ the best place of the best wrong start (then 4.9, 4.0, ...): p = 0.05, the small
 
 **Not tested.** Accuracy against a surveyed position (needs recordings with exact coordinates). The nine other
 pilot sites with four hours. More than four hours (each site has ~12 h per day, several days).
+
+### 4.9 False-claim rate of the rank p-value as the command line computes it (2026-11-12)
+`scripts/rank_eval.py --grade` (`results/rank_eval_grade/`): the 10 rendered cases, chance table and strength of
+the finds measured on the recording (`earshot.locate.GRADE`), each claim ranked against 100 wrong times and 100
+wrong places. True place and start: 10 of 10 supported, all at p = 1/101, the smallest possible (scores 6.5 to
+63.6). False claims (random place and start, >= 5 km and >= 5 min from the truth), 30 per case: 9 of 300 get
+p <= 0.05 (3.0 %; 0-2 per case; exact upper 95 % limit 5.2 %). The test is valid at its nominal 5 % level on
+rendered audio. Before the strength bonus (`results/rank_eval/`): 4 of 120.
