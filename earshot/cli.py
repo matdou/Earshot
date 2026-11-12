@@ -1,20 +1,17 @@
-"""Command line: three questions about one recording, answered from the aircraft heard in it.
+"""Command line: two questions about one recording, answered from the aircraft heard in it.
 
   python -m earshot verify RECORDING DAY.parquet --lat LAT --lon LON --time WHEN [--pos-tol 250] [--time-tol 5]
-      "Was it recorded here, at this time?"   One clear flyby can be enough.
-  python -m earshot locate RECORDING DAY.parquet --near LAT LON [--radius-km 30] --time WHEN [--time-tol 5]
-      "Where was it recorded?" with the file's timestamp (a phone clock is good to a few seconds).
-  python -m earshot locate RECORDING DAY.parquet --near LAT LON [--radius-km 30] --from WHEN --to WHEN
-      "Where and when?" with the start anywhere in a window.
+      "Was it recorded here, at this time?"
+  python -m earshot locate RECORDING DAY.parquet --near LAT LON [--radius-km 5] --time WHEN
+      "Where was it recorded?" given the time it started (a phone's file timestamp is enough).
 
 RECORDING: an audio file (wav, m4a, ...), or a directory that already holds spec.npz and loudness.npz.
 DAY.parquet: ADS-B traffic of that day (scripts/fetch_adsblol_day.py). WHEN: unix seconds or ISO 8601 (UTC unless
 an offset is given), the time of the first sample.
 
-The answer is a score (log likelihood ratio of the audio for that place and start against audio unrelated to the
-traffic, earshot.locate.full_score) turned into a probability by the number of hypotheses tried: p = N exp(-score)
-bounds the chance that a wrong answer scores this high (earshot.verdict). So the same recording that cannot be
-located blind (N ~ 3e7, needs about 4 aircraft) can be located with its timestamp (N ~ 4e4) or verified (N small).
+The answer rests on a score (earshot.locate.full_score: log likelihood ratio of the audio for a place and start
+against audio unrelated to the traffic) and on a p-value counted on the recording itself: the claim, or the best
+place of the search, is ranked against the same statistic at wrong times and wrong places (a permutation test).
 """
 from __future__ import annotations
 
@@ -23,7 +20,6 @@ import datetime as dt
 import json
 import os
 import sys
-from types import SimpleNamespace
 
 import numpy as np
 
@@ -135,7 +131,6 @@ def verify(a) -> dict:
     from .audio import Spectrogram
     from .loudness import Loudness
     from .terrain import elevation
-    from .verdict import bound_verdict  # noqa: F401  (same bound, written out below)
     out = a.out or os.path.join("results", "verify")
     spec, loud, dur = prepare(a.recording, out)
     T = parse_time(a.time)
@@ -219,7 +214,7 @@ def _map_stat(start):
     return best, coarse
 
 
-def locate_ranked(a) -> dict:
+def locate(a) -> dict:
     """Where was it recorded, given its start time? The best place of the box at the stated start is compared with
     the best place of the same box at `--nulls` wrong starts (the same search each time). If the recording had
     nothing to do with this area and time, the true start would be one more draw, so
@@ -280,37 +275,6 @@ def locate_ranked(a) -> dict:
     return s
 
 
-def locate(a) -> dict:
-    from . import locate as L
-    if a.time is not None and not getattr(a, "bound", True):
-        return locate_ranked(a)
-    out = a.out or os.path.join("results", "locate")
-    spec, loud, dur = prepare(a.recording, out)
-    if a.time is not None:
-        T = parse_time(a.time)
-        t_from, t_to = T - a.time_tol, T + a.time_tol
-    elif a.t_from is not None and a.t_to is not None:
-        t_from, t_to = parse_time(a.t_from), parse_time(a.t_to)
-    else:
-        raise SystemExit("give --time WHEN (the file's timestamp) or --from WHEN --to WHEN")
-    ns = SimpleNamespace(spec=spec, loudness=loud, day=a.day, center=list(a.near), half_km=a.radius_km, t_from=t_from,
-                         t_to=t_to, dur=dur, grid_m=500.0, out=os.path.join(out, "search"), elev=a.elev)
-    s = L.search(ns)
-    b = s["best"]
-    label = s["verdict"]
-    head = {"located": "LOCATED", "ambiguous": "AMBIGUOUS: a best place, but not sure enough to call it",
-            "no match": "NO MATCH: nothing in this area and window fits the recording well enough"}[label]
-    print(f"\n{head}")
-    print(f"  best place {b['lat']:.5f}, {b['lon']:.5f}   start {utc(b['start'])}")
-    print(f"  chance that a wrong answer scores this high anywhere in the search: {odds(s['p_value'])} "
-          f"(score {b['score']:.1f}, needed {s['threshold']:.1f}; {s['n_hypotheses']:.2g} hypotheses)")
-    if np.isfinite(s["margin"]):
-        print(f"  lead over the next distinct place: {s['margin']:.1f} (needs {np.log(19):.1f})")
-    print(f"  {aircraft_line(b)}")
-    print(f"  details: {os.path.join(out, 'search', 'tbd.json')}")
-    return s
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m earshot", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -326,7 +290,7 @@ def main(argv=None):
     v.add_argument("--elev", type=float, help="ground elevation in metres (default: terrain tiles)")
     v.add_argument("--out", help="output directory (default results/verify)")
     v.set_defaults(func=verify)
-    lo = sub.add_parser("locate", help="where (and when) was it recorded?")
+    lo = sub.add_parser("locate", help="where was it recorded?")
     lo.add_argument("recording")
     lo.add_argument("day")
     lo.add_argument("--near", nargs=2, type=float, required=True, metavar=("LAT", "LON"), help="centre of the search area")
@@ -334,11 +298,7 @@ def main(argv=None):
     lo.add_argument("--nulls", type=int, default=19, help="wrong start times the answer is ranked against (19: p can reach 0.05)")
     lo.add_argument("--grid-m", type=float, default=500.0, help="step of the place grid")
     lo.add_argument("--procs", type=int, default=4)
-    lo.add_argument("--bound", action="store_true", help="with --time: the older search with the union-bound verdict")
-    lo.add_argument("--time", help="start of the recording (file timestamp): unix seconds or ISO 8601")
-    lo.add_argument("--time-tol", type=float, default=5.0, help="how well --time is known, seconds (phone: 5)")
-    lo.add_argument("--from", dest="t_from", help="earliest possible start (instead of --time)")
-    lo.add_argument("--to", dest="t_to", help="latest possible start")
+    lo.add_argument("--time", required=True, help="start of the recording (file timestamp): unix seconds or ISO 8601")
     lo.add_argument("--elev", type=float, help="ground elevation in metres (default: terrain tiles)")
     lo.add_argument("--out", help="output directory (default results/locate)")
     lo.set_defaults(func=locate)
