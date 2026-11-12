@@ -25,10 +25,9 @@ probability models (ORCS E4200: count, timing and choice models, A/B tests and b
 
 ## Numbers
 - Honest: 9 of 300 false claims supported (3 %) on rendered recordings.
-- Rendered (10 regions, 30 min): verify 10 of 10 true claims supported. locate, 7 of 10 cases done when this was
-  written (`results/locate_eval/`): 7 of 7 located at the true start (71-711 m from the truth, median 213 m);
-  6 of 7 wrong starts rejected, 1 falsely located (chicago, p = 0.05, score 7.3 against 7.2: the expected rate
-  is 1 in 20). 1-10 min per search on 4 cores.
+- Rendered (10 regions, 30 min): verify 10 of 10 true claims supported. locate (`results/locate_eval/`): 10 of
+  10 located at the true start (71-711 m from the truth, median 152 m); 9 of 10 wrong starts rejected, 1 falsely
+  located (chicago, p = 0.05, score 7.3 against 7.2; expected rate 1 in 20). 1-10 min per search on 4 cores.
 - Real public recordings (Eclipse Soundscapes, 14 sites, 4 h each): 5 placed, 4 of them within 500 m of the
   volunteers' coordinates; 921 two hours of four; 8 not placed and nothing claimed (`docs/data_science.md` 4.8).
 - Speed: one place and start scored in 0.14 s on one core (0.42 s before the kernel; same values).
@@ -70,10 +69,8 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
   (`scripts/fit_likelihoods.py`) and rerun the three evaluations.
 
 ## Next steps
-0. Finish `python scripts/locate_eval.py --procs 4` (resumable; 3 cases left: seattle, wichita_ks, ames_ia, or
-   whichever have no JSON in `results/locate_eval/`), commit the JSONs, then put the final counts in the README
-   (Goal table rows "performant" and "quick", and the locate line under Results) and in "Numbers" above.
-   `scripts/real_flybys.py` is written and has never been run: run it next (step 1).
+0. `scripts/real_flybys.py` is written and has never been run: run it first (it feeds step 1). Make long
+   scripts print one line per finished unit on stdout so progress shows in the task view.
 1. Binary choice on real flybys: collect found / not found with distance and type at the placed sites (place
    chosen without the hour measured), fit, compare with the rendered law, then the A/B test over the 14 sites.
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
