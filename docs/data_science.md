@@ -543,10 +543,14 @@ searched alone, its place and clock verified on each of the three other hours.
 | Site | Evidence | Verifications supported (p <= 0.05) | Places found by the single-hour searches |
 |---|---|---|---|
 | 755 | jets (7-13 loudness peaks matched per hour) | 12 of 12 (ten at p = 0.007, the smallest possible) | 0.7-1.9 km apart, 1.9-3.2 km from the reported point |
-| 912 | props (4-5 found in hours A and B) | 1 of 6 from hours A and B (A to B p = 0.007; B to A p = 0.053); hours C and D not finished | A and B 363 m apart, 0 and 363 m from the reported point |
+| 912 | props (4-5 found in hours A and B, 1-2 in C and D) | 1 of 12 (A to B, p = 0.007; B to A p = 0.053); 2 contradicted, 9 undetermined | A and B 363 m apart, 0 and 363 m from the reported point; C and D 5.1 and 6.4 km away with scores 1.7 and 4.1 ("no match") and clocks at the edge of the window (-57, +60 s) |
 
 At 755 every hour confirms the time and the area found by every other hour, but the single-hour places differ
 by 1-2 km: the search fits a clock per hour (5 to 23 s) and jets alone do not pin a place within an hour.
+At 912 the hour-to-hour test fails: hours C and D alone find nothing (their searches say so: "no match", and
+their places are rightly not supported elsewhere), and A and B pick clocks 12 s apart (+5, -7 s), more than the
++-2 s the verification allows and more than a propeller sweep tolerates. A recorder has one clock; fitting one
+per hour throws that away. Test 3 uses one.
 
 **Test 3: all hours on one map** (`scripts/eclipse_joint.py`, `results/eclipse_joint/`). One clock offset for the
 whole file, each hour's score on a 250 m grid over 10 x 10 km (1,681 places) around the reported coordinates.
@@ -572,6 +576,15 @@ reported point (summed score 34.4) and each hour's own best place is 0, 150, 141
 all-hours best place is 2,358 m from the reported point (39.1) and the hours' own best places 361, 200, 1,063
 and 361 m from it. The prop score changes by several points between cells 50-70 m apart, so a 250 m grid can
 step over the peak (it did for hour C); the jet score is smooth over 300-400 m.
+
+The clock is confirmed the same way. Score summed over the hours at the best place, start moved in 2 s steps
+from -30 to +30 s: at 912 it peaks at -2 s (31.2; 13.3 and 26.9 at the neighbours, below 8 beyond +-6 s, about
+-20 far away), at 755 at +14 s (38.3, a broad peak, as loudness bumps are). Each hour alone picks -2, -2, -2,
++2 s at 912 and 12, 16, 12, 16 s at 755, and the clock chosen without an hour is the same as with it, so the
+leave-one-out ranks above do not owe anything to the clock having seen the left-out hour.
+On the whole four-hour file of 912 the score at the best place is 35.9 (10 props found, 12 predicted and not
+found) and -22 at a place 3.6 km away; the union bound for a blind search of 60 km and +-1 h asks for 20.1 (24.5
+strict).
 
 **What this shows.**
 - On real audio the method finds a place that independent hours agree on (755: four of four; 912: three of four).
