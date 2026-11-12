@@ -1,9 +1,13 @@
 # Data science notes: assumptions, distributions, findings
 
-A running record of the statistical side of Earshot: which assumptions the score rests on, what the data
-says about them, and what is still open. Each finding cites its source (a file under `results/`, a commit
-or `docs/feasibility.md`). Keep it short; add a line when a test confirms or breaks an assumption.
-Last update: 2026-11-08 (baseline bug, section 2.1).
+The lab notebook, in order of discovery: which assumptions the score rests on, what the data said about them,
+and what broke. Each finding cites its source.
+
+**Read this first (2026-11-12).** The code was cut down to one pipeline: `verify` and `locate` with a p-value
+counted on the recording (sections 4.8 and 4.9, both current). Sections 2, 3.3, 3.6 and 4.1-4.6 are about the
+earlier blind search and its union-bound verdict; that code, its scripts and its result files were removed and
+are in git history (last commit with them: `1735228`). Section 3 (measured distributions), 4.7 (real flybys),
+5 and 6 still describe the score as it is. Paths such as `scripts/tbd_search.py` now mean `earshot/locate.py`.
 
 ## 1. What the score assumes
 
