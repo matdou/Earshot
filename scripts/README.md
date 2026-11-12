@@ -30,6 +30,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `rank_eval.py` | the rank p-value of `python -m earshot verify` on the rendered cases: true and false claims |
 | `eclipse_joint.py` | real recordings: how precisely several hours of one fixed recorder agree on where it is |
 | `real_flybys.py` | real recordings: found or not, distance and type of every aircraft tested at the placed sites (data of the detection model) |
+| `fit_real_detection.py` | binary choice: logit models of found / not found on the real flybys, against the rendered law (log-likelihood, AIC, BIC, likelihood-ratio tests) |
 | `locate_eval.py` | the `locate` command on the rendered cases: true start, and a wrong start that must give "no match" |
 
 ## Explain
