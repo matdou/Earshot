@@ -564,11 +564,38 @@ hour's map.
 | 756 | on the reported point, to the grid's 250 m (17.0) | within 559 m | A 0.5 %, B 0.5 %, C 0.7 %, D 9.9 % | 354, 354, 354, 4,610 m |
 | 786 | 354 m from the reported point (8.6) | three on one cell, the fourth 5.7 km away | A 77 %, B 2.3 %, C 43 %, D 15 % | 1,803, 1,000, 5,657, 5,657 m |
 | 426 | 4.6 km from the reported point (5.2) | up to 4.6 km apart | A 12 %, B 35 %, C 49 %, D 25 % | 4,610, 3,162, 4,250, 7,267 m |
+| 917 | on the reported point, to 250 m (20.0) | within 354 m | A 0.8 %, B 0.6 %, C 29 %, D 0.3 % | 750, 559, 5,056, 791 m |
+| 910 | 500 m from the reported point (23.1) | 250 m apart at most | A 52 %, B 0.3 %, C 0.1 %, D 0.2 % | 4,854, 250, 0, 250 m |
+| 921 | 250 m from the reported point (2.6) | 250 m apart at most | A 0.2 %, B 39 %, C 0.2 %, D 52 % | 250, 354, 250, 5,154 m |
+| 762 | 4.8 km from the reported point (5.7) | three on one cell, the fourth 7.3 km away | A 2.7 %, B 15 %, C 29 %, D 24 % | 5,408, 7,280, 7,669, 11,654 m |
+| 175 | 1.0 km from the reported point (2.2) | up to 7.8 km apart | A 4.6 %, B, C, D 100 % (their maps are flat) | 7,810 m each |
+| 231 | 3.9 km from the reported point (2.7) | up to 7.1 km apart | A 77 %, B 83 %, C 100 %, D 61 % | 6,731, 7,106, 3,202, 7,106 m |
+| 281 | 1.3 km from the reported point (0.3) | up to 10.7 km apart | A 51 %, B 69 %, C 63 %, D 47 % | 7,850, 8,839, 8,591, 3,808 m |
+| 757 | 2.3 km from the reported point (-0.3) | up to 4.3 km apart | A 30 %, B 20 %, C 13 %, D 74 % | 4,257, 4,070, 3,400, 1,953 m |
+| 377 | 6.1 km from the reported point (-2.4) | within 1.5 km | A 50 %, B 21 %, C 9.3 %, D 28 % | 4,924, 3,482, 6,270, 4,610 m |
 
-Sites 756, 786 and 426 were added after the first two, picked from Test 1 as the sites with a prop found in
-each half hour, to see what four hours give at sites not chosen for their traffic. 756 is placed (three hours
-of four, on the reported point). 786 and 426 are not: the hours do not confirm one another, the summed scores
-are low, and nothing in the output claims otherwise.
+All 14 pilot sites, four hours each. 755 and 912 came first; 756, 786 and 426 next (picked from Test 1 as the
+sites with a prop found in each half hour); the nine others last, with nothing changed in between.
+Rule, written after the first five and applied as it stands to the nine: a site is **placed** when the place
+chosen without an hour ranks in the best 5 % of that hour's map for at least three hours of four. If the hours
+had nothing in common this would happen at about 1 site in 2,000 (4 x 0.05^3), and one hour of four would pass
+at 2-3 sites of 14.
+- **Placed: 5 of 14** (755, 912, 756, 917, 910). At four of them the place is 0-500 m from the reported
+  coordinates (13 of the 1,681 cells are that close to the centre, 0.8 %); at 755 it is 2.25 km away.
+- **Two hours of four: 921**, 250 m from the reported point, both at the second-best cell of 1,681. Not counted.
+  The site is next to a busy airfield (68-153 propeller aircraft per hour within 14 km): 9 are found at the best
+  place and 30 predicted ones are not, and each miss costs score because P(found | distance) comes from rendered
+  audio, where aircraft are louder (4.7). Summed score 2.6.
+- **Not placed: 8** (786, 426, 762, 175, 231, 281, 757, 377). One hour of four passes at three of them (786,
+  762, 175), as chance alone would give. Summed scores -2.4 to 8.6 against 17.0-38.3 at the placed sites: the
+  output does not claim a place at any of them. 175 and 231 have 0-12 propeller aircraft per hour within 14 km: nothing
+  to hear. At 281, 377 and 757, with 29-79 per hour, next to nothing is found: no hour's best cell anywhere on
+  the map exceeds 4.0, the score of one weak find.
+
+At 917 the best place rests on 5 propeller aircraft (a Bonanza, two Cirrus, a C172, a Travel Air at 1.4-4.1 km,
+z 5.2-10.4), 3 predicted ones missed; hour C holds nothing. At 910 on 6 finds of 4 aircraft (the same C172
+passes at 1.9-2.3 km in three of the hours; two C182s and an S-76 helicopter at 3.1-5.3 km),
+4 missed; hour A holds nothing. So the hours at 910 are separate passes but not separate aircraft.
 
 At 912 the evidence at the best place is 10 different propeller aircraft over the four hours (PA-28s, a Cirrus,
 a C210, a Caravan, a Navajo... at 0.9-3.3 km, z 4.2-8.5), with 13 predicted and not found. Hour C holds almost
@@ -602,9 +629,10 @@ the best place of the best wrong start (then 4.9, 4.0, ...): p = 0.05, the small
 9 props heard where predicted, 13 predicted and not heard. 40 minutes on 3 cores.
 
 **What this shows.**
-- On real audio, with four hours, the method finds a place that independent hours agree on at 3 of 5 sites
-  (755: four hours of four; 912: four of four on the finer grids; 756: three of four) and says nothing at the
-  two others. At 756 too the place is the reported point (to 250 m).
+- On real audio, with four hours, the method finds a place that separate hours agree on at 5 of 14 sites
+  (755: four hours of four; 912: four of four on the finer grids; 756, 917, 910: three of four) and claims
+  nothing at the others. At four of the five the place is within 500 m of the reported coordinates (756 and
+  917 on the reported point to 250 m, 910 at 500 m).
   At 912 that place is 100 m from the reported coordinates (71 m and 250 m on the two coarse grids). The
   acoustics and the volunteer's form are independent sources, and 9 of the 1,681 cells of the 10 km box are
   within 250 m of the centre: the agreement is not luck (0.5 %), so both are right to ~100-250 m there. One hour
@@ -618,8 +646,13 @@ the best place of the best wrong start (then 4.9, 4.0, ...): p = 0.05, the small
 - The leave-one-out rank is not an exact p-value (cells see different traffic, so they are not exchangeable);
   the exact tests are the hour-to-hour verifications of Test 2.
 
-**Not tested.** Accuracy against a surveyed position (needs recordings with exact coordinates). The nine other
-pilot sites with four hours. More than four hours (each site has ~12 h per day, several days).
+- Where it fails it is for lack of sound, not by a wrong answer: no site shows hours agreeing on a place far
+  from every other piece of evidence, except 755, which is undecided. What limits the count is how often a
+  recorder has audible low traffic (5-6 sites of 14 here) and, at 921, the penalty for aircraft predicted and
+  not heard.
+
+**Not tested.** Accuracy against a surveyed position (needs recordings with exact coordinates). More than four
+hours (each site has ~12 h per day, several days). The command line (Test 4) at the placed sites other than 912.
 
 ### 4.9 False-claim rate of the rank p-value as the command line computes it (2026-11-12)
 `scripts/rank_eval.py --grade` (`results/rank_eval_grade/`): the 10 rendered cases, chance table and strength of
