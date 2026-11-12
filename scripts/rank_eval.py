@@ -6,14 +6,13 @@ import argparse, glob, json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
-from e2_real_traffic import REGIONS  # noqa: E402
+from common import REGIONS, tracks  # noqa: E402
 from earshot import locate as L  # noqa: E402
 from earshot.adsb import engine_class  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
 from earshot.cli import rank_pvalue  # noqa: E402
 from earshot.loudness import Loudness  # noqa: E402
 from earshot.traffic import project  # noqa: E402
-from quick_check import tracks  # noqa: E402
 
 
 def main():

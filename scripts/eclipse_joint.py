@@ -1,7 +1,7 @@
 """Real public recordings: how precisely do several hours of one fixed recorder agree on where it is?
 
 A recorder does not move, and each hour hears different aircraft. For a site cut into hour-long pieces
-(scripts/eclipse_split.py --parts 4), with one clock offset for the whole file:
+(`--parts`, cut by halves()), with one clock offset for the whole file:
   1. each piece's score map on a grid around the reported coordinates (earshot.locate.full_score, the chance
      table measured on that piece);
   2. leave one hour out: the best place of the sum of the other hours' maps is ranked among all the cells of the
@@ -9,7 +9,7 @@ A recorder does not move, and each hour hears different aircraft. For a site cut
          p = (1 + cells scoring at least as high) / (cells + 1)
      is roughly the chance that a place picked without it fits it this well (a rank over places at the right
      time; approximate, because cells see different traffic and are not exchangeable. The exact test of a place
-     against wrong times and wrong places is `python -m earshot verify`, run hour to hour by eclipse_split.py);
+     against wrong times and wrong places is `python -m earshot verify`);
   3. precision: the distances between the leave-one-out places, and from each hour's own best place to the best
      place of all hours together.
 The clock offset is the one that maximises the summed score at the best place (one scan, then the maps are
@@ -40,6 +40,24 @@ from earshot.loudness import Loudness  # noqa: E402
 from earshot.terrain import elevation  # noqa: E402
 
 P = {}  # the pieces (set before the pool forks)
+
+
+def halves(npz, work, parts=2):
+    """Write the recording cut into `parts` equal pieces as recording directories; returns [(dir, offset of its
+    first sample in the file, its length)]."""
+    sp = Spectrogram.load(str(npz))
+    ld = Loudness.load(str(npz)[:-4] + "_loud.npz")
+    edges = np.linspace(0.0, float(sp.t[-1]) + 1.0, parts + 1)
+    out = []
+    for name, lo, hi in [("ABCDEFGH"[i], edges[i], edges[i + 1]) for i in range(parts)]:
+        d = work / name
+        d.mkdir(parents=True, exist_ok=True)
+        m = (sp.t >= lo) & (sp.t < hi)
+        Spectrogram(f=sp.f, t=sp.t[m] - sp.t[m][0], P=sp.P[:, m], W=sp.W[:, m]).save(str(d / "spec.npz"))
+        ml = (ld.t >= lo) & (ld.t < hi)
+        Loudness(t=ld.t[ml] - ld.t[ml][0], db=ld.db[ml], peaks=ld.peaks[(ld.peaks >= lo) & (ld.peaks < hi)] - lo).save(str(d / "loudness.npz"))
+        out.append((d, float(sp.t[m][0]), float(sp.t[m][-1] - sp.t[m][0])))
+    return out
 
 
 def piece_score(job):
@@ -75,7 +93,6 @@ def main():
     t_file = datetime.strptime(wav, "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
     work = Path(a.data) / f"ESID_{a.site}" / f"split_{a.tag}_{a.parts}"
     if not (work / "ABCDEFGH"[a.parts - 1] / "piece.json").exists():  # cut the pieces (no search needed here)
-        from eclipse_split import halves
         for d, off, dur in halves(Path(a.data) / f"ESID_{a.site}" / f"{wav}_{a.tag}.npz", work, a.parts):
             json.dump([off, dur], open(d / "piece.json", "w"))
     ground = float(elevation(s.lat, s.lon))
