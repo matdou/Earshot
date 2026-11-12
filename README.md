@@ -75,13 +75,20 @@ for at least three of its four hours (by luck: about 1 site in 2,000):
 
 | Site | Heard | Best place of the four hours | The place chosen without an hour, ranked by that hour among 1,681 places |
 |---|---|---|---|
-| 912 | propeller aircraft | 100 m from the reported coordinates | best 0.1-0.4 %, four hours of four |
+| 912 | propeller aircraft | 100 m from the reported coordinates | best 0.1-0.6 %, three hours of four (four of four with the grid centred 1.5 km away) |
 | 756 | propeller aircraft, jets | on the reported coordinates (to 250 m) | best 0.5-0.7 %, three hours of four |
 | 917 | propeller aircraft | on the reported coordinates (to 250 m) | best 0.3-0.8 %, three hours of four |
 | 910 | propeller aircraft, a helicopter | 500 m from the reported coordinates | best 0.1-0.3 %, three hours of four |
 | 755 | jets | 2.25 km from the reported coordinates; the four leave-one-out places within 354 m | best 0.4-2.6 %, four hours of four |
 | 921 | propeller aircraft, most of them missed | 250 m from the reported coordinates; not counted as placed | best 0.2 %, two hours of four |
 | 8 others | little or nothing | not placed, and nothing claimed | hours do not confirm one another |
+
+**A/B test of the detection law** (`scripts/ab_detection_law.py`, `results/ab_law/`). On 116 real flybys at six
+of these sites the law fitted on rendered audio has log-likelihood -108.5; a logit in log r fitted on them has
+-61.4 (0.62 at 1 km, 0.39 at 2 km, 0.12 at 6 km), and adding altitude -52.8 (`scripts/fit_real_detection.py`).
+Rerunning the 14 sites with the real law, each time fitted without the site under test: 6 sites placed against 5
+(921 becomes the sixth), 24 hours of 56 confirmed against 21 (4 hours gained, 1 lost; sign test p = 0.38, so not
+yet a proven gain). The score still uses the rendered law until the real one has passed the false-claim check.
 
 **5 of 14 sites placed**, four of them within 500 m of the coordinates the volunteers gave. The command line on
 the four-hour file of 912, search box centred 1.5 km from the reported point:
