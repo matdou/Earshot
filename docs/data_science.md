@@ -596,6 +596,9 @@ At 917 the best place rests on 5 propeller aircraft (a Bonanza, two Cirrus, a C1
 z 5.2-10.4), 3 predicted ones missed; hour C holds nothing. At 910 on 6 finds of 4 aircraft (the same C172
 passes at 1.9-2.3 km in three of the hours; two C182s and an S-76 helicopter at 3.1-5.3 km),
 4 missed; hour A holds nothing. So the hours at 910 are separate passes but not separate aircraft.
+Control at both, as at 912 below (`--offset-m 1300 -700`, grid centred 1.5 km away): the best place does not
+follow the grid. 917: 283 m from the reported point (summed 20.2), ranks 0.2 %, 0.8 %, 35 %, 0.4 %; 910: 304 m
+from the reported point (21.0), ranks 48 %, 0.3 %, 1.3 %, 0.4 %. Three hours of four at each, as on the first grid.
 
 At 912 the evidence at the best place is 10 different propeller aircraft over the four hours (PA-28s, a Cirrus,
 a C210, a Caravan, a Navajo... at 0.9-3.3 km, z 4.2-8.5), with 13 predicted and not found. Hour C holds almost
