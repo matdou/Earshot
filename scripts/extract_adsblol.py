@@ -15,9 +15,7 @@ import os
 BBOX = tuple(float(v) for v in os.environ.get("BBOX", "24,50,-125,-66").split(","))
 MAX_ALT = float(os.environ.get("MAX_ALT", "15000"))
 
-out = sys.argv[1]
 cols = {k: [] for k in ["hex", "type", "t", "lat", "lon", "alt_baro_ft", "alt_geom_ft", "gs_kt", "track_deg", "src"]}
-n_files = n_keep = 0
 parts = []
 
 
@@ -36,44 +34,51 @@ def flush():
     cols = {k: [] for k in cols}
 
 
-with tarfile.open(fileobj=sys.stdin.buffer, mode="r|") as tf:
-    for m in tf:
-        if not m.isfile() or "trace_full" not in m.name:
-            continue
-        n_files += 1
-        raw = tf.extractfile(m).read()
-        if raw[:2] == b"\x1f\x8b":
-            raw = gzip.decompress(raw)
-        try:
-            d = json.loads(raw)
-        except Exception:
-            continue
-        t0 = d.get("timestamp", 0)
-        hx = d.get("icao", "")
-        typ = d.get("t", "") or ""
-        for p in d.get("trace", []):
-            lat, lon, alt = p[1], p[2], p[3]
-            if lat is None or not (BBOX[0] < lat < BBOX[1] and BBOX[2] < lon < BBOX[3]):
+def main():
+    out = sys.argv[1]
+    n_files = n_keep = 0
+    with tarfile.open(fileobj=sys.stdin.buffer, mode="r|") as tf:
+        for m in tf:
+            if not m.isfile() or "trace_full" not in m.name:
                 continue
-            if alt == "ground" or alt is None or alt > MAX_ALT:
+            n_files += 1
+            raw = tf.extractfile(m).read()
+            if raw[:2] == b"\x1f\x8b":
+                raw = gzip.decompress(raw)
+            try:
+                d = json.loads(raw)
+            except Exception:
                 continue
-            cols["hex"].append(hx)
-            cols["type"].append(typ)
-            cols["t"].append(t0 + p[0])
-            cols["lat"].append(lat)
-            cols["lon"].append(lon)
-            cols["alt_baro_ft"].append(alt)
-            cols["alt_geom_ft"].append(p[10] if len(p) > 10 and p[10] is not None else np.nan)
-            cols["gs_kt"].append(p[4] if p[4] is not None else np.nan)
-            cols["track_deg"].append(p[5] if p[5] is not None else np.nan)
-            cols["src"].append(p[9] if len(p) > 9 and p[9] is not None else "")
-            n_keep += 1
-        if n_files % 5000 == 0:
-            flush()
-            print(n_files, n_keep, flush=True)
-flush()
-df = pd.concat(parts, ignore_index=True)
-for k in ["hex", "type", "src"]:
-    df[k] = df[k].astype("category")
-df.to_parquet(out)
-print("files", n_files, "points", n_keep, "aircraft", df.hex.nunique())
+            t0 = d.get("timestamp", 0)
+            hx = d.get("icao", "")
+            typ = d.get("t", "") or ""
+            for p in d.get("trace", []):
+                lat, lon, alt = p[1], p[2], p[3]
+                if lat is None or not (BBOX[0] < lat < BBOX[1] and BBOX[2] < lon < BBOX[3]):
+                    continue
+                if alt == "ground" or alt is None or alt > MAX_ALT:
+                    continue
+                cols["hex"].append(hx)
+                cols["type"].append(typ)
+                cols["t"].append(t0 + p[0])
+                cols["lat"].append(lat)
+                cols["lon"].append(lon)
+                cols["alt_baro_ft"].append(alt)
+                cols["alt_geom_ft"].append(p[10] if len(p) > 10 and p[10] is not None else np.nan)
+                cols["gs_kt"].append(p[4] if p[4] is not None else np.nan)
+                cols["track_deg"].append(p[5] if p[5] is not None else np.nan)
+                cols["src"].append(p[9] if len(p) > 9 and p[9] is not None else "")
+                n_keep += 1
+            if n_files % 5000 == 0:
+                flush()
+                print(n_files, n_keep, flush=True)
+    flush()
+    df = pd.concat(parts, ignore_index=True)
+    for k in ["hex", "type", "src"]:
+        df[k] = df[k].astype("category")
+    df.to_parquet(out)
+    print("files", n_files, "points", n_keep, "aircraft", df.hex.nunique())
+
+
+if __name__ == "__main__":
+    main()

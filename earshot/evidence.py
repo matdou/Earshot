@@ -1,8 +1,8 @@
-"""Likelihood ratios of the search score, with every probability measured (v6).
+"""Likelihood ratios of the score, with every probability measured.
 
 The score of a hypothesis H = (place O, start T) is log P(audio evidence | H) / P(audio evidence | H0), where H0
-says the audio is unrelated to the traffic. For the union bound in earshot.verdict to hold, each term must be an
-honest likelihood ratio: E[LR | H0] = 1, so nothing here is a hand-set reward or penalty.
+says the audio is unrelated to the traffic. Each term is an honest likelihood ratio (E[LR | H0] = 1): nothing
+here is a hand-set reward or penalty.
 
 Props (tonal evidence): each aircraft within 9 km is tested at time shifts within +-TIME_SLACK of its predicted
 curve (spatial contrast z > Z_FOUND = found at that shift), and its likelihood ratio is averaged over the
@@ -10,7 +10,7 @@ measured law of timing errors (prop_llr_each).
   found:     log(p_prop(r) / p_chance)        not found:  log((1 - p_prop(r)) / (1 - p_chance))
   p_prop(r) = P(found | right place, slant range r), fitted (scripts/fit_likelihoods.py); p_chance =
   P(found | wrong place) of one test, by range, measured on the recording being scored at wrong hypotheses
-  (upper 95 % limit; scripts/tbd_search.py calibrate_chance), as the loudness term uses the recording's own
+  (upper 95 % limit; earshot.locate.calibrate_chance), as the loudness term uses the recording's own
   peak rate: a recording with many real sweeps matches wrong flight paths more often.
 
 Jets (loudness peaks): the recording's peak times are a point process. H0: homogeneous Poisson at the rate the
@@ -164,7 +164,7 @@ def chance_upper(tests, found, shifts_per_test=2.5, level=0.975):
 
 def p_chance(r, table=None):
     """P(found | wrong place) of one test (one timing shift) by slant range. `table`: one value per range bin
-    measured on the recording being scored (scripts/tbd_search.py calibrate_chance: the rate differs by a factor
+    measured on the recording being scored (earshot.locate.calibrate_chance: the rate differs by a factor
     0.2 to 9 between recordings, scripts/chance_by_recording.py). Without a table: the upper limit pooled over
     the fit cases (results/likelihood_fit/params.json p_chance_by_range)."""
     r = np.asarray(r, float)

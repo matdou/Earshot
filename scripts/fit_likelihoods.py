@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from earshot.adsb import engine_class, flights, load_day  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
 from earshot.loudness import Loudness, heard_cpa  # noqa: E402
-from tbd_search import C, Z_FOUND, flight_zs, trim  # noqa: E402
+from earshot.locate import C, Z_FOUND, flight_zs, trim  # noqa: E402
 from earshot import evidence as ev  # noqa: E402
 
 

@@ -228,8 +228,7 @@ def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20
     found / not-found ratios for props within PROP_R, averaged over the law of timing errors (fitted p_heard;
     chance rate of one test `p_chance`: the recording's own table from calibrate_chance, or the pooled one if
     None; earshot.evidence.prop_llr_each), plus the point-process ratio of the loudness peaks for jets
-    (earshot.evidence). Every term is an honest likelihood ratio (mean at most 1 under the null), which the
-    union-bound verdict needs.
+    (earshot.evidence). Every term is an honest likelihood ratio (mean at most 1 under the null).
     One sound per aircraft (prop_evidence): of found flights heard within `exclusive_s` of each other only the
     strongest keeps the credit, the others are left out."""
     tested, bases = prop_tests(sp, logpow, props, O, start, bases)

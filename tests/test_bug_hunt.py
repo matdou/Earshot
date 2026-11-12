@@ -1,28 +1,23 @@
-"""Tests for T12: Bug hunt across caches, keys, mutable defaults, and time windows.
-
-Covers all 9 suspects investigated in docs/bug_hunt.md:
-  1. earshot/trackscore.py _MAX3 cache safety and reference retention
+"""Regression tests for caches, keys, mutable defaults and track pieces:
+  1. earshot/kernel.py _M3 cache safety and reference retention
   2. Spatial contrast baseline cache keys in locate.py (baseline bug prevention)
   3. StageCache key isolation in earshot/runtime.py
   4. mark_formations edge cases and transitive grouping in earshot/traffic.py
   5. prop_tests finite guarantee and contrast deduplication in earshot/locate.py
-  6. nearest_templates scalar and array input handling
   7. Automated AST audit proving zero mutable default arguments across the codebase
   8. Dual piece semantics: separate baselines during contrast, single evidence in scoring
-  9. Time window boundary handling: blind join searchsorted tolerance & EDGE_S consistency
 """
 import ast
 from pathlib import Path
 
 import numpy as np
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-# 1. _MAX3 cache safety
+# 1. _M3 cache safety
 def test_max3_id_cache_safety():
-    from earshot.trackscore import _MAX3, _max3
+    from earshot.kernel import _M3 as _MAX3, _m3 as _max3
 
     # Create first logpow
     logpow1 = np.ones((50, 100), dtype=float) * 2.0
@@ -154,22 +149,6 @@ def test_prop_tests_finite_guarantee():
         assert np.isfinite(z), f"prop_tests produced non-finite z: {z}"
 
 
-# 6. nearest_templates scalar and array input handling
-def test_nearest_templates_scalar_and_array():
-    from earshot.locate import nearest_templates
-
-    # Scalar input must not raise IndexError
-    sc = nearest_templates(1500.0, 65.0, n=2)
-    assert sc.shape == (2,)
-
-    # Array input
-    arr_r = np.array([1500.0, 3500.0])
-    arr_v = np.array([65.0, 95.0])
-    res = nearest_templates(arr_r, arr_v, n=2)
-    assert res.shape == (2, 2)
-    assert np.array_equal(sc, res[0])
-
-
 # 7. Automated AST audit proving zero mutable default arguments
 def test_no_mutable_defaults_ast():
     py_files = sorted(ROOT.glob("earshot/*.py")) + sorted(ROOT.glob("scripts/*.py"))
@@ -220,29 +199,3 @@ def test_dual_piece_semantics():
     # 2. But det has only 1 aircraft counted (missed + found + shadowed == 1)
     total_aircraft_scored = det["missed"] + len(det["found"]) + det["shadowed"]
     assert total_aircraft_scored == 1, f"Expected 1 aircraft scored, got {total_aircraft_scored}"
-
-
-# 9. Time window boundary handling
-def test_searchsorted_window_boundary():
-    import sys
-    sys.path.insert(0, str(ROOT / "scripts"))
-    from blind_time_search import join
-
-    # Test that a match exactly at dt + tol is included (side="right")
-    table = np.array([
-        [0, 0, 100.0],
-        [0, 1, 150.0],
-    ])
-    # tB - tA = 40.0. tol = 10.0. dt + tol = 50.0. h2 - h1 = 50.0 (exact boundary)
-    cand = join(table, 0.0, 40.0, 10.0, -1000.0, 1000.0)
-    assert len(cand) == 1, "Flight at exact dt + tol boundary should be included by side='right'"
-
-
-def test_shortlist_edge_consistency():
-    from earshot.locate import EDGE_S
-
-    # Verify shortlist boundary uses EDGE_S consistently
-    tau_exact = EDGE_S
-    dur = 1800.0
-    inside = (tau_exact >= EDGE_S) & (tau_exact <= dur - EDGE_S)
-    assert inside == True

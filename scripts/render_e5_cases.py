@@ -1,8 +1,8 @@
 """Re-render the e5 synthetic case recordings (wav, spec.npz, loudness.npz) without running the search.
 
 Audio is not committed, so a new machine has only results/e5c/caseNNN_*.json. This reproduces exactly what
-e5_blind_synthetic.py renders (same point, start and seed per case) and checks the rendered truth against the
-committed JSON, so the null runs in negatives.py can use the cases again.
+the e5 batch rendered (same point, start and seed per case) and checks the rendered truth against the
+committed JSON, so the cases can be scored again.
 
 Usage: python scripts/render_e5_cases.py DAY.parquet results/e5c --cases 10 [--procs 2]
 """
@@ -19,13 +19,12 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
-from e2_real_traffic import REGIONS  # noqa: E402
-from e5_blind_synthetic import US  # noqa: E402
+from common import REGIONS, US  # noqa: E402
 
 
 def render(job):
     k, day, out, day_t0, radius_km, dur = job
-    rng = np.random.default_rng(1000 + k)  # identical draws to e5_blind_synthetic.py
+    rng = np.random.default_rng(1000 + k)  # identical draws to the e5 batch
     reg = US[k % len(US)]
     lat0, lon0, _ = REGIONS[reg]
     r, th = radius_km * np.sqrt(rng.uniform()), rng.uniform(0, 2 * np.pi)
