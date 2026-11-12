@@ -69,10 +69,17 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
   (`scripts/fit_likelihoods.py`) and rerun the three evaluations.
 
 ## Next steps
-0. `scripts/real_flybys.py` is written and has never been run: run it first (it feeds step 1). Make long
-   scripts print one line per finished unit on stdout so progress shows in the task view.
-1. Binary choice on real flybys: collect found / not found with distance and type at the placed sites (place
-   chosen without the hour measured), fit, compare with the rendered law, then the A/B test over the 14 sites.
+0. Done on 2026-11-12: `results/real_flybys/flybys.csv` (116 aircraft tested at 6 sites, 31 found; place chosen
+   without the hour of the flyby) and `detection_fit.json` (`scripts/fit_real_detection.py`). Log-likelihood on
+   these flybys: rendered law -108.5; constant -67.3; logit in log r -61.4 (AIC 126.8); + log altitude -52.8
+   (AIC 111.7, BIC 119.9, best BIC); + site -49.2 (AIC 112.4). Real law in log r: 0.62 at 1 km, 0.39 at 2 km,
+   0.26 at 3 km, 0.12 at 6 km (rendered: 0.92, 0.92, 0.88, 0.04). Higher aircraft are found more often at the
+   same distance (coefficient 1.58, se 0.47). 0 of 8 helicopters found (coefficient not identified). Site 755
+   (jets): 0 of 11. Not yet used by the score: `earshot/evidence.py` still reads the rendered law.
+   Make long scripts print one line per finished unit on stdout so progress shows in the task view.
+1. A/B test: put the real law (log r, then log r + altitude) in the score, fitted without the site being
+   tested, and rerun `scripts/eclipse_joint.py` on the 14 sites and the two rendered evaluations; keep it only if
+   it places more sites and stays at or under 5 % false support.
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
 3. Softmax over cells as the confidence region of `locate`; check calibration on the rendered cases.
 4. Faster maps: the ring of 8 comparison places costs 8 of 9 evaluations per aircraft; a per-aircraft null from
