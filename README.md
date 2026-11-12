@@ -16,8 +16,8 @@ a box of a few kilometres, with a p-value measured on that recording, from publi
 | The pipeline must be | Meaning | Where it stands |
 |---|---|---|
 | honest | a false claim is supported at most 5 % of the time | 3 % (9 of 300 false claims, rendered recordings) |
-| performant | true claims are supported, places are found | rendered: 10 of 10 true claims supported; real: 5 of 14 public sites placed with four hours of audio |
-| quick | minutes on a laptop | one place and start is scored in 0.14 s on one core (0.42 s before the compiled kernel) |
+| performant | true claims are supported, places are found | rendered: 10 of 10 true claims supported, 10 of 10 places found (median error 152 m); real: 5 of 14 public sites placed with four hours of audio |
+| quick | minutes on a laptop | a 10 x 10 km search with its p-value takes 1 to 10 minutes on 4 cores (median 2.5); one place and start is scored in 0.14 s |
 | data based | every number in the score is a distribution fitted on data, with its sample and its script | the five below |
 
 Status: research prototype. It works on rendered recordings (real traffic, real background noise, simulated
@@ -63,9 +63,9 @@ Poisson (`scripts/flyby_dispersion.py`).
 
 - verify (`scripts/rank_eval.py --grade`, `results/rank_eval_grade/`): 10 of 10 true claims supported, each at
   the smallest p the test can give; 9 of 300 false claims supported (3 %; allowed 5 %).
-- locate (`scripts/locate_eval.py`, `results/locate_eval/`), 7 of 10 cases run so far: 7 of 7 located at
-  the true start, 71 to 711 m from the truth (median 213 m); at a wrong start, 6 of 7 answer `NO MATCH` and 1 is
-  falsely located (p = 0.05, the rate the test allows). A search takes 1 to 10 minutes on 4 cores.
+- locate (`scripts/locate_eval.py`, `results/locate_eval/`): 10 of 10 located at the true start, 71 to 711 m
+  from the truth (median 152 m, 9 of 10 within 350 m); at a wrong start, 9 of 10 answer `NO MATCH` and 1 is
+  falsely located (p = 0.05, the rate the test allows). A search takes 1 to 10 minutes on 4 cores (median 2.5).
 
 **Real public recordings** (Eclipse Soundscapes, AudioMoth recorders, 2024-04-08; `docs/data_science.md` 4.8).
 Their coordinates are typed in by volunteers and can be kilometres off, so the test is internal: a recorder does
