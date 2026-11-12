@@ -67,8 +67,9 @@ score 13.1 against 20.1. `docs/data_science.md` 4.3-4.5; audit in `docs/audit_v6
 - New confidence: `earshot.cli.rank_pvalue` (verify) and `locate_ranked` (locate with `--time`): the claim or the
   best place is ranked against wrong times / places on the same recording. Ranked statistics also count the
   strength of a find (`earshot.locate.GRADE`). The union-bound verdict remains for blind searches (`--from/--to`)
-  and with `--bound`. Check on rendered cases: `scripts/rank_eval.py` (10 of 10 true, 4 of 120 false supported;
-  run before GRADE was added: rerun it).
+  and with `--bound`. Check on rendered cases, with the statistic the command line uses (`scripts/rank_eval.py --grade`,
+  `results/rank_eval_grade/`): 10 of 10 true claims supported at p = 0.0099 (the smallest possible), 9 of 300
+  false claims supported (3.0 %; nominal 5 %).
 - Phone recording: verify supported, p = 0.007; locate best place ~200 m from the truth, p = 0.1.
 
 ## 2026-11-11, later: the method holds on real public recordings (`docs/data_science.md` 4.8)
@@ -103,8 +104,7 @@ score 13.1 against 20.1. `docs/data_science.md` 4.3-4.5; audit in `docs/audit_v6
    confirmed sites (the place is now known well enough there), then rerun 4.8.
 4. More sites and more hours (`fetch_eclipse_audio.py --seconds 14400 --tag 4h`, then `eclipse_joint.py`; each
    site has ~12 h a day): 3 of 5 sites placed with four hours so far; does 12 hours place 786 and 426?
-5. `scripts/rank_eval.py --grade` (false-claim rate of the statistic the command line uses); use
-   `engine_class_8643` in the score and rerun the evaluations; blind search still uses the union bound.
+5. Use `engine_class_8643` in the score and rerun the evaluations; blind search still uses the union bound.
 
 Findings: `docs/data_science.md`. Intern tasks: `docs/intern_tasks.md`, `docs/intern_tasks_next.md`.
 Privacy: never commit audio, ADS-B data, or the user's recording results or coordinates (`results/user_rec/` is gitignored).
