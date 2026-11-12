@@ -42,7 +42,7 @@ The command line on the four-hour file of 912, search box centred 1.5 km from th
 
 ```
 LOCATED
-  best place 42.07336, -71.44790   start 2024-04-08 15:06:03 UTC
+  best place LAT, LON   start 2024-04-08 15:06:03 UTC
   measured on this recording: the same search at 19 wrong start times found a place fitting as well 0 times (p = 0.05; best place at the stated time 41.8, best at a wrong time 9.8)
   propeller aircraft and helicopters heard where predicted: 9 (C72R at 2.2 km, P28A at 1.0 km, ...); predicted but not heard: 13
 ```
