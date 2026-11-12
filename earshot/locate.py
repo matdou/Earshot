@@ -105,6 +105,7 @@ def p_heard(r):
 
 PROP_P_MIN = 0.03
 PROP_R = float(min(9000.0, next((r for r in np.arange(500.0, 9001.0, 50.0) if ev.p_prop(r) < PROP_P_MIN), 9000.0)))
+PROP_R = float(ev.P["prop"].get("r_max", PROP_R))
 EDGE_S = 10.0  # an aircraft is tested only if its closest approach is heard this far inside the recording: the
 #                detection curve was fitted on such passes only (scripts/fit_likelihoods.py)
 
