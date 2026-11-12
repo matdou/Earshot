@@ -63,7 +63,9 @@ Poisson (`scripts/flyby_dispersion.py`).
 
 - verify (`scripts/rank_eval.py --grade`, `results/rank_eval_grade/`): 10 of 10 true claims supported, each at
   the smallest p the test can give; 9 of 300 false claims supported (3 %; allowed 5 %).
-- locate (`scripts/locate_eval.py`, `results/locate_eval/`): run in progress.
+- locate (`scripts/locate_eval.py`, `results/locate_eval/`), 7 of 10 cases run so far: 7 of 7 located at
+  the true start, 71 to 711 m from the truth (median 213 m); at a wrong start, 6 of 7 answer `NO MATCH` and 1 is
+  falsely located (p = 0.05, the rate the test allows). A search takes 1 to 10 minutes on 4 cores.
 
 **Real public recordings** (Eclipse Soundscapes, AudioMoth recorders, 2024-04-08; `docs/data_science.md` 4.8).
 Their coordinates are typed in by volunteers and can be kilometres off, so the test is internal: a recorder does
