@@ -32,9 +32,9 @@ not move, and a place found from one hour must hold on the other hours, which he
 | Site | Heard | Place found on one hour, verified on another | All four hours on one map |
 |---|---|---|---|
 | 755 | jets | supported 12 times of 12 | each hour ranks the place chosen by the other three in the best 0.4-2.6 % of a 10 x 10 km box; the four places are within 354 m of each other, 2.25 km from the reported coordinates |
-| 912 | propeller aircraft | 1 of 6 from hours A and B (A to B p = 0.007; B to A p = 0.053); hours C and D not finished | best place 250 m from the reported coordinates; three of the four hours rank it in the best 0.1-0.6 %, the fourth hears almost nothing |
+| 912 | propeller aircraft | 1 of 6 from hours A and B (A to B p = 0.007; B to A p = 0.053); hours C and D not finished | best place 100 m from the reported coordinates; each of the four hours ranks it in the best 0.1-0.4 % of the box, and alone places the recorder within 0-424 m of it |
 
-At 912 the acoustics and the volunteer's coordinates, two independent sources, agree to 250 m. At 755 the hours
+At 912 the acoustics and the volunteer's coordinates, two independent sources, agree to 100 m. At 755 the hours
 agree with each other but not with the reported coordinates; which is right is not known. With one hour of audio,
 the 12 other sites tried did not hold enough aircraft to say anything.
 
