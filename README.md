@@ -27,17 +27,30 @@ pool, so p is exact (a permutation test: no fitted constant, no count of hypothe
 
 **On real public recordings** (Eclipse Soundscapes, AudioMoth recorders, 2024-04-08; `docs/data_science.md` 4.8).
 Their coordinates are typed in by volunteers and can be kilometres off, so the test is internal: a recorder does
-not move, and a place found from one hour must hold on the other hours, which hear different aircraft.
+not move, and a place chosen from three hours must fit the fourth, which hears different aircraft. Five sites,
+four hours each, a 10 x 10 km box around the reported coordinates:
 
-| Site | Heard | Place found on one hour, verified on another | All four hours on one map |
+| Site | Heard | Best place of the four hours | The place chosen without an hour, ranked by that hour among 1,681 places |
 |---|---|---|---|
-| 755 | jets | supported 12 times of 12 | each hour ranks the place chosen by the other three in the best 0.4-2.6 % of a 10 x 10 km box; the four places are within 354 m of each other, 2.25 km from the reported coordinates |
-| 912 | propeller aircraft | supported 1 time of 12: one hour alone is too little here (two hours find nothing, the others fit clocks 12 s apart) | best place 100 m from the reported coordinates; each of the four hours ranks it in the best 0.1-0.4 % of the box, and alone places the recorder within 0-424 m of it |
+| 912 | propeller aircraft | 100 m from the reported coordinates | best 0.1-0.4 %, four hours of four |
+| 756 | propeller aircraft, jets | on the reported coordinates (to 250 m) | best 0.5-0.7 %, three hours of four |
+| 755 | jets | 2.25 km from the reported coordinates; the four leave-one-out places within 354 m | best 0.4-2.6 %, four hours of four |
+| 786 | little | not placed | hours do not confirm one another |
+| 426 | little | not placed | hours do not confirm one another |
 
-At 912 the acoustics and the volunteer's coordinates, two independent sources, agree to 100 m, and each hour
-alone gives the same recorder clock to 4 s. At 755 the hours
-agree with each other but not with the reported coordinates; which is right is not known. With one hour of audio,
-the 12 other sites tried did not hold enough aircraft to say anything.
+The command line on the four-hour file of 912, search box centred 1.5 km from the reported point:
+
+```
+LOCATED
+  best place 42.07336, -71.44790   start 2024-04-08 15:06:03 UTC
+  measured on this recording: the same search at 19 wrong start times found a place fitting as well 0 times (p = 0.05; best place at the stated time 41.8, best at a wrong time 9.8)
+  propeller aircraft and helicopters heard where predicted: 9 (C72R at 2.2 km, P28A at 1.0 km, ...); predicted but not heard: 13
+```
+
+That place is 181 m from the reported coordinates. At 912 and 756 the acoustics and the volunteer's coordinates,
+two independent sources, agree; at 755 the hours agree with each other but not with the reported coordinates,
+and which is right is not known. One hour is not enough on real audio: of 14 sites, a place found on one half
+hour held on the other at two.
 
 **On rendered recordings**: 10 of 10 true claims are supported and 4 of 120 false ones (3 %; allowed 5 %).
 
