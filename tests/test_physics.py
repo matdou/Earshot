@@ -1,7 +1,12 @@
 import numpy as np
 
 from earshot.physics import C0, predict_log_freq, straight_track, travel_time
-from earshot.ridges import flyby_logf
+
+
+def flyby_logf(t, a, v, d, t0, c=343.0):
+    """Constant-velocity straight flyby, ignoring retarded-time shift of t0 (the textbook formula)."""
+    s = v * (t - t0)
+    return a - np.log1p(-(v / c) * (-s) / np.sqrt(d * d + s * s))
 
 
 def test_travel_time_no_wind_and_wind():

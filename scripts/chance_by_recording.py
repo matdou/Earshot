@@ -28,10 +28,32 @@ from earshot.adsb import engine_class, flights, load_box  # noqa: E402
 from earshot.audio import Spectrogram  # noqa: E402
 from earshot.terrain import elevation  # noqa: E402
 from fit_likelihoods import prop_tests  # noqa: E402
-from tbd_search import Z_FOUND  # noqa: E402
-import negatives  # noqa: E402
+from earshot.locate import Z_FOUND  # noqa: E402
+from common import REGIONS  # noqa: E402
 
 BINS = [0.0, 500.0, 1000.0, 2000.0, 4000.0, 9000.0]
+
+
+def synth_jobs(e5_dir="results/e5c", shift_h=-4.0, day="data/adsb_20250715_conus_low.parquet", tag="wrong_time",
+               time_tol=None):
+    """Each e5 case searched as in e5 but with every answer wrong: window shifted by `shift_h`, or the
+    traffic of another `day` at the same clock time (shift_h=0). `time_tol`: a start known to +-S s (a file
+    timestamp) instead of the +-1 h window; those runs get their own names and directories."""
+    import glob
+    out = []
+    for js in sorted(glob.glob(f"{e5_dir}/case*.json")):
+        d = js[:-5]
+        t = json.load(open(js))
+        reg = os.path.basename(d).split("_", 1)[1]
+        lat0, lon0, _ = REGIONS[reg]
+        import pandas as pd
+        d0 = float(pd.read_parquet(day, columns=["t"]).t.median() // 86400 * 86400) if shift_h == 0 else None
+        t0 = (d0 + t["start"] % 86400) if d0 is not None else t["start"] + shift_h * 3600
+        w = 3600.0 if time_tol is None else time_tol
+        name = f"synth_{tag}_{os.path.basename(d)}" if time_tol is None else f"synth_{tag}_t{time_tol:g}_{os.path.basename(d)}"
+        out.append(dict(name=name, spec=f"{d}/spec.npz", loud=f"{d}/loudness.npz", day=day, center=(lat0, lon0), half=30,
+                        t_from=t0 - w, t_to=t0 + w, dur=t["dur"]))
+    return out
 
 
 def measure(job, n, rng):
@@ -79,7 +101,7 @@ def main():
     ap.add_argument("--only", help="comma-separated region names")
     ap.add_argument("--out", default="results/likelihood_fit/chance_by_recording.json")
     a = ap.parse_args()
-    jobs = negatives.synth_jobs(shift_h=0.0, day=a.day, tag="other_day")
+    jobs = synth_jobs(shift_h=0.0, day=a.day, tag="other_day")
     res = json.load(open(a.out)) if os.path.exists(a.out) else {}
     rng = np.random.default_rng(21)
     for j in jobs:

@@ -1,17 +1,24 @@
-"""Smoke test: the search and benchmark scripts import and expose the names they share."""
+"""Smoke test: every kept script imports without running its main."""
+import importlib.util
 import os
 import sys
 
+import pytest
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-sys.path.insert(0, os.path.join(ROOT, "scripts", "history"))
+
+SCRIPTS = ["common", "fetch_adsblol_day", "extract_adsblol", "fetch_eclipse_audio", "synth_recording", "render_e5_cases",
+           "fit_likelihoods", "timing_error_law", "chance_by_recording", "rank_eval", "eclipse_joint", "real_passes",
+           "explain", "plot_explain", "exposure_map", "flyby_dispersion", "locate_eval"]
 
 
-def test_tbd_search_names():
-    import tbd_search
-    for name in ("N_SHORT", "N_REFINE", "full_score", "local_search", "refine", "shortlist", "curve_map", "cpa_rows"):
-        assert hasattr(tbd_search, name), name
+def test_list_is_complete():
+    found = sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "scripts")) if f.endswith(".py"))
+    assert found == sorted(SCRIPTS)
 
 
-def test_benchmark_imports():
-    import benchmark  # noqa: F401
+@pytest.mark.parametrize("name", SCRIPTS)
+def test_script_imports(name):
+    spec = importlib.util.spec_from_file_location(f"script_{name}", os.path.join(ROOT, "scripts", name + ".py"))
+    spec.loader.exec_module(importlib.util.module_from_spec(spec))

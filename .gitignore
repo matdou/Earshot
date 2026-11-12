@@ -10,9 +10,6 @@ results/**/.cache/
 results/**/*.prof
 results/**/run.log
 !results/**/*_plot.npz
-results/reports/*.png
-results/reports/*_plot.npz
 results/user_rec/
 results/**/timings.json
-results/eclipse_verify/recordings/
 results/**/err_*.txt

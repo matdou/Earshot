@@ -50,7 +50,7 @@ def fit_laws(x):
 def synthetic_profiles(day, cases_dir, shifts):
     from earshot.adsb import engine_class, flights, load_day
     from earshot.audio import Spectrogram
-    from tbd_search import C, Z_FOUND, flight_z, trim
+    from earshot.locate import C, Z_FOUND, flight_z, trim
     df = load_day(day)
     best, widths = [], []
     for js in sorted(glob.glob(f"{cases_dir}/case*.json")):

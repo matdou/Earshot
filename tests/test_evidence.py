@@ -1,9 +1,8 @@
-"""v6 likelihoods (earshot.evidence) and the union-bound verdict (earshot.verdict.bound_verdict)."""
+"""The likelihoods of the score (earshot.evidence)."""
 import numpy as np
 
 from earshot import evidence as ev
 from earshot.evidence import jet_llr, p_jet, p_prop, prop_llr, prop_llr_each
-from earshot.verdict import bound_verdict, n_hypotheses, n_reachable
 
 
 def test_jet_llr_rewards_explained_peaks_and_charges_misses():
@@ -39,20 +38,6 @@ def test_prop_llr_signs():
     assert prop_llr([False], [500.0]) < 0.0
     assert 0.0 <= p_prop(20000.0) < p_prop(500.0) <= 1.0
     assert 0.0 <= p_jet(20000.0) < p_jet(500.0) <= 1.0
-
-
-def test_bound_verdict_threshold():
-    n = n_hypotheses(30.0, 7200.0)
-    assert 16.5 < np.log(n) < 17.5
-    lab, p, post, thr = bound_verdict(thr_score := np.log(n) + np.log(20) + 0.1, -np.inf, n)
-    assert lab == "located" and p <= 0.05 and post > 0.95 and abs(thr - thr_score) < 0.2
-    assert bound_verdict(10.0, -np.inf, n)[0] == "no match"
-    assert bound_verdict(18.0, -np.inf, n)[0] == "ambiguous"
-    assert bound_verdict(30.0, 29.0, n)[0] == "ambiguous"  # two distinct places fit about as well
-    # another place may pass the bound too (same jets, further along the stream): the lead decides
-    assert bound_verdict(38.2, 23.0, n)[0] == "located"
-    assert bound_verdict(30.0, 30.0 - np.log(19.0) + 0.01, n)[0] == "ambiguous"
-    assert n_reachable(30.0, 7200.0) > n  # every point the search can return: the count with no assumption
 
 
 def test_prop_llr_each_is_an_exact_likelihood_ratio_under_the_null():
