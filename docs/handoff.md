@@ -35,9 +35,9 @@ probability models (ORCS E4200: count, timing and choice models, A/B tests and b
 ## Course fit (ORCS E4200): one decision question per topic
 | Topic | Question here | Models to compare | Data | State |
 |---|---|---|---|---|
-| Count | How many propeller aircraft pass within 2.5 km of a place in 30 min? (Can the method work here?) | Poisson; Poisson regression (hour, region); latent classes; NBD (gamma mixing); zero-inflated; LRT, AIC, BIC | ADS-B, 3 days, 10 km grid | first pass in `results/exposure/dispersion_*` (`scripts/flyby_dispersion.py`): redo in the course's notation |
+| Count | How many propeller aircraft pass within 2.5 km of a place in 30 min? (Can the method work here?) | Poisson; Poisson regression (hour, region); latent classes; NBD (gamma mixing); zero-inflated; LRT, AIC, BIC | ADS-B, 3 days, 10 km grid | done: `results/count_models/` (Next steps 2) |
 | Count | How often does the tonal test fire by chance, recording by recording? | binomial with one rate; beta-binomial across recordings (the rate varies 0.2x to 9x) | `results/likelihood_fit/chance_by_recording.json` | to do; would replace the per-recording upper limit by a shrunk estimate |
-| Timing | How long must one record before k aircraft are found? | exponential; Weibull; exponential-gamma (Pareto II) across places | ADS-B waiting times; real finds at the placed sites | to do |
+| Timing | How long must one record before k aircraft are found? | exponential; Weibull; exponential-gamma (Pareto II) across places | ADS-B waiting times; real finds at the placed sites | done on ADS-B passes: `results/timing_models/` (Next steps 2); real finds to do |
 | Choice (binary) | Is an aircraft at distance r found? | logit in log r (now, fitted on rendered audio); + type, altitude, background level; site effect (beta-binomial) | real flybys at the 5 placed sites, place chosen without the hour being measured | **next**: this is also what limits performance (site 921) |
 | Choice (multiple) | Which cell of the map holds the recorder? | multinomial logit with utility = score: P(cell) = softmax; is it calibrated? 95 % region | saved maps, rendered cases with known truth | to do |
 | A/B test | Does the detection law refitted on real audio place more sites than the rendered one? | paired comparison over sites and hours, law fitted on other sites | 14 public sites | after the binary choice fit |
@@ -85,6 +85,20 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    the altitude passed to `evidence.prop_llr`). Note: at 912 the centred grid confirms 3 hours of 4, the grid
    centred 1.5 km away 4 of 4.
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
+   **Count and timing models** (done 2026-11-13; `scripts/count_models.py`, `scripts/timing_models.py`, results in
+   `results/count_models/`, `results/timing_models/`). Data: close prop counts per 30 min, 195 busy cells (>= 1 per hour; 5 cells
+   dropped for a counting bug, below) x 60 daytime windows. Fitted: Poisson, Poisson regression, 2-3 latent classes, NBD,
+   zero-inflated Poisson / NBD, NBD regression, and the same with the rate belonging to the place. Winner (AIC and BIC): place
+   rate gamma (r 3.98, alpha 4.43) times hour, region and day multipliers (10:00 x1.21, 17:00 x0.69, west x1.51), windows NBD
+   around it (r_w 2.64); log-lik -15,606 against -18,104 Poisson, -16,639 NBD; zero inflation adds nothing. A random busy place
+   sees >= 1 close prop in 30 min 53 % of the time, >= 3 12 % (Poisson says 65 % and 9 %); 3-4 % of these places have >= 3 per
+   30 min on average (gamma tail 0.5 %, 3 classes 8 %: not well determined). Waits (30-min resolution, censored at 18:00):
+   Weibull (c 0.67) and exponential-gamma (r 1.82, alpha 0.97) tie, exponential rejected; first pass seen with 50/80/95 % after
+   about 25/85/230 min at a random busy place, 12/47/154 min in the top quartile; third pass 95/223/557 min. A pass is not a
+   detection (real law 0.39 at 2 km), windows of a day are correlated (lag-1 0.36), and the sample is busy cells only.
+   Bug found: `exposure_map.py` and `flyby_dispersion.py` count in 5-degree latitude tiles that overlap by 0.05 deg and add
+   them, so aircraft near 29.5, 34.5, 39.5, 44.5 N are counted twice (a cell near Denver: 29 counted for 15 aircraft); select
+   points by their cell's latitude instead, then rerun both.
 3. Softmax over cells as the confidence region of `locate`; check calibration on the rendered cases.
 4. Faster maps: the ring of 8 comparison places costs 8 of 9 evaluations per aircraft; a per-aircraft null from
    the map itself would cut that (changes the statistic: refit and re-evaluate), then the bandit search.

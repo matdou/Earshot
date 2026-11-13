@@ -1,0 +1,908 @@
+{
+ "n_windows": 11700,
+ "n_cells": 195,
+ "dropped_cells_band_overlap": [
+  28032,
+  28509,
+  56109,
+  84506,
+  112627
+ ],
+ "mean_per_30min": 1.0533,
+ "bins": "0..9, 10+",
+ "observed": [
+  5487.0,
+  3232.0,
+  1550.0,
+  697.0,
+  336.0,
+  163.0,
+  97.0,
+  56.0,
+  33.0,
+  26.0,
+  23.0
+ ],
+ "observed_p_ge1": 0.531,
+ "observed_p_ge3": 0.1223,
+ "models": [
+  {
+   "model": "Poisson",
+   "k": 1,
+   "loglik": -18104.352,
+   "aic": 36210.7,
+   "bic": 36218.07,
+   "converged": true,
+   "max_abs_grad": 0.0,
+   "loglik_by_start": [
+    -18104.352
+   ],
+   "params": {
+    "lam": 1.05333
+   },
+   "expected": [
+    4080.65,
+    4298.28,
+    2263.76,
+    794.83,
+    209.31,
+    44.09,
+    7.74,
+    1.16,
+    0.15,
+    0.02,
+    0.0
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 302818.0,
+   "p_ge1": 0.6512,
+   "p_ge3": 0.0904
+  },
+  {
+   "model": "Poisson regression: hour",
+   "k": 10,
+   "loglik": -17939.617,
+   "aic": 35899.23,
+   "bic": 35972.91,
+   "converged": true,
+   "max_abs_grad": 0.008003553379814485,
+   "loglik_by_start": [
+    -17939.617
+   ],
+   "params": {
+    "lam_ref": 1.04701,
+    "exp(beta) hour 09": 1.13388,
+    "exp(beta) hour 10": 1.2106,
+    "exp(beta) hour 11": 1.19592,
+    "exp(beta) hour 12": 1.04816,
+    "exp(beta) hour 13": 1.01387,
+    "exp(beta) hour 14": 1.05551,
+    "exp(beta) hour 15": 0.94449,
+    "exp(beta) hour 16": 0.7649,
+    "exp(beta) hour 17": 0.69306
+   },
+   "expected": [
+    4140.93,
+    4238.38,
+    2233.56,
+    804.38,
+    221.77,
+    49.75,
+    9.43,
+    1.55,
+    0.23,
+    0.03,
+    0.0
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 167937.0,
+   "p_ge1": 0.6461,
+   "p_ge3": 0.0929
+  },
+  {
+   "model": "Poisson regression: hour + region + day",
+   "k": 15,
+   "loglik": -17747.23,
+   "aic": 35524.46,
+   "bic": 35634.97,
+   "converged": true,
+   "max_abs_grad": 0.11350493884100543,
+   "loglik_by_start": [
+    -17747.23
+   ],
+   "params": {
+    "lam_ref": 0.91035,
+    "exp(beta) hour 09": 1.13383,
+    "exp(beta) hour 10": 1.21055,
+    "exp(beta) hour 11": 1.19585,
+    "exp(beta) hour 12": 1.04817,
+    "exp(beta) hour 13": 1.0139,
+    "exp(beta) hour 14": 1.05551,
+    "exp(beta) hour 15": 0.94452,
+    "exp(beta) hour 16": 0.76479,
+    "exp(beta) hour 17": 0.69313,
+    "exp(beta) region northeast": 1.01957,
+    "exp(beta) region southeast": 1.19458,
+    "exp(beta) region west": 1.50536,
+    "exp(beta) day 2025-07-12": 0.90104,
+    "exp(beta) day 2025-07-15": 1.03119
+   },
+   "expected": [
+    4210.12,
+    4177.18,
+    2192.74,
+    810.31,
+    236.5,
+    57.95,
+    12.37,
+    2.35,
+    0.41,
+    0.06,
+    0.01
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 65087.8,
+   "p_ge1": 0.6402,
+   "p_ge3": 0.0957
+  },
+  {
+   "model": "latent classes, window: 2",
+   "k": 3,
+   "loglik": -16696.029,
+   "aic": 33398.06,
+   "bic": 33420.16,
+   "converged": true,
+   "max_abs_grad": 0.0010913936427019754,
+   "loglik_by_start": [
+    -16696.029,
+    -16696.029,
+    -16696.029
+   ],
+   "params": {
+    "lam": [
+     0.65055,
+     3.53387
+    ],
+    "pi": [
+     0.86031,
+     0.13969
+    ]
+   },
+   "expected": [
+    5299.51,
+    3585.17,
+    1409.24,
+    591.92,
+    349.23,
+    224.23,
+    129.61,
+    65.21,
+    28.79,
+    11.3,
+    5.79
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 171.7,
+   "p_ge1": 0.5471,
+   "p_ge3": 0.1202
+  },
+  {
+   "model": "latent classes, window: 3",
+   "k": 5,
+   "loglik": -16611.948,
+   "aic": 33233.9,
+   "bic": 33270.73,
+   "converged": true,
+   "max_abs_grad": 0.0032741809462812814,
+   "loglik_by_start": [
+    -16611.948,
+    -16611.948,
+    -16611.948
+   ],
+   "params": {
+    "lam": [
+     0.43016,
+     1.78357,
+     5.84455
+    ],
+    "pi": [
+     0.63329,
+     0.33548,
+     0.03124
+    ]
+   },
+   "expected": [
+    5479.76,
+    3255.55,
+    1513.0,
+    722.84,
+    336.43,
+    159.94,
+    88.12,
+    56.43,
+    37.41,
+    23.54,
+    26.98
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 4.3,
+   "p_ge1": 0.5316,
+   "p_ge3": 0.1241
+  },
+  {
+   "model": "NBD",
+   "k": 2,
+   "loglik": -16638.741,
+   "aic": 33281.48,
+   "bic": 33296.22,
+   "converged": true,
+   "max_abs_grad": 0.0014551915236026337,
+   "loglik_by_start": [
+    -16638.741,
+    -16638.741
+   ],
+   "params": {
+    "r": 1.10758,
+    "alpha": 1.0515,
+    "mean": 1.05333
+   },
+   "expected": [
+    5580.81,
+    3013.02,
+    1547.69,
+    781.47,
+    391.17,
+    194.78,
+    96.65,
+    47.83,
+    23.63,
+    11.66,
+    11.3
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 74.5,
+   "p_ge1": 0.523,
+   "p_ge3": 0.1332
+  },
+  {
+   "model": "zero-inflated Poisson",
+   "k": 2,
+   "loglik": -17254.149,
+   "aic": 34512.3,
+   "bic": 34527.03,
+   "converged": true,
+   "max_abs_grad": 0.0007275957618013168,
+   "loglik_by_start": [
+    -17254.149,
+    -17254.149
+   ],
+   "params": {
+    "pi0": 0.32975,
+    "lam": 1.57155
+   },
+   "expected": [
+    5487.0,
+    2559.99,
+    2011.57,
+    1053.76,
+    414.01,
+    130.13,
+    34.08,
+    7.65,
+    1.5,
+    0.26,
+    0.05
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 15001.9,
+   "p_ge1": 0.531,
+   "p_ge3": 0.1403
+  },
+  {
+   "model": "zero-inflated NBD",
+   "k": 3,
+   "loglik": -16638.742,
+   "aic": 33283.48,
+   "bic": 33305.59,
+   "converged": true,
+   "max_abs_grad": 0.5191395760452396,
+   "loglik_by_start": [
+    -16638.742,
+    -16638.742
+   ],
+   "params": {
+    "pi0": 0.0,
+    "r": 1.10741,
+    "alpha": 1.05139,
+    "mean_nonzero_class": 1.05328
+   },
+   "expected": [
+    5581.16,
+    3012.88,
+    1547.57,
+    781.41,
+    391.14,
+    194.77,
+    96.64,
+    47.83,
+    23.63,
+    11.66,
+    11.3
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 74.5,
+   "p_ge1": 0.523,
+   "p_ge3": 0.1332
+  },
+  {
+   "model": "NBD regression: hour + region + day",
+   "k": 16,
+   "loglik": -16449.843,
+   "aic": 32931.69,
+   "bic": 33049.56,
+   "converged": true,
+   "max_abs_grad": 0.2808519640553083,
+   "loglik_by_start": [
+    -16449.843
+   ],
+   "params": {
+    "r": 1.21569,
+    "alpha": 1.3365,
+    "mean_ref": 0.90961,
+    "exp(beta) hour 09": 1.12855,
+    "exp(beta) hour 10": 1.20358,
+    "exp(beta) hour 11": 1.19524,
+    "exp(beta) hour 12": 1.05233,
+    "exp(beta) hour 13": 1.01239,
+    "exp(beta) hour 14": 1.04741,
+    "exp(beta) hour 15": 0.94048,
+    "exp(beta) hour 16": 0.76176,
+    "exp(beta) hour 17": 0.69043,
+    "exp(beta) region northeast": 1.03205,
+    "exp(beta) region southeast": 1.19446,
+    "exp(beta) region west": 1.51317,
+    "exp(beta) day 2025-07-12": 0.88866,
+    "exp(beta) day 2025-07-15": 1.04272
+   },
+   "expected": [
+    5571.35,
+    3043.94,
+    1542.62,
+    769.17,
+    383.09,
+    191.67,
+    96.58,
+    49.06,
+    25.14,
+    12.99,
+    14.39
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 51.4,
+   "p_ge1": 0.5238,
+   "p_ge3": 0.1318
+  },
+  {
+   "model": "latent classes, place: 2",
+   "k": 3,
+   "loglik": -16568.226,
+   "aic": 33142.45,
+   "bic": 33164.55,
+   "converged": true,
+   "max_abs_grad": 0.004001776689907243,
+   "loglik_by_start": [
+    -16568.226,
+    -16568.226,
+    -16568.226
+   ],
+   "params": {
+    "lam": [
+     0.80008,
+     2.55002
+    ],
+    "pi": [
+     0.85528,
+     0.14472
+    ]
+   },
+   "expected": [
+    4628.2,
+    3934.27,
+    1868.84,
+    749.14,
+    309.69,
+    131.08,
+    52.13,
+    18.58,
+    5.88,
+    1.66,
+    0.55
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 1868.3,
+   "p_ge1": 0.6044,
+   "p_ge3": 0.1084
+  },
+  {
+   "model": "latent classes, place: 3",
+   "k": 5,
+   "loglik": -16290.847,
+   "aic": 32591.69,
+   "bic": 32628.53,
+   "converged": true,
+   "max_abs_grad": 0.010186340665218436,
+   "loglik_by_start": [
+    -16290.847,
+    -16290.847,
+    -16568.226
+   ],
+   "params": {
+    "lam": [
+     0.70126,
+     1.39346,
+     3.21644
+    ],
+    "pi": [
+     0.6937,
+     0.22948,
+     0.07682
+    ]
+   },
+   "expected": [
+    4727.82,
+    3867.4,
+    1823.22,
+    731.77,
+    305.98,
+    138.25,
+    62.86,
+    26.88,
+    10.48,
+    3.7,
+    1.65
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 785.8,
+   "p_ge1": 0.5959,
+   "p_ge3": 0.1095
+  },
+  {
+   "model": "NBD, place",
+   "k": 2,
+   "loglik": -16175.888,
+   "aic": 32355.78,
+   "bic": 32370.51,
+   "converged": true,
+   "max_abs_grad": 0.002000888356060783,
+   "loglik_by_start": [
+    -16175.888,
+    -16175.888
+   ],
+   "params": {
+    "r": 3.4688,
+    "alpha": 3.29315,
+    "mean": 1.05334
+   },
+   "expected": [
+    4663.41,
+    3767.96,
+    1961.06,
+    832.69,
+    313.67,
+    109.14,
+    35.88,
+    11.31,
+    3.45,
+    1.02,
+    0.41
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 2732.4,
+   "p_ge1": 0.6014,
+   "p_ge3": 0.1118
+  },
+  {
+   "model": "NBD, place, regression: hour + region + day",
+   "k": 16,
+   "loglik": -15981.982,
+   "aic": 31995.96,
+   "bic": 32113.84,
+   "converged": true,
+   "max_abs_grad": 0.1382431955096541,
+   "loglik_by_start": [
+    -15981.982
+   ],
+   "params": {
+    "r": 3.79316,
+    "alpha": 4.16814,
+    "mean_ref": 0.91004,
+    "exp(beta) hour 09": 1.13393,
+    "exp(beta) hour 10": 1.21063,
+    "exp(beta) hour 11": 1.19589,
+    "exp(beta) hour 12": 1.04828,
+    "exp(beta) hour 13": 1.01398,
+    "exp(beta) hour 14": 1.05563,
+    "exp(beta) hour 15": 0.94456,
+    "exp(beta) hour 16": 0.76491,
+    "exp(beta) hour 17": 0.69302,
+    "exp(beta) region northeast": 1.01988,
+    "exp(beta) region southeast": 1.19485,
+    "exp(beta) region west": 1.50541,
+    "exp(beta) day 2025-07-12": 0.90101,
+    "exp(beta) day 2025-07-15": 1.03115
+   },
+   "expected": [
+    4732.67,
+    3723.31,
+    1917.65,
+    823.09,
+    320.73,
+    118.15,
+    42.07,
+    14.67,
+    5.05,
+    1.72,
+    0.88
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 1532.0,
+   "p_ge1": 0.5955,
+   "p_ge3": 0.1134
+  },
+  {
+   "model": "latent classes of places, NBD windows: 2",
+   "k": 4,
+   "loglik": -15883.994,
+   "aic": 31775.99,
+   "bic": 31805.46,
+   "converged": true,
+   "max_abs_grad": 0.010186340665218436,
+   "loglik_by_start": [
+    -15883.994,
+    -15883.994,
+    -15883.994
+   ],
+   "params": {
+    "r_w": 1.86306,
+    "lam": [
+     0.78448,
+     2.42355
+    ],
+    "pi": [
+     0.83598,
+     0.16402
+    ]
+   },
+   "expected": [
+    5488.5,
+    3233.53,
+    1536.42,
+    706.23,
+    336.91,
+    171.75,
+    93.58,
+    53.61,
+    31.67,
+    19.0,
+    28.81
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 4.7,
+   "p_ge1": 0.5309,
+   "p_ge3": 0.1232
+  },
+  {
+   "model": "latent classes of places, NBD windows: 3",
+   "k": 6,
+   "loglik": -15749.358,
+   "aic": 31510.72,
+   "bic": 31554.92,
+   "converged": true,
+   "max_abs_grad": 0.014551915316805695,
+   "loglik_by_start": [
+    -15749.358,
+    -15749.358,
+    -15883.994
+   ],
+   "params": {
+    "r_w": 2.15987,
+    "lam": [
+     0.69561,
+     1.3524,
+     3.1517
+    ],
+    "pi": [
+     0.67893,
+     0.23945,
+     0.08162
+    ]
+   },
+   "expected": [
+    5463.28,
+    3277.31,
+    1540.4,
+    697.28,
+    328.42,
+    166.07,
+    90.37,
+    52.23,
+    31.49,
+    19.5,
+    33.65
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 7.4,
+   "p_ge1": 0.5331,
+   "p_ge3": 0.1213
+  },
+  {
+   "model": "gamma over places, NBD windows",
+   "k": 3,
+   "loglik": -15743.234,
+   "aic": 31492.47,
+   "bic": 31514.57,
+   "converged": true,
+   "max_abs_grad": 0.0010913936366435237,
+   "loglik_by_start": [
+    -15743.234,
+    -15743.234
+   ],
+   "params": {
+    "r_w": 2.40702,
+    "r": 3.6555,
+    "alpha": 3.48556,
+    "mean": 1.04875
+   },
+   "expected": [
+    5361.13,
+    3261.53,
+    1613.27,
+    763.07,
+    360.11,
+    172.02,
+    83.6,
+    41.4,
+    20.9,
+    10.74,
+    12.24
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 59.0,
+   "p_ge1": 0.5418,
+   "p_ge3": 0.1251
+  },
+  {
+   "model": "gamma over places, NBD windows, regression: hour + region + day",
+   "k": 17,
+   "loglik": -15605.713,
+   "aic": 31245.43,
+   "bic": 31370.67,
+   "converged": true,
+   "max_abs_grad": 0.01800799520454705,
+   "loglik_by_start": [
+    -15605.713
+   ],
+   "params": {
+    "r_w": 2.64355,
+    "r": 3.98291,
+    "alpha": 4.42598,
+    "mean": 0.89989,
+    "exp(beta) hour 09": 1.13831,
+    "exp(beta) hour 10": 1.20794,
+    "exp(beta) hour 11": 1.18771,
+    "exp(beta) hour 12": 1.04796,
+    "exp(beta) hour 13": 1.00813,
+    "exp(beta) hour 14": 1.0329,
+    "exp(beta) hour 15": 0.92235,
+    "exp(beta) hour 16": 0.75655,
+    "exp(beta) hour 17": 0.69201,
+    "exp(beta) region northeast": 1.03274,
+    "exp(beta) region southeast": 1.20113,
+    "exp(beta) region west": 1.51272,
+    "exp(beta) day 2025-07-12": 0.89904,
+    "exp(beta) day 2025-07-15": 1.06007
+   },
+   "expected": [
+    5364.5,
+    3269.36,
+    1606.46,
+    756.24,
+    357.01,
+    171.61,
+    84.42,
+    42.55,
+    21.96,
+    11.59,
+    14.3
+   ],
+   "expected_sum": 11700.0,
+   "chi2_0_to_10plus": 46.4,
+   "p_ge1": 0.5415,
+   "p_ge3": 0.1248
+  }
+ ],
+ "lrt": [
+  {
+   "restricted": "Poisson",
+   "general": "Poisson regression: hour",
+   "lr": 329.47,
+   "df": 9,
+   "p": 1.4416959249221385e-65,
+   "kind": "regular"
+  },
+  {
+   "restricted": "Poisson regression: hour",
+   "general": "Poisson regression: hour + region + day",
+   "lr": 384.77,
+   "df": 5,
+   "p": 5.667565813843274e-81,
+   "kind": "regular"
+  },
+  {
+   "restricted": "Poisson",
+   "general": "NBD",
+   "lr": 2931.22,
+   "df": 1,
+   "p": 0.0,
+   "kind": "boundary"
+  },
+  {
+   "restricted": "Poisson",
+   "general": "zero-inflated Poisson",
+   "lr": 1700.41,
+   "df": 1,
+   "p": 0.0,
+   "kind": "boundary"
+  },
+  {
+   "restricted": "NBD",
+   "general": "zero-inflated NBD",
+   "lr": -0.0,
+   "df": 1,
+   "p": 0.5,
+   "kind": "boundary"
+  },
+  {
+   "restricted": "zero-inflated Poisson",
+   "general": "zero-inflated NBD",
+   "lr": 1230.81,
+   "df": 1,
+   "p": 6.131934255339693e-270,
+   "kind": "boundary"
+  },
+  {
+   "restricted": "NBD",
+   "general": "NBD regression: hour + region + day",
+   "lr": 377.8,
+   "df": 14,
+   "p": 5.978799617806776e-72,
+   "kind": "regular"
+  },
+  {
+   "restricted": "Poisson regression: hour + region + day",
+   "general": "NBD regression: hour + region + day",
+   "lr": 2594.77,
+   "df": 1,
+   "p": 0.0,
+   "kind": "boundary"
+  },
+  {
+   "restricted": "Poisson",
+   "general": "latent classes, window: 2",
+   "lr": 2816.65,
+   "df": 2,
+   "p": 0.0,
+   "kind": "non-regular"
+  },
+  {
+   "restricted": "latent classes, window: 2",
+   "general": "latent classes, window: 3",
+   "lr": 168.16,
+   "df": 2,
+   "p": 3.04849626380836e-37,
+   "kind": "non-regular"
+  },
+  {
+   "restricted": "Poisson",
+   "general": "latent classes, place: 2",
+   "lr": 3072.25,
+   "df": 2,
+   "p": 0.0,
+   "kind": "non-regular"
+  },
+  {
+   "restricted": "latent classes, place: 2",
+   "general": "latent classes, place: 3",
+   "lr": 554.76,
+   "df": 2,
+   "p": 3.434242070522902e-121,
+   "kind": "non-regular"
+  },
+  {
+   "restricted": "Poisson",
+   "general": "NBD, place",
+   "lr": 3856.93,
+   "df": 1,
+   "p": 0.0,
+   "kind": "boundary"
+  },
+  {
+   "restricted": "NBD, place",
+   "general": "NBD, place, regression: hour + region + day",
+   "lr": 387.81,
+   "df": 14,
+   "p": 4.671827349517085e-74,
+   "kind": "regular"
+  },
+  {
+   "restricted": "NBD",
+   "general": "latent classes of places, NBD windows: 2",
+   "lr": 1509.49,
+   "df": 2,
+   "p": 0.0,
+   "kind": "non-regular"
+  },
+  {
+   "restricted": "latent classes of places, NBD windows: 2",
+   "general": "latent classes of places, NBD windows: 3",
+   "lr": 269.27,
+   "df": 2,
+   "p": 3.375422449279537e-59,
+   "kind": "non-regular"
+  },
+  {
+   "restricted": "NBD, place",
+   "general": "gamma over places, NBD windows",
+   "lr": 865.31,
+   "df": 1,
+   "p": 1.70836033368849e-190,
+   "kind": "boundary"
+  },
+  {
+   "restricted": "NBD",
+   "general": "gamma over places, NBD windows",
+   "lr": 1791.01,
+   "df": 1,
+   "p": 0.0,
+   "kind": "boundary"
+  },
+  {
+   "restricted": "gamma over places, NBD windows",
+   "general": "gamma over places, NBD windows, regression: hour + region + day",
+   "lr": 275.04,
+   "df": 14,
+   "p": 1.8513811148598443e-50,
+   "kind": "regular"
+  }
+ ],
+ "share_of_places_rate_ge3_per_30min": {
+  "observed: cells with a 60-window mean >= 3": 0.0359,
+  "Poisson": 0.0,
+  "latent classes, window: 2": 0.1397,
+  "latent classes, place: 2": 0.0,
+  "latent classes, window: 3": 0.0312,
+  "latent classes, place: 3": 0.0768,
+  "NBD (mixing over windows)": 0.0523,
+  "NBD, place (gamma over places)": 0.0059,
+  "NBD, place: cells with posterior mean (r + S_i) / (alpha + n_i) >= 3": 0.0359,
+  "NBD, place, regression (gamma over places, at each cell's mean multiplier)": 0.0079,
+  "NBD, place, regression: cells with posterior mean >= 3": 0.0359,
+  "latent classes of places, NBD windows: 2": 0.0,
+  "latent classes of places, NBD windows: 2: cells with posterior mean >= 3": 0.0,
+  "latent classes of places, NBD windows: 3": 0.0816,
+  "latent classes of places, NBD windows: 3: cells with posterior mean >= 3": 0.0769,
+  "gamma over places, NBD windows": 0.0048,
+  "gamma over places, NBD windows: cells with posterior mean >= 3": 0.0308,
+  "gamma over places, NBD windows, regression: hour + region + day": 0.0069,
+  "gamma over places, NBD windows, regression: hour + region + day: cells with posterior mean >= 3": 0.0308
+ },
+ "best_aic": "gamma over places, NBD windows, regression: hour + region + day",
+ "best_bic": "gamma over places, NBD windows, regression: hour + region + day",
+ "checks": {
+  "nesting_ok": true,
+  "expected_sums_ok": true,
+  "all_converged": true
+ },
+ "lag1_autocorrelation_within_cell_day": 0.361,
+ "note": "BIC uses n = number of windows; window-level models treat the 60 windows of a cell as independent draws."
+}
