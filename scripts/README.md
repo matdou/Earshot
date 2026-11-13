@@ -43,4 +43,6 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | Script | What it does |
 |---|---|
 | `exposure_map.py` | CONUS 10 km map of how often prop aircraft pass close, and that exposure on the e5 cases |
-| `flyby_dispersion.py` | are close-flyby counts Poisson? dispersion of distinct close prop flybys per 30 min |
+| `flyby_dispersion.py` | counts distinct close prop flybys per 30 min on 200 sampled cells (`results/exposure/dispersion_counts.csv`, the data of the two below) and a first dispersion pass |
+| `count_models.py` | count models of those flybys: Poisson, Poisson regression, latent classes, NBD, zero-inflated, NBD regression, place-level mixtures (log-likelihood, AIC, BIC, LRT) |
+| `timing_models.py` | timing models of the wait to the 1st and 3rd flyby: exponential, Weibull, exponential-gamma, Weibull-gamma with censoring, against Kaplan-Meier |
