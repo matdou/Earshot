@@ -79,7 +79,11 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    Make long scripts print one line per finished unit on stdout so progress shows in the task view.
 1. A/B test done on the public sites (`results/ab_law/summary.json`): real law in log r, fitted without the site
    tested, places 6 of 14 against 5 (921 added), 24 hours confirmed against 21 (4 gained, 1 lost, sign test
-   p = 0.38). Not adopted yet. To adopt: `EARSHOT_PROP_LAW=results/ab_law/law_all.json` (to write: fit on all
+   p = 0.38). False-claim check with the law fitted on all 116 flybys (`results/ab_law/law_all.json`), rendered
+   cases: verify 10 of 10 true claims supported, 4 of 120 false ones (3.3 %; `results/rank_eval_real_law/`);
+   locate 9 of 10 located (10 with the rendered law; same places, same errors), 1 of 10 wrong starts located
+   (chicago, as before; `results/locate_eval_real_law/`). Honest, but one rendered case lost for one public
+   site gained: not adopted. To adopt: `EARSHOT_PROP_LAW=results/ab_law/law_all.json` (to write: fit on all
    116 flybys, keys a, b, p_max, r_max) then `scripts/rank_eval.py --grade --out results/rank_eval_real_law` and
    `scripts/locate_eval.py`; adopt only if false claims stay at or under 5 %. Then try log r + altitude (needs
    the altitude passed to `evidence.prop_llr`). Note: at 912 the centred grid confirms 3 hours of 4, the grid
