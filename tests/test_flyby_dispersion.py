@@ -90,3 +90,28 @@ def test_flyby_dispersion_csvs_match_summary_md():
         assert f"{row['observed_share_windows_ge_k'] * 100:.2f}%" in md_text
         assert f"{row['poisson_share_ge_k'] * 100:.2f}%" in md_text
         assert f"{row['nb_share_ge_k'] * 100:.2f}%" in md_text
+
+
+def test_aircraft_on_tile_boundary_counted_once():
+    """Two aircraft within 0.05 deg of 29.5 N, near their cells' centres, (where the old overlapping 5-degree tiles both took them) are each counted
+    once, in the 30-min counts (flyby_dispersion) and in the hourly counts (exposure_map)."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from exposure_map import DLAT, DLON, LAT_MAX, LAT_MIN, LON_MAX, LON_MIN, count_close_by_hour
+    from flyby_dispersion import count_close_30min
+
+    lats = np.arange(LAT_MIN, LAT_MAX + 1e-6, DLAT)
+    lons = np.arange(LON_MIN, LON_MAX + 1e-6, DLON)
+    ix = 400
+    # aircraft 0 near the centre of grid row 56 (29.54 N), aircraft 1 near that of row 55 (29.45 N): both in the overlap
+    lat = np.r_[lats[56] + np.array([-0.004, 0.0, 0.004]), lats[55] + np.array([0.001, 0.003])]
+    lon = np.full(5, lons[ix])
+    t = 15 * 3600.0 + np.array([0.0, 10.0, 20.0, 0.0, 10.0])  # UTC 15:00, one window and hour
+    z = np.full(5, 300.0)
+    hexc = np.array([0, 0, 0, 1, 1])
+    c30 = count_close_30min(lat, lon, t, z, hexc, lats, lons)
+    c60 = count_close_by_hour(lat, lon, z, t, hexc, lats, lons)
+    rows = np.clip(np.rint((lat - LAT_MIN) / DLAT).astype(int), 0, len(lats) - 1)
+    assert set(rows) == {55, 56}
+    for c in (c30, c60):
+        assert int(c.sum()) == 2
+        assert int(c[55, ix].sum()) == 1 and int(c[56, ix].sum()) == 1

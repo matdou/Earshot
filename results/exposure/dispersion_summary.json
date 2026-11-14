@@ -1,69 +1,69 @@
 {
-  "n_eligible_cells": 3953,
+  "n_eligible_cells": 3886,
   "n_sampled_cells": 200,
   "strata": [
     {
       "region": "west",
-      "eligible_cells": 1238,
+      "eligible_cells": 1226,
       "sampled": 50
     },
     {
       "region": "central",
-      "eligible_cells": 928,
+      "eligible_cells": 908,
       "sampled": 50
     },
     {
       "region": "northeast",
-      "eligible_cells": 902,
+      "eligible_cells": 876,
       "sampled": 50
     },
     {
       "region": "southeast",
-      "eligible_cells": 885,
+      "eligible_cells": 876,
       "sampled": 50
     }
   ],
   "windows_per_cell": 60,
-  "dispersion_median": 1.307,
+  "dispersion_median": 1.263,
   "dispersion_quartiles": [
-    1.137,
-    1.574
+    1.106,
+    1.517
   ],
-  "share_cells_dispersion_gt1_p05": 0.495,
-  "share_cells_lr_nb_p05": 0.445,
+  "share_cells_dispersion_gt1_p05": 0.445,
+  "share_cells_lr_nb_p05": 0.41,
   "models": [
     {
       "model": "cell mean",
       "n_mean_parameters": 200,
-      "pearson_dispersion": 1.459,
-      "alpha": 0.4241,
-      "alpha_lo": 0.3481,
-      "alpha_hi": 0.499,
-      "lr_vs_poisson": 1223.0,
-      "p_lr": 3.0152806109513453e-268
+      "pearson_dispersion": 1.381,
+      "alpha": 0.3412,
+      "alpha_lo": 0.2873,
+      "alpha_hi": 0.41,
+      "lr_vs_poisson": 746.6,
+      "p_lr": 1.1180722160703861e-164
     },
     {
       "model": "cell x hour-of-day mean",
       "n_mean_parameters": 2000,
-      "pearson_dispersion": 1.347,
-      "alpha": 0.1664,
-      "alpha_lo": 0.0975,
-      "alpha_hi": 0.2195,
-      "lr_vs_poisson": 349.2,
-      "p_lr": 3.177116906137072e-78
+      "pearson_dispersion": 1.275,
+      "alpha": 0.1036,
+      "alpha_lo": 0.0661,
+      "alpha_hi": 0.1488,
+      "lr_vs_poisson": 112.5,
+      "p_lr": 1.360182180239555e-26
     },
     {
       "model": "cell x day mean",
       "n_mean_parameters": 600,
-      "pearson_dispersion": 1.283,
-      "alpha": 0.211,
-      "alpha_lo": 0.1454,
-      "alpha_hi": 0.2652,
-      "lr_vs_poisson": 500.4,
-      "p_lr": 3.815128326714077e-111
+      "pearson_dispersion": 1.206,
+      "alpha": 0.1373,
+      "alpha_lo": 0.104,
+      "alpha_hi": 0.1635,
+      "lr_vs_poisson": 179.7,
+      "p_lr": 2.8838689806715666e-41
     }
   ],
-  "mean_obs_ge2": 0.2591,
-  "mean_poisson_ge2": 0.2664,
-  "mean_nb_ge2": 0.2547
+  "mean_obs_ge2": 0.2688,
+  "mean_poisson_ge2": 0.2806,
+  "mean_nb_ge2": 0.2682
 }
