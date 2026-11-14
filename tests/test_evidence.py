@@ -75,3 +75,13 @@ def test_recording_table_replaces_the_pooled_chance_rate():
     up = ev.chance_upper([0, 1000, 1000], [0, 0, 20])
     assert up[0] == 1.0 and 0.0 < up[1] < 0.02 < up[2] < 0.05
     assert np.array_equal(ev.chance_bin([100.0, 700.0, 8000.0]), [0, 1, nb - 1])
+
+
+def test_p_prop_altitude_term_only_with_c(monkeypatch):
+    """An override law with c adds c log(max(alt, 50 m) / 1 km) to the logit; without c, alt changes nothing."""
+    base = float(p_prop(2000.0))
+    assert float(p_prop(2000.0, 300.0)) == base
+    monkeypatch.setitem(ev.P, "prop", {**ev.P["prop"], "a": -0.5, "b": -1.0, "c": 1.5, "p_max": 0.95})
+    x = -0.5 - np.log(2.0) + 1.5 * np.log(0.3)
+    assert abs(float(p_prop(2000.0, 300.0)) - 1 / (1 + np.exp(-x))) < 1e-12
+    assert float(p_prop(2000.0, 10.0)) == float(p_prop(2000.0, 50.0)) < float(p_prop(2000.0, 1000.0))
