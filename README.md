@@ -88,7 +88,9 @@ of these sites the law fitted on rendered audio has log-likelihood -108.5; a log
 -61.4 (0.62 at 1 km, 0.39 at 2 km, 0.12 at 6 km), and adding altitude -52.8 (`scripts/fit_real_detection.py`).
 Rerunning the 14 sites with the real law, each time fitted without the site under test: 6 sites placed against 5
 (921 becomes the sixth), 24 hours of 56 confirmed against 21 (4 hours gained, 1 lost; sign test p = 0.38, so not
-yet a proven gain). The score still uses the rendered law until the real one has passed the false-claim check.
+yet a proven gain). With altitude added (fitted the same way): the same 6 sites, 23 hours (3 gained, 1 lost), and
+on rendered cases 2 of 120 false claims supported (4 with log r) but ames_ia lost by both real laws. The score
+keeps the rendered law: neither real law is yet a clear gain.
 
 **5 of 14 sites placed**, four of them within 500 m of the coordinates the volunteers gave. The command line on
 the four-hour file of 912, search box centred 1.5 km from the reported point:
