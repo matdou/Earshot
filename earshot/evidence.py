@@ -40,7 +40,8 @@ def load_params(path=_FIT):
 
 
 P = load_params()
-if os.environ.get("EARSHOT_PROP_LAW"):  # A/B tests of the detection law (scripts/ab_detection_law.py): a, b, p_max, r_max
+if os.environ.get("EARSHOT_PROP_LAW"):  # A/B tests of the detection law (scripts/ab_detection_law.py): a, b, p_max, r_max,
+    # and optionally c (coefficient of log altitude in km, see p_prop)
     P["prop"] = {**P["prop"], **json.load(open(os.environ["EARSHOT_PROP_LAW"]))}
 P_CHANCE_PROP = float(P["prop"]["p_chance"])
 
@@ -90,10 +91,14 @@ def p_jet(r):
     return np.minimum(p, P["jet"].get("p_max", 0.95))
 
 
-def p_prop(r):
-    """P(spatial contrast z > Z_FOUND | right place, slant range r)."""
-    p = _logistic(P["prop"]["a"] + P["prop"]["b"] * np.log(np.maximum(r, 50.0) / 1000.0))
-    return np.minimum(p, P["prop"].get("p_max", 0.95))
+def p_prop(r, alt=None):
+    """P(spatial contrast z > Z_FOUND | right place, slant range r). If the law has a coefficient c (an override
+    law, scripts/ab_detection_law.py --law altitude), the logit also has c log(max(alt, 50 m) / 1 km), alt = the
+    aircraft's height above the recorder at closest approach (m); without alt that term is left out."""
+    x = P["prop"]["a"] + P["prop"]["b"] * np.log(np.maximum(r, 50.0) / 1000.0)
+    if "c" in P["prop"] and alt is not None:
+        x = x + P["prop"]["c"] * np.log(np.maximum(np.asarray(alt, float), 50.0) / 1000.0)
+    return np.minimum(_logistic(x), P["prop"].get("p_max", 0.95))
 
 
 def jet_range(p_min=0.05):
@@ -198,7 +203,7 @@ def prop_llr(found, r, p_chance=None):
     return float(np.sum(np.where(f, np.log(ph / pc), np.log((1 - ph) / (1 - pc)))))
 
 
-def prop_llr_each(found, r, p_chance=None):
+def prop_llr_each(found, r, p_chance=None, alt=None):
     """Per-aircraft log likelihood ratio, averaged over the law of timing errors.
 
     found[i, s]: aircraft i's curve found (z > Z_FOUND) at timing shift SLACK_SHIFTS[s]. If the true timing error
@@ -210,14 +215,15 @@ def prop_llr_each(found, r, p_chance=None):
     stays valid; large shifts get small weight, so timing still pins the place. (Until v6.1 the out-of-window
     mass was scored as a miss, (1 - p) / (1 - p_chance): still honest, but a missed close aircraft cost 2.5
     instead of 1.5.)
-    `p_chance`: None, one number, or the recording's own table (see p_chance). An aircraft the test cannot tell
+    `p_chance`: None, one number, or the recording's own table (see p_chance). `alt`: heights above the recorder
+    at closest approach (m), used only by a law with an altitude term (p_prop). An aircraft the test cannot tell
     from chance at its range (p_prop <= chance rate, possible with a recording's own upper limit) gets 0: with
     an upper limit in place of the true chance rate the ratio is honest only where p_prop exceeds it."""
     if len(r) == 0:
         return np.zeros(0)
     pc = np.clip(_pc(r, p_chance), 1e-6, 1 - 1e-6)[:, None]
     f = np.asarray(found, bool).reshape(len(r), -1)
-    ph = np.clip(p_prop(np.asarray(r, float)), 1e-6, 1 - 1e-6)[:, None]
+    ph = np.clip(p_prop(np.asarray(r, float), alt), 1e-6, 1 - 1e-6)[:, None]
     lr_s = np.where(f, ph / pc, (1 - ph) / (1 - pc))
     llr = np.log((lr_s * SHIFT_W[None, :]).sum(1) + SHIFT_W_OUT)
     return np.where(ph[:, 0] > pc[:, 0], llr, 0.0)

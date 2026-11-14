@@ -125,7 +125,8 @@ def prop_evidence(tested, p_chance=None, exclusive_s=20.0):
     `exclusive_s` of each other are likely claiming the same sweep, so only the strongest keeps the credit; the
     others are left out (factor 1, or their own ratio if it is below 1), which can only lower the product, so
     it stays an honest likelihood ratio. (Until v6.1 they were scored as missed, which punished two real
-    aircraft heard within 20 s.) Returns (llr per aircraft, credited indices, shadowed indices)."""
+    aircraft heard within 20 s.) An entry with 7 fields (prop_tests) ends with z per shift and the height above
+    the recorder at closest approach; a shorter one ends with z per shift. Returns (llr per aircraft, credited indices, shadowed indices)."""
     credited = set()
     for i in sorted(range(len(tested)), key=lambda i: -tested[i][1]):
         if tested[i][1] > Z_FOUND and all(abs(tested[i][0] - tested[j][0]) > exclusive_s for j in credited):
@@ -133,7 +134,10 @@ def prop_evidence(tested, p_chance=None, exclusive_s=20.0):
     shadowed = {i for i, e in enumerate(tested) if e[1] > Z_FOUND and i not in credited}
     if not tested:
         return np.zeros(0), credited, shadowed
-    llr = ev.prop_llr_each(np.array([e[-1] > Z_FOUND for e in tested]), np.array([e[2] for e in tested]), p_chance)
+    full = all(len(e) >= 7 for e in tested)
+    zs = [e[5] if full else e[-1] for e in tested]
+    alt = np.array([e[6] for e in tested], float) if full else None
+    llr = ev.prop_llr_each(np.array([z > Z_FOUND for z in zs]), np.array([e[2] for e in tested]), p_chance, alt)
     for i in shadowed:
         llr[i] = min(0.0, llr[i])
     if GRADE is not None:  # ranking statistic only (see GRADE): a strong find counts for more than a bare one
@@ -146,7 +150,8 @@ def prop_evidence(tested, p_chance=None, exclusive_s=20.0):
 def prop_tests(sp, logpow, props, O, start, bases=None):
     """The tonal tests the score uses at (O, start): one per aircraft (its best-matching track piece), for props
     within PROP_R whose closest approach is heard inside the recording. Returns (tested, bases); tested holds
-    (heard time, best z, slant range, label, aircraft, z per shift)."""
+    (heard time, best z, slant range, label, aircraft, z per shift, height above the recorder at closest approach,
+    m, as scripts/real_flybys.py records it)."""
     bases = {} if bases is None else bases
     dur = float(sp.t[-1])
     tested = []
@@ -169,7 +174,7 @@ def prop_tests(sp, logpow, props, O, start, bases=None):
         z, d = float(zs.max()), float(ev.SLACK_SHIFTS[int(np.argmax(zs))])
         k = int(np.argmin(np.linalg.norm(tseg.xyz - O, axis=1)))
         tested.append((tseg.t[k] + r / C - start, z, r, f"{seg.type}:{seg.hex}@{r:.0f}m z{z:.1f}{d:+.0f}s",
-                       seg.source or seg.hex, zs))
+                       seg.source or seg.hex, zs, float(tseg.xyz[k, 2])))
     # One piece of evidence per aircraft: a circling aircraft (trainer in the pattern) is split into several
     # track pieces, which are not independent tests; only its best-matching piece is kept. Without this,
     # one trainer credited 4-6 times produced all three false "located" in the e5c batch. Aircraft flying in
