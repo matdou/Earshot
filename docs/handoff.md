@@ -89,20 +89,29 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    the altitude passed to `evidence.prop_llr`). Note: at 912 the centred grid confirms 3 hours of 4, the grid
    centred 1.5 km away 4 of 4.
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
-   **Count and timing models** (done 2026-11-13; `scripts/count_models.py`, `scripts/timing_models.py`, results in
-   `results/count_models/`, `results/timing_models/`). Data: close prop counts per 30 min, 195 busy cells (>= 1 per hour; 5 cells
-   dropped for a counting bug, below) x 60 daytime windows. Fitted: Poisson, Poisson regression, 2-3 latent classes, NBD,
-   zero-inflated Poisson / NBD, NBD regression, and the same with the rate belonging to the place. Winner (AIC and BIC): place
-   rate gamma (r 3.98, alpha 4.43) times hour, region and day multipliers (10:00 x1.21, 17:00 x0.69, west x1.51), windows NBD
-   around it (r_w 2.64); log-lik -15,606 against -18,104 Poisson, -16,639 NBD; zero inflation adds nothing. A random busy place
-   sees >= 1 close prop in 30 min 53 % of the time, >= 3 12 % (Poisson says 65 % and 9 %); 3-4 % of these places have >= 3 per
-   30 min on average (gamma tail 0.5 %, 3 classes 8 %: not well determined). Waits (30-min resolution, censored at 18:00):
-   Weibull (c 0.67) and exponential-gamma (r 1.82, alpha 0.97) tie, exponential rejected; first pass seen with 50/80/95 % after
-   about 25/85/230 min at a random busy place, 12/47/154 min in the top quartile; third pass 95/223/557 min. A pass is not a
-   detection (real law 0.39 at 2 km), windows of a day are correlated (lag-1 0.36), and the sample is busy cells only.
-   Bug found: `exposure_map.py` and `flyby_dispersion.py` count in 5-degree latitude tiles that overlap by 0.05 deg and add
-   them, so aircraft near 29.5, 34.5, 39.5, 44.5 N are counted twice (a cell near Denver: 29 counted for 15 aircraft); select
-   points by their cell's latitude instead, then rerun both.
+   **Count and timing models** (done 2026-11-13, rerun 2026-11-14 after the counting fix below; `scripts/count_models.py`,
+   `scripts/timing_models.py`, results in `results/count_models/`, `results/timing_models/`). Data: close prop counts per
+   30 min, 200 busy cells (>= 1 per hour, none dropped) x 60 daytime windows. Fitted: Poisson, Poisson regression, 2-3 latent
+   classes, NBD, zero-inflated Poisson / NBD, NBD regression, and the same with the rate belonging to the place. Winner (AIC
+   and BIC): place rate gamma (r 3.58, alpha 3.04) times hour, region and day multipliers (10:00 x1.23, 17:00 x0.66, west
+   x1.22), windows NBD around it (r_w 3.15); log-lik -16,316 against -19,116 Poisson, -17,547 NBD; zero inflation adds
+   nothing. A random busy place sees >= 1 close prop in 30 min 55 % of the time, >= 3 13 % (Poisson says 67 % and 10 %);
+   3.5 % of these places have >= 3 per 30 min on average (gamma tail 0.9-1.1 %, 3 classes 5.7 %: not well determined).
+   Waits (30-min resolution, censored at 18:00): Weibull (c 0.62) and exponential-gamma (r 1.52, alpha 0.77) tie,
+   exponential rejected; first pass seen with 50/80/95 % after about 25/90/270 min at a random busy place, 9/38/130 min in
+   the top quartile; third pass 93/232/639 min. A pass is not a detection (real law 0.39 at 2 km), windows of a day are
+   correlated (lag-1 0.35), and the sample is busy cells only.
+   Bug fixed 2026-11-14: `exposure_map.py` and `flyby_dispersion.py` counted in 5-degree latitude tiles that overlapped by
+   0.05 deg and added them, so aircraft near 29.5, 34.5, 39.5, 44.5 N were counted twice (a cell near Denver: 29 counted for
+   15 aircraft). Points now go to a tile by their cell's row (`exposure_map.tile_masks`; test in
+   `tests/test_flyby_dispersion.py`); both scripts rerun on the 3 days. The terrain cache was gone and was rebuilt from
+   today's OurAirports file, which alone moves a quarter of the busy cells by 1-3 %. Headlines, before -> after: share of
+   the US with >= 1 close prop per 30 min at 09:00 (2025-07-15, cell mean) 4.98 -> 4.83 % (fix alone: 5.00 -> 4.83 %),
+   daytime 2.06 -> 2.01 %; share of (cell, window) pairs with >= 1 6.49 -> 6.52 % (not affected by double counting);
+   P(>= 1) 53 -> 55 %, P(>= 3) 12 -> 13 %; same winning model, r 3.98 -> 3.58, alpha 4.43 -> 3.04, r_w 2.64 -> 3.15, west
+   x1.51 -> x1.22; recording length for 50/80/95 % 25/85/230 -> 25/90/270 min. Most of the count-model change is a new
+   draw of the 200 cells (the eligible pool changed, 3,953 -> 3,886 cells, so the same seed picks other cells), not the fix:
+   on the old 200 cells it halves the 5 cells at the edges and changes no other. No conclusion changes.
 3. Softmax over cells as the confidence region of `locate`; check calibration on the rendered cases.
 4. Faster maps: the ring of 8 comparison places costs 8 of 9 evaluations per aircraft; a per-aircraft null from
    the map itself would cut that (changes the statistic: refit and re-evaluate), then the bandit search.

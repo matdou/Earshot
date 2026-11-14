@@ -1,6 +1,6 @@
 """Timing models (ORCS E4200 topic 3): how long must one record before the first (and the third) close propeller
-aircraft passes? Waiting times come from the consecutive 30-min windows of results/exposure/dispersion_counts.csv
-(scripts/count_models.py drops the same cells): in each cell and day (20 windows, 08:00-18:00 local) a start window
+aircraft passes? Waiting times come from the consecutive 30-min windows of results/exposure/dispersion_counts.csv:
+in each cell and day (20 windows, 08:00-18:00 local) a start window
 is drawn at random; the time to the k-th aircraft is known to 30 min (interval censored), and right-censored at
 18:00 if fewer than k pass. Fitted by maximum likelihood with that censoring, S_k(t) = P(N(t) <= k - 1) with
   exponential:          N(t) ~ Poisson(lambda t)              (S_1 = exp(-lambda t))
@@ -57,11 +57,11 @@ def km(lo, hi, grid):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--counts", default="results/exposure/dispersion_counts.csv")
     ap.add_argument("--out", default="results/timing_models"); a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
-    d, dropped = load_counts(a.counts)
+    d = load_counts(a.counts)
     C = d["count"].values.reshape(-1, NW); cells = d.cell.values[::NW]; n = len(C)
     cm = d.groupby("cell")["count"].mean(); good_cells = cm.index[cm >= cm.quantile(0.75)]; good = np.isin(cells, good_cells)
     j = np.random.default_rng(SEED).integers(0, NW, n); grid = np.arange(1, NW + 1) * W; tt = np.linspace(0, 10, 601)
-    out = dict(n_cell_days=n, n_cells=len(cm), dropped_cells_band_overlap=dropped, good_place_cells=int(len(good_cells)),
+    out = dict(n_cell_days=n, n_cells=len(cm), good_place_cells=int(len(good_cells)),
                good_place_threshold_per_30min=round(float(cm.quantile(0.75)), 3), units="t in hours; lengths in minutes", by_k={})
     fig, axs = plt.subplots(1, 2, figsize=(11, 4))
     for k, ax in zip((1, 3), axs):

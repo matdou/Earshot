@@ -8,8 +8,7 @@ Fits by maximum likelihood, on the 200 cells x 60 daytime windows of results/exp
   across places with hour, region and day multipliers.
 Compares them by log-likelihood, AIC, BIC (n = number of windows) and likelihood-ratio tests for nested pairs,
 gives observed against expected counts 0..9, 10+ and the decision numbers: P(>= 1), P(>= 3) per 30 min at a random
-place and the share of places whose rate is >= 3 per 30 min. Cells within 7 km of a 5-degree latitude band edge
-of the counting are left out (their counts are doubled there, see BAND_EDGES).
+place and the share of places whose rate is >= 3 per 30 min.
 Usage: python scripts/count_models.py [--counts results/exposure/dispersion_counts.csv] [--out results/count_models]"""
 import argparse, json, os
 import numpy as np, pandas as pd
@@ -20,18 +19,12 @@ from scipy.optimize import minimize
 from scipy.special import gammaln, logsumexp, expit
 from scipy.stats import chi2, gamma as gamma_d
 
-# scripts/flyby_dispersion.py counts in 5-degree latitude bands that overlap by 0.05 deg and sums them: an aircraft
-# point in an overlap is counted twice. Cells whose 2.5 km circle reaches an overlap are dropped.
-BAND_EDGES, BAND_REACH = np.array([29.5, 34.5, 39.5, 44.5]), 0.05 + 0.0225
 XS = np.arange(11)  # histogram bins 0..9 and 10+
 
 
 def load_counts(path):
-    """Counts sorted by cell, day, window; the cells dropped for the band overlap."""
-    d = pd.read_csv(path).sort_values(["cell", "day", "local_start"]).reset_index(drop=True)
-    lat = d.groupby("cell").lat.first()
-    bad = lat.index[np.min(np.abs(lat.values[:, None] - BAND_EDGES), 1) < BAND_REACH]
-    return d[~d.cell.isin(bad)].reset_index(drop=True), [int(c) for c in bad]
+    """Counts sorted by cell, day, window."""
+    return pd.read_csv(path).sort_values(["cell", "day", "local_start"]).reset_index(drop=True)
 
 
 def pois_lp(x, lam):
@@ -58,7 +51,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--counts", default="results/exposure/dispersion_counts.csv")
     ap.add_argument("--out", default="results/count_models"); ap.add_argument("--grid", type=int, default=200, help="place-rate grid points")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
-    d, dropped = load_counts(a.counts)
+    d = load_counts(a.counts)
     x = d["count"].values.astype(float); N = len(x)
     cell = pd.factorize(d.cell)[0]; G = cell.max() + 1
     S = np.bincount(cell, x); T = np.bincount(cell).astype(float); lfx = np.bincount(cell, gammaln(x + 1))
@@ -208,7 +201,7 @@ def main():
     dev = x - np.repeat(S / T, T.astype(int)); same = (np.r_[d.day.values[1:] == d.day.values[:-1]] & (cell[1:] == cell[:-1]))
     lag1 = float(np.corrcoef(dev[:-1][same], dev[1:][same])[0, 1])
     best = min(rows, key=lambda m: m["bic"])
-    out = dict(n_windows=N, n_cells=int(G), dropped_cells_band_overlap=dropped, mean_per_30min=round(float(m0), 4),
+    out = dict(n_windows=N, n_cells=int(G), mean_per_30min=round(float(m0), 4),
                bins="0..9, 10+", observed=obs.tolist(), observed_p_ge1=round(float(np.mean(x >= 1)), 4), observed_p_ge3=round(float(np.mean(x >= 3)), 4),
                models=rows, lrt=lrt, share_of_places_rate_ge3_per_30min={q: round(v, 4) for q, v in sh.items()},
                best_aic=min(rows, key=lambda m: m["aic"])["model"], best_bic=best["model"], checks=checks,
@@ -231,7 +224,7 @@ def main():
     ax[1].axvline(3, color="0.4", ls=":"); ax[1].set_xlabel("place rate lambda (aircraft per 30 min, clipped at 8)")
     ax[1].set_ylabel("density"); ax[1].legend(fontsize=7); fig.tight_layout(); fig.savefig(f"{a.out}/count_models.png", dpi=120)
 
-    print(f"{N} windows, {G} cells (dropped {dropped}), mean {m0:.3f} per 30 min, observed P(>=1) {out['observed_p_ge1']}, P(>=3) {out['observed_p_ge3']}")
+    print(f"{N} windows, {G} cells, mean {m0:.3f} per 30 min, observed P(>=1) {out['observed_p_ge1']}, P(>=3) {out['observed_p_ge3']}")
     print(f"{'model':46s} {'k':>3s} {'loglik':>10s} {'AIC':>9s} {'BIC':>9s} {'chi2':>8s} {'P>=1':>6s} {'P>=3':>6s} conv")
     for m in rows:
         print(f"{m['model']:46s} {m['k']:3d} {m['loglik']:10.1f} {m['aic']:9.1f} {m['bic']:9.1f} {m['chi2_0_to_10plus']:8.1f} {m['p_ge1']:6.3f} {m['p_ge3']:6.3f} {m['converged']}")

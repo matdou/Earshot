@@ -34,6 +34,58 @@ R_SLANT_M = 2500.0
 OURAIRPORTS_URL = "https://davidmegginson.github.io/ourairports-data/airports.csv"
 
 
+TILE_ROWS = 56  # grid rows per counting tile (about 5 degrees of latitude)
+
+
+def tile_masks(iy: np.ndarray, ny: int):
+    """Masks over points, one per tile of TILE_ROWS grid rows, chosen by the row of the point's own cell: every point
+    (and so every aircraft-cell pair) is in exactly one tile, so the tiles' counts can be added."""
+    for r0 in range(0, ny, TILE_ROWS):
+        yield (iy >= r0) & (iy < r0 + TILE_ROWS)
+
+
+def count_close_by_hour(lat_p, lon_p, z_agl_p, t_p, hex_p, lats, lons) -> np.ndarray:
+    """(ny, nx, 24) distinct aircraft per local hour within R_SLANT_M slant range of each cell centre. Each point is
+    tested against its own 10 km cell's centre; z_agl_p is height above ground (m), t_p UTC seconds."""
+    ny, nx = len(lats), len(lons)
+    iy_p = np.clip(np.rint((lat_p - LAT_MIN) / DLAT).astype(np.int32), 0, ny - 1)
+    ix_p = np.clip(np.rint((lon_p - LON_MIN) / DLON).astype(np.int32), 0, nx - 1)
+    counts = np.zeros((ny, nx, 24), dtype=np.int16)
+    for in_tile in tile_masks(iy_p, ny):
+        if not np.any(in_tile):
+            continue
+        t_lat = lat_p[in_tile]
+        t_lon = lon_p[in_tile]
+        t_z = np.maximum(0.0, z_agl_p[in_tile] - 1.5)
+        t_t = t_p[in_tile]
+        t_hex = hex_p[in_tile]
+        iy = iy_p[in_tile]
+        ix = ix_p[in_tile]
+        cell_lat = lats[iy]
+        cell_lon = lons[ix]
+
+        dx, dy = project(t_lat, t_lon, cell_lat, cell_lon)
+        r_slant = np.sqrt(dx * dx + dy * dy + t_z * t_z)
+        hit = r_slant <= R_SLANT_M
+        if not np.any(hit):
+            continue
+
+        iy_h = iy[hit].astype(np.int64)
+        ix_h = ix[hit]
+        lon_h = cell_lon[hit]
+        utc_hr = np.floor((t_t[hit] % 86400.0) / 3600.0).astype(np.int32)
+        tz_off = np.rint(lon_h / 15.0).astype(np.int32)
+        loc_hr = (utc_hr + tz_off) % 24
+        hex_h = t_hex[hit]
+
+        cell_hr_id = (iy_h * nx + ix_h) * 24 + loc_hr
+        pairs = np.stack([cell_hr_id, hex_h], axis=1)
+        uniq_pairs = np.unique(pairs, axis=0)
+        binc = np.bincount(uniq_pairs[:, 0], minlength=ny * nx * 24)
+        counts += binc.reshape((ny, nx, 24)).astype(np.int16)
+    return counts
+
+
 def load_conus_elevation_grid(lats: np.ndarray, lons: np.ndarray, cache_dir: Path) -> np.ndarray:
     """Return (ny, nx) terrain elevation in meters MSL for the 10 km CONUS grid."""
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -164,44 +216,7 @@ def analyze_day_exposure(pq_path: Path, label: str, elev_grid: np.ndarray):
     t_p = t_arr[keep]
     hex_p = hex_codes[keep]
 
-    # Process in 5-degree latitude tiles using earshot.traffic.project for local meter offsets
-    counts = np.zeros((ny, nx, 24), dtype=np.int16)
-    for lat_lo in np.arange(LAT_MIN, LAT_MAX, 5.0):
-        lat_hi = lat_lo + 5.0
-        in_tile = (lat_p >= lat_lo - 0.05) & (lat_p < lat_hi + 0.05)
-        if not np.any(in_tile):
-            continue
-        t_lat = lat_p[in_tile]
-        t_lon = lon_p[in_tile]
-        t_z = np.maximum(0.0, z_agl_p[in_tile] - 1.5)
-        t_t = t_p[in_tile]
-        t_hex = hex_p[in_tile]
-
-        iy = np.clip(np.rint((t_lat - LAT_MIN) / DLAT).astype(np.int32), 0, ny - 1)
-        ix = np.clip(np.rint((t_lon - LON_MIN) / DLON).astype(np.int32), 0, nx - 1)
-        cell_lat = lats[iy]
-        cell_lon = lons[ix]
-
-        dx, dy = project(t_lat, t_lon, cell_lat, cell_lon)
-        r_slant = np.sqrt(dx * dx + dy * dy + t_z * t_z)
-        hit = r_slant <= R_SLANT_M
-        if not np.any(hit):
-            continue
-
-        iy_h = iy[hit]
-        ix_h = ix[hit]
-        lon_h = cell_lon[hit]
-        utc_hr = np.floor((t_t[hit] % 86400.0) / 3600.0).astype(np.int32)
-        tz_off = np.rint(lon_h / 15.0).astype(np.int32)
-        loc_hr = (utc_hr + tz_off) % 24
-        hex_h = t_hex[hit]
-
-        cell_hr_id = (iy_h * nx + ix_h) * 24 + loc_hr
-        pairs = np.stack([cell_hr_id, hex_h], axis=1)
-        uniq_pairs = np.unique(pairs, axis=0)
-        u_cell_hr = uniq_pairs[:, 0]
-        binc = np.bincount(u_cell_hr, minlength=ny * nx * 24)
-        counts += binc.reshape((ny, nx, 24)).astype(np.int16)
+    counts = count_close_by_hour(lat_p, lon_p, z_agl_p, t_p, hex_p, lats, lons)
 
     return dict(
         label=label,
