@@ -77,17 +77,22 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    same distance (coefficient 1.58, se 0.47). 0 of 8 helicopters found (coefficient not identified). Site 755
    (jets): 0 of 11. Not yet used by the score: `earshot/evidence.py` still reads the rendered law.
    Make long scripts print one line per finished unit on stdout so progress shows in the task view.
-1. A/B test done on the public sites (`results/ab_law/summary.json`): real law in log r, fitted without the site
-   tested, places 6 of 14 against 5 (921 added), 24 hours confirmed against 21 (4 gained, 1 lost, sign test
-   p = 0.38). False-claim check with the law fitted on all 116 flybys (`results/ab_law/law_all.json`), rendered
-   cases: verify 10 of 10 true claims supported, 4 of 120 false ones (3.3 %; `results/rank_eval_real_law/`);
-   locate 9 of 10 located (10 with the rendered law; same places, same errors), 1 of 10 wrong starts located
-   (chicago, as before; `results/locate_eval_real_law/`). Honest, but one rendered case lost for one public
-   site gained: not adopted. To adopt: `EARSHOT_PROP_LAW=results/ab_law/law_all.json` (to write: fit on all
-   116 flybys, keys a, b, p_max, r_max) then `scripts/rank_eval.py --grade --out results/rank_eval_real_law` and
-   `scripts/locate_eval.py`; adopt only if false claims stay at or under 5 %. Then try log r + altitude (needs
-   the altitude passed to `evidence.prop_llr`). Note: at 912 the centred grid confirms 3 hours of 4, the grid
-   centred 1.5 km away 4 of 4.
+1. A/B test of the detection law, three laws (`scripts/ab_detection_law.py [--law altitude]`; public sites: B fitted
+   without the site tested; rendered cases: law fitted on all 116 flybys, `EARSHOT_PROP_LAW=<dir>/law_all.json`):
+   | Law (log-lik on the flybys) | Public sites placed | Hours confirmed (vs rendered) | Verify true / false | Locate found / wrong starts |
+   |---|---|---|---|---|
+   | rendered (-108.5; default) | 5 of 14 | 21 of 56 | 10 of 10 / 9 of 300 | 10 of 10 / 1 of 10 |
+   | log r (-61.4; `results/ab_law/`) | 6 (921 added) | 24 (+4, -1; sign p 0.38) | 10 of 10 / 4 of 120 | 9 of 10 (ames_ia lost) / 1 of 10 |
+   | log r + log altitude (-52.8; `results/ab_law_alt/`) | 6 (921 added) | 23 (+3, -1; p 0.63; vs log r +2, -3) | 10 of 10 / 2 of 120 | 9 of 10 (ames_ia lost) / 1 of 10 |
+   Altitude law on all flybys: logit = 1.01 - 2.03 log r_km + 1.58 log(max(alt, 50 m) / 1 km), p_max 0.95
+   (`results/ab_law_alt/law_all.json`; c is 1.41-1.90 without each site); alt = height above the recorder at
+   closest approach, passed by `locate.prop_tests` (7th field) to `evidence.p_prop(r, alt)`, used only when the
+   law has key c. Rendered results: `results/rank_eval_alt_law/`, `results/locate_eval_alt_law/` (chicago wrong
+   start located as with every law; ames_ia: 5.1 at the true start against 5.9 at a wrong one). Not adopted:
+   neither real law places more than 921 in addition, the hour gains are within chance, and both lose ames_ia.
+   The altitude law fits the flybys best and is the most cautious on false claims, so if a real law is adopted
+   it should be this one, but only once more flybys (more placed sites) show a gain. Note: at 912 the centred
+   grid confirms 3 hours of 4, the grid centred 1.5 km away 4 of 4.
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
    **Count and timing models** (done 2026-11-13, rerun 2026-11-14 after the counting fix below; `scripts/count_models.py`,
    `scripts/timing_models.py`, results in `results/count_models/`, `results/timing_models/`). Data: close prop counts per
