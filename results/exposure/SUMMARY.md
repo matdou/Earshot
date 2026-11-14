@@ -35,10 +35,10 @@
    - Join with `cases_dense_v2_one_per_aircraft.jsonl` (`correct = (err_m < 1000 m) and (|start_err_s| < 60 s)`) and `benchmark_v2.json` (`shortlist_cells_above_truth`, `region_in_shortlist`).
 2. **Part B (`analyze_day_exposure` in `scripts/exposure_map.py`):**
    - Load each day's parquet via `earshot.adsb.load_day`, classify each aircraft's ICAO type via `earshot.adsb.engine_class` (`non_jet = engine_class(type) != "jet"`), and subtract the cell's terrain elevation `elev_m` to obtain height above ground $z_{\text{AGL}}$.
-   - Filter to non-jet points with $0 < z_{\text{AGL}} \le 2{,}500\text{ m}$ and process CONUS in $5^\circ$ latitude tiles to keep peak memory below $2.5\text{ GB}$.
+   - Filter to non-jet points with $0 < z_{\text{AGL}} \le 2{,}500\text{ m}$ and process CONUS in tiles of $56$ grid rows ($\approx 5^\circ$ of latitude) chosen by each point's own cell, so that every point is in exactly one tile (before 2026-11-14 the tiles overlapped by $0.05^\circ$ and were added, counting aircraft near $29.5$, $34.5$, $39.5$ and $44.5^\circ$N twice).
    - Project each track point relative to its nearest $10\text{ km}$ grid cell center via `earshot.traffic.project` and test slant range above ground $r_{\text{slant}} = \sqrt{\Delta x^2 + \Delta y^2 + \max(0, z_{\text{AGL}} - 1.5)^2} \le 2{,}500\text{ m}$.
    - Convert UTC timestamp to local solar/standard hour $h_{\text{local}} = (\lfloor t_{\text{UTC}} / 3600 \rfloor + \text{round}(\text{lon} / 15^\circ)) \bmod 24$, and deduplicate `(cell_id, local_hour, hex)` so each distinct aircraft counts at most once per cell and local hour.
-   - Compute 95% confidence intervals via $1{,}000$-replicate **spatial block bootstrap** over $1^\circ \times 1.2^\circ$ ($\approx 110\text{ km} \times 100\text{ km}$) spatial blocks ($n = 398$ blocks).
+   - Compute 95% confidence intervals via $1{,}000$-replicate **spatial block bootstrap** over $1^\circ \times 1.2^\circ$ ($\approx 110\text{ km} \times 100\text{ km}$) spatial blocks ($n = 855$ blocks holding CONUS cells; recomputed on 2026-11-14 from `data/exposure/cells_10km.csv`).
 
 ---
 
@@ -73,21 +73,21 @@ Let $\lambda_{30\text{m}} = 0.5 \times (\text{distinct props/hr within } 2.5\tex
 
 | Window (`2025-07-15`) | Metric / Threshold | All CONUS Area ($n=82{,}070$) | Covered CONUS Area ($n=59{,}948$) |
 |---|---|---|---|
-| **09:00 Local (Morning Peak)** | $\ge 1$ prop / 30 min ($\ge 2\text{/hr}$) | **4.98%** `[4.25%, 5.72%]` | **6.82%** `[5.96%, 7.77%]` |
-| | $\ge 2$ props / 30 min ($\ge 4\text{/hr}$) | **1.46%** `[1.17%, 1.78%]` | **2.00%** `[1.57%, 2.42%]` |
-| | $\ge 4$ props / 30 min ($\ge 8\text{/hr}$) | **0.33%** `[0.22%, 0.45%]` | **0.45%** `[0.29%, 0.61%]` |
-| **14:00 Local (Mid-Afternoon)** | $\ge 1$ prop / 30 min ($\ge 2\text{/hr}$) | **3.80%** `[3.20%, 4.44%]` | **5.19%** `[4.48%, 5.95%]` |
-| | $\ge 2$ props / 30 min ($\ge 4\text{/hr}$) | **1.03%** `[0.80%, 1.30%]` | **1.42%** `[1.10%, 1.78%]` |
-| | $\ge 4$ props / 30 min ($\ge 8\text{/hr}$) | **0.19%** `[0.12%, 0.27%]` | **0.27%** `[0.18%, 0.37%]` |
-| **20:00 Local (Evening)** | $\ge 1$ prop / 30 min ($\ge 2\text{/hr}$) | **1.00%** `[0.79%, 1.21%]` | **1.37%** `[1.10%, 1.68%]` |
-| | $\ge 2$ props / 30 min ($\ge 4\text{/hr}$) | **0.17%** `[0.11%, 0.24%]` | **0.23%** `[0.15%, 0.33%]` |
+| **09:00 Local (Morning Peak)** | $\ge 1$ prop / 30 min ($\ge 2\text{/hr}$) | **4.83%** `[4.19%, 5.56%]` | **6.62%** `[5.76%, 7.50%]` |
+| | $\ge 2$ props / 30 min ($\ge 4\text{/hr}$) | **1.39%** `[1.08%, 1.71%]` | **1.90%** `[1.51%, 2.29%]` |
+| | $\ge 4$ props / 30 min ($\ge 8\text{/hr}$) | **0.31%** `[0.21%, 0.43%]` | **0.43%** `[0.28%, 0.58%]` |
+| **14:00 Local (Mid-Afternoon)** | $\ge 1$ prop / 30 min ($\ge 2\text{/hr}$) | **3.68%** `[3.06%, 4.31%]` | **5.04%** `[4.25%, 5.85%]` |
+| | $\ge 2$ props / 30 min ($\ge 4\text{/hr}$) | **0.99%** `[0.76%, 1.25%]` | **1.35%** `[1.04%, 1.72%]` |
+| | $\ge 4$ props / 30 min ($\ge 8\text{/hr}$) | **0.18%** `[0.12%, 0.27%]` | **0.25%** `[0.16%, 0.36%]` |
+| **20:00 Local (Evening)** | $\ge 1$ prop / 30 min ($\ge 2\text{/hr}$) | **0.94%** `[0.74%, 1.15%]` | **1.29%** `[1.01%, 1.59%]` |
+| | $\ge 2$ props / 30 min ($\ge 4\text{/hr}$) | **0.16%** `[0.10%, 0.23%]` | **0.22%** `[0.14%, 0.30%]` |
 | | $\ge 4$ props / 30 min ($\ge 8\text{/hr}$) | **0.03%** `[0.01%, 0.04%]` | **0.04%** `[0.02%, 0.06%]` |
-| **Daytime Mean (08:00–18:00)** | $\ge 1$ prop / 30 min ($\ge 2\text{/hr}$) | **2.06%** `[1.63%, 2.55%]` | **2.82%** `[2.25%, 3.44%]` |
-| | $\ge 2$ props / 30 min ($\ge 4\text{/hr}$) | **0.57%** `[0.41%, 0.76%]` | **0.78%** `[0.56%, 1.03%]` |
-| | $\ge 4$ props / 30 min ($\ge 8\text{/hr}$) | **0.13%** `[0.08%, 0.19%]` | **0.18%** `[0.11%, 0.27%]` |
+| **Daytime Mean (08:00–18:00)** | $\ge 1$ prop / 30 min ($\ge 2\text{/hr}$) | **2.01%** `[1.56%, 2.46%]` | **2.75%** `[2.22%, 3.33%]` |
+| | $\ge 2$ props / 30 min ($\ge 4\text{/hr}$) | **0.55%** `[0.39%, 0.74%]` | **0.76%** `[0.55%, 1.00%]` |
+| | $\ge 4$ props / 30 min ($\ge 8\text{/hr}$) | **0.13%** `[0.07%, 0.19%]` | **0.17%** `[0.11%, 0.26%]` |
 
 - **Effect of Using Height Above Ground (AGL) vs. Sea Level (MSL):**
-  - Subtracting local terrain elevation (`elev_m`) restores high-elevation GA corridors across the Mountain West that were previously missed under MSL filtering: around Denver (`39.53°N, -104.72°W`, `elev_m = 1756 m` and `39.98°N, -105.30°W`, `elev_m = 1861 m`), the 09:00 local mean rate is **`7.60`** and **`4.60` props/hr** per $10\text{ km}$ cell, and low-altitude covered cells across CONUS increase from $47{,}212$ ($57.5\%$) to **$59{,}948$ ($73.0\%$)**.
+  - Subtracting local terrain elevation (`elev_m`) restores high-elevation GA corridors across the Mountain West that were previously missed under MSL filtering: around Denver (50 km blocks `39.53°N, -104.72°W`, `elev_m = 1836 m` and `39.98°N, -105.30°W`, `elev_m = 2039 m`), the 09:00 local mean rate is **`4.92`** and **`4.60` props/hr** per $10\text{ km}$ cell (the first was `7.60` before the tile fix: it lies on the $39.5^\circ$N tile edge), and low-altitude covered cells across CONUS increase from $47{,}212$ ($57.5\%$) to **$59{,}948$ ($73.0\%$)**.
 
 ---
 
@@ -95,13 +95,13 @@ Let $\lambda_{30\text{m}} = 0.5 \times (\text{distinct props/hr within } 2.5\tex
 
 | Day | Season / Day Type | Covered Cells ($n$) | Mean All-CONUS Props/hr at **09:00** | Mean All-CONUS Props/hr at **14:00** | Peak Local Hour (All-CONUS / Covered Rate) | All-CONUS Area $\ge 1$ / 30 min at Peak Hour | Covered Area $\ge 1$ / 30 min at Peak Hour |
 |---|---|---:|---:|---:|---|---:|---:|
-| **`2025-07-15`** | Summer Tuesday | $59{,}948$ | **0.253 / hr** | 0.191 / hr | **09:00** (`0.253 / 0.346 / hr`) | **4.99%** (10:00) | **6.83%** (10:00) |
-| **`2025-07-12`** | Summer Saturday | $57{,}968$ | **0.253 / hr** | 0.146 / hr | **09:00** (`0.253 / 0.349 / hr`) | **4.97%** (09:00) | **6.87%** (09:00) |
-| **`2025-01-15`** | Winter Wednesday | $52{,}133$ | 0.182 / hr | **0.233 / hr** | **15:00** (`0.234 / 0.338 / hr`) | **4.57%** (15:00) | **6.61%** (15:00) |
+| **`2025-07-15`** | Summer Tuesday | $59{,}948$ | **0.248 / hr** | 0.188 / hr | **09:00** (`0.248 / 0.339 / hr`) | **4.85%** (10:00) | **6.63%** (10:00) |
+| **`2025-07-12`** | Summer Saturday | $57{,}968$ | **0.248 / hr** | 0.144 / hr | **09:00** (`0.248 / 0.343 / hr`) | **4.83%** (09:00) | **6.69%** (09:00) |
+| **`2025-01-15`** | Winter Wednesday | $52{,}133$ | 0.181 / hr | **0.230 / hr** | **15:00** (`0.233 / 0.336 / hr`) | **4.48%** (15:00) | **6.48%** (15:00) |
 
 1. **Diurnal Shift Between Summer and Winter:**
-   - **Summer (`2025-07-15` & `2025-07-12`):** GA prop flying starts early ($06:00\text{–}07:00$ local) and peaks at **09:00–10:00 local** (`0.247–0.253` props/hr across all CONUS cells; `0.340–0.349` across covered cells), then drops by $25\text{–}42\%$ by **14:00–15:00 local** as surface heating and afternoon convective turbulence build.
-   - **Winter (`2025-01-15`):** Early-morning activity at 07:00 local is **$2.4\times$ lower** than in July (`0.086` vs. `0.205` props/hr) and 09:00 local is **$28\%$ lower** (`0.182` vs. `0.253` props/hr) due to later sunrise and cold morning temperatures. Instead, winter activity climbs steadily into a **14:00–15:00 local afternoon peak** (`0.233–0.234` props/hr all CONUS; `0.336–0.338` covered), concentrated in sun-belt flight-training states (Florida, Arizona, Texas, Southern California) while northern states experience reduced low-altitude activity ($52{,}133$ covered cells in January vs. $59{,}948$ in July, $-13.0\%$).
+   - **Summer (`2025-07-15` & `2025-07-12`):** GA prop flying starts early ($06:00\text{–}07:00$ local) and peaks at **09:00–10:00 local** (`0.243–0.248` props/hr across all CONUS cells; `0.335–0.343` across covered cells), then drops by $24\text{–}42\%$ by **14:00–15:00 local** as surface heating and afternoon convective turbulence build.
+   - **Winter (`2025-01-15`):** Early-morning activity at 07:00 local is **$2.4\times$ lower** than in July (`0.085` vs. `0.201` props/hr) and 09:00 local is **$27\%$ lower** (`0.181` vs. `0.248` props/hr) due to later sunrise and cold morning temperatures. Instead, winter activity climbs steadily into a **14:00–15:00 local afternoon peak** (`0.230–0.233` props/hr all CONUS; `0.332–0.336` covered), concentrated in sun-belt flight-training states (Florida, Arizona, Texas, Southern California) while northern states experience reduced low-altitude activity ($52{,}133$ covered cells in January vs. $59{,}948$ in July, $-13.0\%$).
 
 ---
 

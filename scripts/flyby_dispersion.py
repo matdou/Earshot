@@ -37,7 +37,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 from earshot.adsb import engine_class, load_day  # noqa: E402
 from earshot.traffic import project  # noqa: E402
-from exposure_map import DLAT, DLON, LAT_MAX, LAT_MIN, LON_MAX, LON_MIN, R_SLANT_M, load_conus_elevation_grid  # noqa: E402
+from exposure_map import (DLAT, DLON, LAT_MAX, LAT_MIN, LON_MAX, LON_MIN, R_SLANT_M, load_conus_elevation_grid,  # noqa: E402
+                          tile_masks)
 
 DAYS = [("2025-07-15", "data/adsb_20250715_conus_low.parquet"),
         ("2025-07-12", "data/adsb_20250712_conus_low.parquet"),
@@ -54,6 +55,29 @@ def region_of(lat, lon):
     if lon < -87.0:
         return "central"
     return "northeast" if lat >= 37.0 else "southeast"
+
+
+def count_close_30min(lat, lon, t, z, hexc, lats, lons):
+    """(ny, nx, 48) distinct aircraft per local 30-min window within R_SLANT_M slant range of each cell centre; each point
+    is tested against its own cell's centre, in tiles of grid rows chosen by that cell (each point in one tile)."""
+    ny, nx = len(lats), len(lons)
+    iy = np.clip(np.rint((lat - LAT_MIN) / DLAT).astype(np.int32), 0, ny - 1)
+    ix = np.clip(np.rint((lon - LON_MIN) / DLON).astype(np.int32), 0, nx - 1)
+    counts = np.zeros(ny * nx * 48, np.int32)
+    for m in tile_masks(iy, ny):
+        if not m.any():
+            continue
+        clat, clon = lats[iy[m]], lons[ix[m]]
+        dx, dy = project(lat[m], lon[m], clat, clon)
+        hit = np.sqrt(dx * dx + dy * dy + np.maximum(0.0, z[m] - 1.5) ** 2) <= R_SLANT_M
+        if not hit.any():
+            continue
+        loc_s = (t[m][hit] + np.rint(clon[hit] / 15.0) * 3600.0) % 86400.0
+        win = np.floor(loc_s / 1800.0).astype(np.int64)
+        cid = ((iy[m][hit].astype(np.int64) * nx + ix[m][hit]) * 48 + win)
+        u = np.unique(np.stack([cid, hexc[m][hit]], 1), axis=0)
+        counts += np.bincount(u[:, 0], minlength=ny * nx * 48).astype(np.int32)
+    return counts.reshape(ny, nx, 48)
 
 
 def counts_30min(pq_path, elev_grid):
@@ -80,23 +104,8 @@ def counts_30min(pq_path, elev_grid):
     airspace = maximum_filter(any_cell, size=7)
     z = alt - elev_grid[iy, ix]
     keep = is_prop & (z > 0.0) & (z <= R_SLANT_M)
-    lat, lon, t, z, hexc, iy, ix = lat[keep], lon[keep], t[keep], z[keep], hexc[keep], iy[keep], ix[keep]
-    counts = np.zeros(ny * nx * 48, np.int32)
-    for lo in np.arange(LAT_MIN, LAT_MAX, 5.0):
-        m = (lat >= lo - 0.05) & (lat < lo + 5.05)
-        if not m.any():
-            continue
-        clat, clon = lats[iy[m]], lons[ix[m]]
-        dx, dy = project(lat[m], lon[m], clat, clon)
-        hit = np.sqrt(dx * dx + dy * dy + np.maximum(0.0, z[m] - 1.5) ** 2) <= R_SLANT_M
-        if not hit.any():
-            continue
-        loc_s = (t[m][hit] + np.rint(clon[hit] / 15.0) * 3600.0) % 86400.0
-        win = np.floor(loc_s / 1800.0).astype(np.int64)
-        cid = ((iy[m][hit].astype(np.int64) * nx + ix[m][hit]) * 48 + win)
-        u = np.unique(np.stack([cid, hexc[m][hit]], 1), axis=0)
-        counts += np.bincount(u[:, 0], minlength=ny * nx * 48).astype(np.int32)
-    return counts.reshape(ny, nx, 48), airspace, lats, lons
+    counts = count_close_30min(lat[keep], lon[keep], t[keep], z[keep], hexc[keep], lats, lons)
+    return counts, airspace, lats, lons
 
 
 def nb_ll(x, mu, alpha):
