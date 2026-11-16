@@ -10,7 +10,7 @@ import argparse, json, os, subprocess, sys
 import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
-from fit_real_detection import fit  # noqa: E402
+from detection_models import fit  # noqa: E402
 from earshot import locate as L  # noqa: E402
 
 SITES = "912,756,917,910,755,921,786,426,762,175,231,281,757,377"
