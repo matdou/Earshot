@@ -40,6 +40,17 @@ from earshot.loudness import Loudness  # noqa: E402
 from earshot.terrain import elevation  # noqa: E402
 
 P = {}  # the pieces (set before the pool forks)
+PILOT_SITES = "results/eclipse_pilot/sites.csv"
+MORE_SITES = "data/eclipse_more/sites.csv"  # sites added by scripts/eclipse_more.py (coordinates: not in git)
+
+
+def site_row(site):
+    """The site's row (esid, lat, lon, daytime_wav, zenodo_record_id): the pilot's sites.csv, else the list
+    scripts/eclipse_more.py keeps under data/. Returns (row, is_pilot)."""
+    s = pd.read_csv(PILOT_SITES).set_index("esid")
+    if site in s.index:
+        return s.loc[site], True
+    return pd.read_csv(MORE_SITES).set_index("esid").loc[site], False
 
 
 def halves(npz, work, parts=2):
@@ -63,7 +74,7 @@ def halves(npz, work, parts=2):
 def load_pieces(site, day="data/adsb_20240408_conus_low.parquet", data="data/eclipse_pilot", tag="4h", parts=4, radius_km=5.0):
     """Fill P with the hour-long pieces of a site (spectrogram, loudness, traffic, chance table, start time).
     Returns (the site's row of sites.csv, clock offsets found by earlier per-piece searches, if any)."""
-    s = pd.read_csv("results/eclipse_pilot/sites.csv").set_index("esid").loc[site]
+    s = site_row(site)[0]
     wav = str(s.daytime_wav)[:-4]
     t_file = datetime.strptime(wav, "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
     work = Path(data) / f"ESID_{site}" / f"split_{tag}_{parts}"
@@ -165,6 +176,8 @@ def main():
                          score_near_reported=float(M[k, int(np.argmin(np.hypot(*grid.T)))])) for k in range(n)],
                leave_one_out=loo,
                loo_spread_m=float(max(np.hypot(*(lx[i] - lx[j])) for i in range(n) for j in range(n))))
+    if not site_row(a.site)[1]:  # sites beyond the pilot: offsets from the reported point only, no coordinates in results/
+        del res["all"]["lat"], res["all"]["lon"]
     tag = ("" if not any(a.offset_m) else "_offset%+d%+d" % tuple(a.offset_m)) + (
         "" if (a.grid_m, a.radius_km) == (250.0, 5.0) else "_grid%d" % a.grid_m)
     res["site"] += tag
