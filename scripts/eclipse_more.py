@@ -251,14 +251,18 @@ class Tail(io.RawIOBase):
 
 
 def stream_excerpt(url, zi, out, seconds):
-    """Decompress the first `seconds` of a 48 kHz 16-bit mono WAV entry, streaming the compressed bytes by HTTP
-    range and resuming from the last byte received after a reset. Returns the seconds written."""
-    head = get(url, headers={"Range": f"bytes={zi.header_offset}-{zi.header_offset + 29}"})
-    fn, ex = struct.unpack("<HH", head[26:30])
-    pos = zi.header_offset + 30 + fn + ex
-    end = pos + zi.compress_size - 1
-    d = zlib.decompressobj(-15) if zi.compress_type == 8 else None
+    """Decompress the first `seconds` of a 48 kHz 16-bit mono WAV entry (zi: its ZipInfo, or None when the URL is
+    the WAV itself), streaming the bytes by HTTP range and resuming from the last byte received after a reset.
+    Returns the seconds written."""
     want = 4096 + 96000 * seconds
+    if zi is None:
+        pos, end, d = 0, want - 1, None
+    else:
+        head = get(url, headers={"Range": f"bytes={zi.header_offset}-{zi.header_offset + 29}"})
+        fn, ex = struct.unpack("<HH", head[26:30])
+        pos = zi.header_offset + 30 + fn + ex
+        end = pos + zi.compress_size - 1
+        d = zlib.decompressobj(-15) if zi.compress_type == 8 else None
     raw = bytearray()
     fails = 0
     while len(raw) < want and pos <= end:
@@ -293,6 +297,19 @@ def stream_excerpt(url, zi, out, seconds):
     return n_pcm / 96000
 
 
+def source_key(rid, row):
+    """The record's file that holds the daytime WAV: the WAV itself, the ZIP the file list names, the day's ZIP, or
+    the site's only ZIP."""
+    files = next((r["files"] for r in records() if str(r["id"]) == str(rid)), [])
+    if row.daytime_wav in files:
+        return row.daytime_wav
+    if isinstance(row.zip_key, str) and row.zip_key in files:
+        return row.zip_key
+    zips = [f for f in files if f.endswith(".zip")]
+    day = [f for f in zips if f.endswith("_2024_04_08.zip")]
+    return day[0] if day else zips[0] if len(zips) == 1 else None
+
+
 def prepare(row):
     """Fetch, spectrogram, loudness and the 4 hour pieces of one site; deletes the WAV and the 4 h spectrogram.
     Returns a status string ('ok' or the reason it failed)."""
@@ -309,23 +326,32 @@ def prepare(row):
     if not (npz.exists() and loud.exists()):
         if not wav.exists():
             rid = int(row.zenodo_record_id)
-            key = row.zip_key if isinstance(row.zip_key, str) and row.zip_key else f"ESID_{esid}_2024_04_08.zip"
-            url = f"https://zenodo.org/api/records/{rid}/files/{key}/content"
-            size = None
-            for k in range(8):
-                try:
-                    with urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers=UA), timeout=60) as r:
-                        size = int(r.headers["Content-Length"])
-                    break
-                except (urllib.error.URLError, ConnectionError, TimeoutError, OSError):
-                    time.sleep(min(300, 10 * 2 ** k))
-            if size is None:
-                return "failed: no answer from Zenodo"
-            with zipfile.ZipFile(io.BufferedReader(Tail(url, size), buffer_size=65536)) as zf:
-                zi = [z for z in zf.infolist() if z.filename.endswith(wav_name) and z.file_size > 1_000_000]
-            if not zi:
+            key = source_key(rid, row)
+            if key is None:
                 return "failed: WAV not in the ZIP"
-            got = stream_excerpt(url, zi[0], wav, SECONDS)
+            url = f"https://zenodo.org/api/records/{rid}/files/{key}/content"
+            if key == wav_name:  # the WAV is a file of the record
+                got = stream_excerpt(url, None, wav, SECONDS)
+            else:
+                size = None
+                for k in range(8):
+                    try:
+                        with urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers=UA), timeout=60) as r:
+                            size = int(r.headers["Content-Length"])
+                        break
+                    except urllib.error.HTTPError as e:
+                        if e.code == 404:
+                            return f"failed: WAV not in the ZIP ({key} not found)"
+                        time.sleep(min(300, 10 * 2 ** k))
+                    except (urllib.error.URLError, ConnectionError, TimeoutError, OSError):
+                        time.sleep(min(300, 10 * 2 ** k))
+                if size is None:
+                    return "failed: no answer from Zenodo"
+                with zipfile.ZipFile(io.BufferedReader(Tail(url, size), buffer_size=65536)) as zf:
+                    zi = [z for z in zf.infolist() if z.filename.endswith(wav_name) and z.file_size > 1_000_000]
+                if not zi:
+                    return "failed: WAV not in the ZIP"
+                got = stream_excerpt(url, zi[0], wav, SECONDS)
             if got < 0.97 * SECONDS:
                 wav.unlink()
                 return f"failed: only {got:.0f} s decoded"
