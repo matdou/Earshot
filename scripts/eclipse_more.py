@@ -132,8 +132,13 @@ def site_list():
             log(f"ESID_{esid}: no file list ({type(e).__name__})")
             continue
         seen.add(esid)
-        name, size = fl.columns[0], [c for c in fl.columns if "Bytes" in c][0]
-        notes = fl.columns[-1]
+        name, notes = fl.columns[0], fl.columns[-1]
+        by = [c for c in fl.columns if "Bytes" in c]
+        if by:
+            fl["_bytes"] = pd.to_numeric(fl[by[0]], errors="coerce")
+        else:  # some lists give KB only
+            fl["_bytes"] = pd.to_numeric(fl[[c for c in fl.columns if "KB" in c][0]], errors="coerce") * 1024
+        size = "_bytes"
         w = fl[fl[name].astype(str).str.match(r"^20240408_\d{6}\.WAV$")].copy()
         w["start"] = [int(x[9:11]) * 3600 + int(x[11:13]) * 60 + int(x[13:15]) for x in w[name]]
         w = w[(pd.to_numeric(w[size], errors="coerce") >= 1024 + 96000 * SECONDS) & w.start.between(*START_UTC)].sort_values("start")
@@ -164,7 +169,7 @@ def close_props(table, lat, lon, t0, t1):
     hours = np.zeros(PARTS, int)
     if not len(d):
         return 0, hours
-    segs = flights(d, lat, lon, half, t0 - 2300, t1 + 2300, ground_m=float(elevation(lat, lon)[0]),
+    segs = flights(d, lat, lon, half, t0 - 2300, t1 + 2300, ground_m=float(elevation(lat, lon)),
                    keep=("prop", "rotor", "unknown", "jet"))
     best = {}
     O = np.array([0.0, 0.0, 1.5])
