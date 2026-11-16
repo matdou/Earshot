@@ -70,7 +70,7 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
 
 ## Next steps
 0. Done on 2026-11-12: `results/real_flybys/flybys.csv` (116 aircraft tested at 6 sites, 31 found; place chosen
-   without the hour of the flyby) and `detection_fit.json` (`scripts/fit_real_detection.py`). Log-likelihood on
+   without the hour of the flyby) and `detection_fit.json` (`scripts/fit_real_detection.py`, since replaced by `scripts/detection_models.py`). Log-likelihood on
    these flybys: rendered law -108.5; constant -67.3; logit in log r -61.4 (AIC 126.8); + log altitude -52.8
    (AIC 111.7, BIC 119.9, best BIC); + site -49.2 (AIC 112.4). Real law in log r: 0.62 at 1 km, 0.39 at 2 km,
    0.26 at 3 km, 0.12 at 6 km (rendered: 0.92, 0.92, 0.88, 0.04). Higher aircraft are found more often at the
@@ -93,6 +93,17 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    The altitude law fits the flybys best and is the most cautious on false claims, so if a real law is adopted
    it should be this one, but only once more flybys (more placed sites) show a gain. Note: at 912 the centred
    grid confirms 3 hours of 4, the grid centred 1.5 km away 4 of 4.
+   **Model selection on the flybys** (2026-11-16, `scripts/detection_models.py`, `results/detection_models/`; 23 models,
+   leave-one-site-out log-lik): site random intercept + log r + log alt -56.5, log r + log alt -56.7, chance mixture
+   -56.7 to -57.0, 2 site classes -58.1, capped logit -58.2 (best in-sample AIC 106.4 but p_max 0.49), + speed -58.7,
+   + type (Firth; 0 of 9 helicopters) -59.3, log r x log alt -59.8, elevation instead of altitude -62.7, log r -66.4
+   (probit, cloglog the same), constant -69.8, rendered -108.5. Candidate (fewest parameters within one SE of the best):
+   **log r + log alt**, 1.01 - 2.03 log r_km + 1.58 log alt_km (se 0.54, 0.53, 0.47), i.e. the A/B altitude law; the
+   random intercept is 0.2 better (SE 0.6) and altitude absorbs most of the site variance (sigma 1.41 -> 0.49). The
+   fitted chance share goes to 0: the far finds are not explained as chance. With 116 rows and 6 sites the ranking is
+   loose: over 200 site bootstraps the candidate is picked 61 %, the random intercept 20 %, the rendered law 7 % (it
+   beats the fits at 756, 910, 917). Speed, type, interactions and site classes cannot be told apart yet. Rerun the
+   script as-is whenever `flybys.csv` grows (new numeric columns such as a background level get their own model).
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
    **Count and timing models** (done 2026-11-13, rerun 2026-11-14 after the counting fix below; `scripts/count_models.py`,
    `scripts/timing_models.py`, results in `results/count_models/`, `results/timing_models/`). Data: close prop counts per
