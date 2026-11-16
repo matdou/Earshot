@@ -15,7 +15,7 @@ Resumable driver, one line printed per finished unit. Stages (each skips what is
               4 h spectrogram (the pieces hold the same), run scripts/eclipse_joint.py --site N (results in
               results/eclipse_joint as for the pilot) and apply the pilot's rule (docs/data_science.md 4.8): placed
               when the place chosen without an hour ranks in the best 5 % of that hour's map for at least 3 hours of 4.
-              The next site is fetched while the current one is scored. Stops fetching when free space falls under
+              The next AHEAD sites are fetched while the current one is scored. Stops fetching when free space falls under
               MIN_FREE_GB. Writes results/eclipse_more/sites_run.csv.
   flybys      scripts/real_flybys.py on the pilot's 6 sites and every newly placed one (results/real_flybys/).
 
@@ -60,6 +60,7 @@ TAG, PARTS = "4h", 4
 CLOSE_M = 3000.0
 START_UTC = (11 * 3600, 19 * 3600 + 20 * 60)
 MIN_FREE_GB = 4.0
+AHEAD = 2
 PILOT_PLACED_OLD = [912, 756, 917, 910, 755, 921]  # the sites of results/real_flybys/flybys.csv before this script
 
 
@@ -404,12 +405,14 @@ def run(n, procs):
         th.start()
         return th
 
-    th = start(todo[0]) if todo else None
+    ths = {}  # fetches run AHEAD sites ahead of the scoring (the fetch, not the scoring, is the slow part)
     for i, row in enumerate(todo):
         esid, t_start = int(row.esid), time.time()
-        if th is not None:
-            th.join()
-        th = start(todo[i + 1]) if i + 1 < len(todo) else None
+        for j in range(i, min(len(todo), i + 1 + AHEAD)):
+            if j not in ths:
+                ths[j] = start(todo[j])
+        if ths[i] is not None:
+            ths[i].join()
         s = pre.get(esid, "failed")
         rec = dict(rank=int(row["rank"]), esid=esid, close_props=int(row.close_props), status=s)
         if s == "ok":
@@ -432,8 +435,6 @@ def run(n, procs):
                 f"{rec['from_reported_m']} m from the reported point; {(time.time() - t_start) / 60:.1f} min; {free_gb():.1f} GB free")
         else:
             log(f"ESID_{esid} (rank {rec['rank']}): {rec['status']}")
-    if th is not None:
-        th.join()
 
 
 def flybys(procs):
