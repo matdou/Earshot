@@ -8,7 +8,10 @@ audio therefore plays no part in where its aircraft are tested from, and a chanc
 For comparison each aircraft is also tested from the all-hours best place (`found_all`), which is biased upwards.
 
 Columns: site, hour, hex, type, kind (ICAO Doc 8643 description, e.g. L1P), range_m (slant range at closest
-approach), alt_m (above ground), speed_ms, z (best over timing shifts), shift_s, found (z > 4), found_all.
+approach), alt_m (above ground), speed_ms, z (best over timing shifts), shift_s, found (z > 4), found_all,
+elev_deg (elevation angle of the aircraft seen from the place at closest approach, atan(height / ground range)),
+bg_logpow (background of the hour: median over frames of the mean log power in BG_BAND_HZ, the band the tonal
+test reads: f0 50-300 Hz and its second harmonic).
 Writes results/real_flybys/flybys.csv and places.json (offsets in metres from the reported coordinates).
 
 Usage: python scripts/real_flybys.py [--sites 912,756,917,910,755,921] [--procs 4]
@@ -38,6 +41,16 @@ def kind(type_code):
     return f"{rec[2]}{rec[1]}{rec[0]}" if rec else ""
 
 
+BG_BAND_HZ = (50.0, 600.0)
+
+
+def background(k):
+    """Background level of hour k: median over frames of the mean log power in BG_BAND_HZ."""
+    p = J.P[k]
+    m = (p["sp"].f >= BG_BAND_HZ[0]) & (p["sp"].f <= BG_BAND_HZ[1])
+    return round(float(np.median(p["logpow"][m].mean(0))), 3)
+
+
 def tests(k, O, clock):
     """The aircraft tested in hour k from O: one dict per aircraft."""
     p = J.P[k]
@@ -50,8 +63,10 @@ def tests(k, O, clock):
         i = int(np.argmin(np.linalg.norm(seg.xyz - O, axis=1)))
         j0, j1 = max(0, i - 5), min(len(seg.t) - 1, i + 5)
         v = float(np.linalg.norm(seg.xyz[j1] - seg.xyz[j0]) / max(1.0, seg.t[j1] - seg.t[j0]))
+        dv = seg.xyz[i] - O
         rows[e[4]] = dict(hex=hx, type=typ, kind=kind(typ), range_m=round(float(e[2])), alt_m=round(float(seg.xyz[i, 2])), speed_ms=round(v, 1),
-                          z=round(float(e[1]), 2), shift_s=float(ev.SLACK_SHIFTS[int(np.argmax(e[5]))]), found=int(e[1] > L.Z_FOUND))
+                          z=round(float(e[1]), 2), shift_s=float(ev.SLACK_SHIFTS[int(np.argmax(e[5]))]), found=int(e[1] > L.Z_FOUND),
+                          elev_deg=round(float(np.degrees(np.arctan2(dv[2], np.hypot(dv[0], dv[1])))), 1))
     return rows
 
 
@@ -82,10 +97,12 @@ def main():
             json.dump(places, open(pf, "w"), indent=1)
         pl = places[str(site)]
         for k in range(n):
+            bg = background(k)
             loo = tests(k, np.array(pl["without"][k] + [1.5]), clock)
             al = tests(k, np.array(pl["all"] + [1.5]), clock)
             for src, r in loo.items():
-                out.append(dict(site=site, hour="ABCDEFGH"[k], **r, found_all=al[src]["found"] if src in al else -1))
+                el = r.pop("elev_deg")
+                out.append(dict(site=site, hour="ABCDEFGH"[k], **r, found_all=al[src]["found"] if src in al else -1, elev_deg=el, bg_logpow=bg))
         d = pd.DataFrame([r for r in out if r["site"] == site])
         print(f"{site}: {len(d)} aircraft tested, {int(d.found.sum())} found (from the all-hours place: {int((d.found_all == 1).sum())}); "
               f"places without each hour within {max(np.hypot(*(np.array(w) - pl['all'])) for w in pl['without']):.0f} m of the all-hours place", flush=True)
