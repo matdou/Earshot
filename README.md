@@ -83,9 +83,15 @@ for at least three of its four hours (by luck: about 1 site in 2,000):
 | 921 | propeller aircraft, most of them missed | 250 m from the reported coordinates; not counted as placed | best 0.2 %, two hours of four |
 | 8 others | little or nothing | not placed, and nothing claimed | hours do not confirm one another |
 
+**More sites** (`scripts/eclipse_more.py`, `results/eclipse_more/`). The 98 other sites of the dataset were ranked
+by propeller traffic within 3 km, from ADS-B alone, and the 20 busiest run the same way: 7 more placed. With
+them, 292 real flybys at 13 sites (70 found) feed the search for the detection model
+(`scripts/detection_models.py`, leave-one-site-out likelihood): distance and altitude carry it; aircraft type,
+speed, background level and site effects add nothing measurable yet.
+
 **A/B test of the detection law** (`scripts/ab_detection_law.py`, `results/ab_law/`). On 116 real flybys at six
 of these sites the law fitted on rendered audio has log-likelihood -108.5; a logit in log r fitted on them has
--61.4 (0.62 at 1 km, 0.39 at 2 km, 0.12 at 6 km), and adding altitude -52.8 (`scripts/fit_real_detection.py`).
+-61.4 (0.62 at 1 km, 0.39 at 2 km, 0.12 at 6 km), and adding altitude -52.8 (`scripts/detection_models.py`).
 Rerunning the 14 sites with the real law, each time fitted without the site under test: 6 sites placed against 5
 (921 becomes the sixth), 24 hours of 56 confirmed against 21 (4 hours gained, 1 lost; sign test p = 0.38, so not
 yet a proven gain). With altitude added (fitted the same way): the same 6 sites, 23 hours (3 gained, 1 lost), and
