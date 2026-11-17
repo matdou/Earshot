@@ -115,6 +115,12 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    (site random intercept LRT p 0.29). Bootstrap: candidate 26 %, same with rendered chance rate 27 %, capped 22 %,
    + not-piston 12 %: altitude is settled, the form (cap or not) is not. Next: sites 21-40 of the candidates
    (disk: 6 GB free, delete raw audio first), then the end-to-end test of the winner on all sites.
+   **Update 2026-11-17, end-to-end test on 34 sites** (`ab_detection_law.py --law altitude`, refitted on 292 rows,
+   `results/ab_law_alt292/`, `rank_eval_alt292/`, `locate_eval_alt292/`). Placed 12 against 12 for the rendered law
+   (gained 921, 835, 861; lost 918, 53, 146; sign test p = 1), hours 51 against 53. Rendered cases: 10/10 true
+   supported, 2/120 false; locate 9/10 (ames_ia lost, median error 90 m), 9/10 wrong starts rejected (Chicago again).
+   Not adopted. The detection law is not what limits placing; look at detection (z threshold on faint real
+   flybys) or which hours have enough traffic before refining the law further.
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
    **Count and timing models** (done 2026-11-13, rerun 2026-11-14 after the counting fix below; `scripts/count_models.py`,
    `scripts/timing_models.py`, results in `results/count_models/`, `results/timing_models/`). Data: close prop counts per

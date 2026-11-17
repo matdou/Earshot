@@ -97,6 +97,10 @@ Rerunning the 14 sites with the real law, each time fitted without the site unde
 yet a proven gain). With altitude added (fitted the same way): the same 6 sites, 23 hours (3 gained, 1 lost), and
 on rendered cases 2 of 120 false claims supported (4 with log r) but ames_ia lost by both real laws. The score
 keeps the rendered law: neither real law is yet a clear gain.
+Refitted on the 292 flybys and rerun on all 34 sites (`results/ab_law_alt292/`): 12 placed either way (3
+gained: 921, 835, 861; 3 lost: 918, 53, 146; sign test p = 1), 51 hours against 53. Rendered cases: 10 of 10 true
+hours supported, 2 of 120 false; locate 9 of 10 (ames_ia lost again, median error 90 m), 9 of 10 wrong starts
+rejected. A far better likelihood on flybys does not place more sites: the rendered law stays.
 
 **5 of 14 sites placed**, four of them within 500 m of the coordinates the volunteers gave. The command line on
 the four-hour file of 912, search box centred 1.5 km from the reported point:
