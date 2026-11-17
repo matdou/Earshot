@@ -70,7 +70,7 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
 
 ## Next steps
 0. Done on 2026-11-12: `results/real_flybys/flybys.csv` (116 aircraft tested at 6 sites, 31 found; place chosen
-   without the hour of the flyby) and `detection_fit.json` (`scripts/fit_real_detection.py`, since replaced by `scripts/detection_models.py`). Log-likelihood on
+   without the hour of the flyby) and `detection_fit.json` (since replaced by `scripts/detection_models.py`). Log-likelihood on
    these flybys: rendered law -108.5; constant -67.3; logit in log r -61.4 (AIC 126.8); + log altitude -52.8
    (AIC 111.7, BIC 119.9, best BIC); + site -49.2 (AIC 112.4). Real law in log r: 0.62 at 1 km, 0.39 at 2 km,
    0.26 at 3 km, 0.12 at 6 km (rendered: 0.92, 0.92, 0.88, 0.04). Higher aircraft are found more often at the
@@ -104,6 +104,17 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    loose: over 200 site bootstraps the candidate is picked 61 %, the random intercept 20 %, the rendered law 7 % (it
    beats the fits at 756, 910, 917). Speed, type, interactions and site classes cannot be told apart yet. Rerun the
    script as-is whenever `flybys.csv` grows (new numeric columns such as a background level get their own model).
+   **Update 2026-11-17, more sites** (`scripts/eclipse_more.py`: `candidates`, `run --n 20`, `flybys`; all
+   resumable). The 98 unused Eclipse sites were ranked by close propeller traffic from ADS-B alone
+   (`results/eclipse_more/candidates.csv`); the 20 busiest were run: 7 placed (115, 53, 918, 121, 928, 865, 146;
+   `sites_run.csv`). Traffic-selected, so 7 of 20 says nothing about a random site. `flybys.csv` now has 292
+   aircraft at 13 sites, 70 found (pilot rows unchanged; new columns elev_deg, bg_logpow). Model ladder rerun:
+   same candidate, **log r + log alt**: 1.11 - 1.94 log r_km + 1.09 log alt_km (se 0.34, 0.30, 0.21), CV -129.1
+   against log r -145.3, constant -162.3, rendered -240.8. Best CV is the capped logit with altitude (-128.3, AIC
+   249.3 against 256.3), within one SE. Speed, type, background level, interaction, site effects: nothing
+   (site random intercept LRT p 0.29). Bootstrap: candidate 26 %, same with rendered chance rate 27 %, capped 22 %,
+   + not-piston 12 %: altitude is settled, the form (cap or not) is not. Next: sites 21-40 of the candidates
+   (disk: 6 GB free, delete raw audio first), then the end-to-end test of the winner on all sites.
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
    **Count and timing models** (done 2026-11-13, rerun 2026-11-14 after the counting fix below; `scripts/count_models.py`,
    `scripts/timing_models.py`, results in `results/count_models/`, `results/timing_models/`). Data: close prop counts per
