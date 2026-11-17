@@ -1,0 +1,471 @@
+{
+  "n_sites": 13,
+  "n_episodes": 52,
+  "total_finds": 70,
+  "good_place_sites": [
+    115,
+    865,
+    912,
+    921
+  ],
+  "good_place_threshold_finds": 6.0,
+  "units": "t in hours; lengths in minutes",
+  "by_k": {
+    "k=1": {
+      "censored_count": 14,
+      "models": [
+        {
+          "target_k": 1,
+          "model": "exponential",
+          "parameters_count": 1,
+          "loglik": -49.795,
+          "aic": 101.59,
+          "bic": 103.54,
+          "converged": true,
+          "params": {
+            "lam": 0.75031
+          },
+          "minutes_random_place": {
+            "50%": 55.4,
+            "80%": 128.7,
+            "95%": 239.6
+          },
+          "minutes_good_place": {
+            "50%": 19.4,
+            "80%": 45.1,
+            "95%": 84.0
+          },
+          "good_place_params": {
+            "lam": 2.14007
+          }
+        },
+        {
+          "target_k": 1,
+          "model": "Weibull",
+          "parameters_count": 2,
+          "loglik": -45.077,
+          "aic": 94.15,
+          "bic": 98.06,
+          "converged": true,
+          "params": {
+            "lam": 1.01082,
+            "c": 0.39506
+          },
+          "minutes_random_place": {
+            "50%": 23.1,
+            "80%": 194.7,
+            "95%": 938.6
+          },
+          "minutes_good_place": {
+            "50%": 43.0,
+            "80%": 55.5,
+            "95%": 67.0
+          },
+          "good_place_params": {
+            "lam": 2.07942,
+            "c": 3.30285
+          }
+        },
+        {
+          "target_k": 1,
+          "model": "exponential-gamma (Pareto II)",
+          "parameters_count": 2,
+          "loglik": -44.98,
+          "aic": 93.96,
+          "bic": 97.86,
+          "converged": true,
+          "params": {
+            "r": 0.5599,
+            "alpha": 0.19771
+          },
+          "minutes_random_place": {
+            "50%": 29.0,
+            "80%": 198.3,
+            "95%": 2487.6
+          },
+          "minutes_good_place": {
+            "50%": 19.4,
+            "80%": 45.1,
+            "95%": 84.0
+          },
+          "good_place_params": {
+            "r": 2999160.20867,
+            "alpha": 1401395.80953
+          },
+          "top_quartile_of_mixing_rate": 3.8099,
+          "minutes_top_quartile_of_mixing": {
+            "50%": 5.7,
+            "80%": 14.6,
+            "95%": 30.0
+          }
+        },
+        {
+          "target_k": 1,
+          "model": "Weibull-gamma",
+          "parameters_count": 3,
+          "loglik": -44.961,
+          "aic": 95.92,
+          "bic": 101.77,
+          "converged": true,
+          "params": {
+            "r": 0.10166,
+            "alpha": 5e-05,
+            "c": 4.9489
+          },
+          "minutes_random_place": {
+            "50%": 32.2,
+            "80%": 198.8,
+            "95%": 3126.6
+          },
+          "minutes_good_place": {
+            "50%": 52.5,
+            "80%": 58.0,
+            "95%": 63.3
+          },
+          "good_place_params": {
+            "r": 2.91214,
+            "alpha": 0.95946,
+            "c": 10.19556
+          },
+          "top_quartile_of_mixing_rate": 742.2926,
+          "minutes_top_quartile_of_mixing": {
+            "50%": 10.2,
+            "80%": 13.3,
+            "95%": 16.3
+          }
+        }
+      ],
+      "lrt": [
+        {
+          "restricted": "exponential",
+          "general": "Weibull",
+          "lr": 9.44,
+          "df": 1,
+          "p": 0.002127670421667308,
+          "kind": "regular"
+        },
+        {
+          "restricted": "exponential",
+          "general": "exponential-gamma (Pareto II)",
+          "lr": 9.63,
+          "df": 1,
+          "p": 0.0009571230434878955,
+          "kind": "boundary"
+        },
+        {
+          "restricted": "Weibull",
+          "general": "Weibull-gamma",
+          "lr": 0.23,
+          "df": 1,
+          "p": 0.31502240389754466,
+          "kind": "boundary"
+        },
+        {
+          "restricted": "exponential-gamma (Pareto II)",
+          "general": "Weibull-gamma",
+          "lr": 0.04,
+          "df": 1,
+          "p": 0.8454431393963098,
+          "kind": "regular"
+        }
+      ],
+      "best_aic": "exponential-gamma (Pareto II)",
+      "best_bic": "exponential-gamma (Pareto II)",
+      "km_minutes": [
+        60.0,
+        120.0,
+        180.0,
+        240.0
+      ],
+      "km_all": [
+        0.3654,
+        0.253,
+        0.2024,
+        0.2024
+      ],
+      "km_good_places": [
+        0.125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fitted_survival_at_km_times": {
+        "exponential": [
+          0.4722,
+          0.223,
+          0.1053,
+          0.0497
+        ],
+        "Weibull": [
+          0.3639,
+          0.2647,
+          0.2101,
+          0.1741
+        ],
+        "exponential-gamma (Pareto II)": [
+          0.3647,
+          0.2596,
+          0.2105,
+          0.1807
+        ],
+        "Weibull-gamma": [
+          0.3654,
+          0.2578,
+          0.2102,
+          0.1819
+        ]
+      },
+      "km_minutes_to_reach": {
+        "random_site": {
+          "50%": 60.0,
+          "80%": null,
+          "95%": null
+        },
+        "good_site": {
+          "50%": 60.0,
+          "80%": 60.0,
+          "95%": 120.0
+        }
+      }
+    },
+    "k=3": {
+      "censored_count": 22,
+      "models": [
+        {
+          "target_k": 3,
+          "model": "exponential",
+          "parameters_count": 1,
+          "loglik": -58.833,
+          "aic": 119.67,
+          "bic": 121.62,
+          "converged": true,
+          "params": {
+            "lam": 1.30801
+          },
+          "minutes_random_place": {
+            "50%": 122.7,
+            "80%": 196.3,
+            "95%": 288.8
+          },
+          "minutes_good_place": {
+            "50%": 62.0,
+            "80%": 99.2,
+            "95%": 146.0
+          },
+          "good_place_params": {
+            "lam": 2.58766
+          }
+        },
+        {
+          "target_k": 3,
+          "model": "Weibull",
+          "parameters_count": 2,
+          "loglik": -58.453,
+          "aic": 120.91,
+          "bic": 124.81,
+          "converged": true,
+          "params": {
+            "lam": 1.43893,
+            "c": 0.86962
+          },
+          "minutes_random_place": {
+            "50%": 122.4,
+            "80%": 210.1,
+            "95%": 327.5
+          },
+          "minutes_good_place": {
+            "50%": 63.6,
+            "80%": 72.9,
+            "95%": 81.5
+          },
+          "good_place_params": {
+            "lam": 2.19148,
+            "c": 3.44812
+          }
+        },
+        {
+          "target_k": 3,
+          "model": "exponential-gamma (Pareto II)",
+          "parameters_count": 2,
+          "loglik": -58.443,
+          "aic": 120.89,
+          "bic": 124.79,
+          "converged": true,
+          "params": {
+            "r": 8.36021,
+            "alpha": 6.04266
+          },
+          "minutes_random_place": {
+            "50%": 120.8,
+            "80%": 212.2,
+            "95%": 352.6
+          },
+          "minutes_good_place": {
+            "50%": 62.0,
+            "80%": 99.2,
+            "95%": 146.0
+          },
+          "good_place_params": {
+            "r": 475443.86964,
+            "alpha": 183752.4628
+          },
+          "top_quartile_of_mixing_rate": 1.6695,
+          "minutes_top_quartile_of_mixing": {
+            "50%": 79.8,
+            "80%": 129.8,
+            "95%": 194.2
+          }
+        },
+        {
+          "target_k": 3,
+          "model": "Weibull-gamma",
+          "parameters_count": 3,
+          "loglik": -58.442,
+          "aic": 122.88,
+          "bic": 128.74,
+          "converged": true,
+          "params": {
+            "r": 11.38177,
+            "alpha": 8.14195,
+            "c": 0.96538
+          },
+          "minutes_random_place": {
+            "50%": 121.2,
+            "80%": 211.8,
+            "95%": 346.5
+          },
+          "minutes_good_place": {
+            "50%": 61.7,
+            "80%": 66.3,
+            "95%": 71.1
+          },
+          "good_place_params": {
+            "r": 3.8987,
+            "alpha": 1.72455,
+            "c": 9.28277
+          },
+          "top_quartile_of_mixing_rate": 1.6508,
+          "minutes_top_quartile_of_mixing": {
+            "50%": 83.7,
+            "80%": 137.9,
+            "95%": 208.6
+          }
+        }
+      ],
+      "lrt": [
+        {
+          "restricted": "exponential",
+          "general": "Weibull",
+          "lr": 0.76,
+          "df": 1,
+          "p": 0.38332852264818107,
+          "kind": "regular"
+        },
+        {
+          "restricted": "exponential",
+          "general": "exponential-gamma (Pareto II)",
+          "lr": 0.78,
+          "df": 1,
+          "p": 0.18857056989350413,
+          "kind": "boundary"
+        },
+        {
+          "restricted": "Weibull",
+          "general": "Weibull-gamma",
+          "lr": 0.02,
+          "df": 1,
+          "p": 0.44104354973113086,
+          "kind": "boundary"
+        },
+        {
+          "restricted": "exponential-gamma (Pareto II)",
+          "general": "Weibull-gamma",
+          "lr": 0.0,
+          "df": 1,
+          "p": 0.9643294082703616,
+          "kind": "regular"
+        }
+      ],
+      "best_aic": "exponential",
+      "best_bic": "exponential",
+      "km_minutes": [
+        60.0,
+        120.0,
+        180.0,
+        240.0
+      ],
+      "km_all": [
+        0.8269,
+        0.5012,
+        0.2864,
+        0.1432
+      ],
+      "km_good_places": [
+        0.625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fitted_survival_at_km_times": {
+        "exponential": [
+          0.8553,
+          0.5144,
+          0.2494,
+          0.1064
+        ],
+        "Weibull": [
+          0.824,
+          0.5111,
+          0.2786,
+          0.1422
+        ],
+        "exponential-gamma (Pareto II)": [
+          0.8272,
+          0.5037,
+          0.2778,
+          0.1508
+        ],
+        "Weibull-gamma": [
+          0.8262,
+          0.5055,
+          0.2782,
+          0.149
+        ]
+      },
+      "km_minutes_to_reach": {
+        "random_site": {
+          "50%": 180.0,
+          "80%": 240.0,
+          "95%": null
+        },
+        "good_site": {
+          "50%": 120.0,
+          "80%": 120.0,
+          "95%": 120.0
+        }
+      }
+    }
+  },
+  "comparison_real_vs_adsb": {
+    "k=1": {
+      "exponential_rate_finds_per_hr": 0.75031,
+      "exponential_rate_adsb_per_hr": 1.01569,
+      "weibull_shape_c_real": 0.39506,
+      "weibull_shape_c_adsb": 0.62007,
+      "median_min_real_find": 55.4,
+      "median_min_adsb_pass": 40.9,
+      "p95_min_real_find": 239.6,
+      "p95_min_adsb_pass": 177.0
+    },
+    "k=3": {
+      "exponential_rate_finds_per_hr": 1.30801,
+      "exponential_rate_adsb_per_hr": 1.36485,
+      "weibull_shape_c_real": 0.86962,
+      "weibull_shape_c_adsb": 0.56524,
+      "median_min_real_find": 122.7,
+      "median_min_adsb_pass": 117.6,
+      "p95_min_real_find": 288.8,
+      "p95_min_adsb_pass": 276.8
+    }
+  }
+}
