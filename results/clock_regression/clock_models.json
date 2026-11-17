@@ -1,0 +1,139 @@
+{
+  "n_finds": 70,
+  "n_sites": 11,
+  "sites": [
+    53,
+    115,
+    121,
+    756,
+    865,
+    910,
+    912,
+    917,
+    918,
+    921,
+    928
+  ],
+  "models": [
+    {
+      "model": "M1: Pooled Constant Offset",
+      "parameters": 1,
+      "residual_df": 69,
+      "rss": 842.34,
+      "sigma": 3.494,
+      "r2": 0.0,
+      "adj_r2": 0.0,
+      "loglik": -186.39,
+      "aic": 376.79,
+      "bic": 381.29,
+      "description": "Global offset = +0.371 s"
+    },
+    {
+      "model": "M2: Site Fixed Intercepts",
+      "parameters": 11,
+      "residual_df": 59,
+      "rss": 627.24,
+      "sigma": 3.261,
+      "r2": 0.2554,
+      "adj_r2": 0.1291,
+      "loglik": -176.08,
+      "aic": 376.15,
+      "bic": 403.13,
+      "description": "Station-specific initial offsets (no drift)"
+    },
+    {
+      "model": "M3: Common Linear Drift",
+      "parameters": 12,
+      "residual_df": 58,
+      "rss": 623.6,
+      "sigma": 3.279,
+      "r2": 0.2597,
+      "adj_r2": 0.1193,
+      "loglik": -175.87,
+      "aic": 377.74,
+      "bic": 406.97,
+      "description": "Site offsets + drift delta = -0.267 s/h (-74.2 ppm)"
+    },
+    {
+      "model": "M4: Site-Specific Linear Drift",
+      "parameters": 22,
+      "residual_df": 48,
+      "rss": 507.57,
+      "sigma": 3.252,
+      "r2": 0.3974,
+      "adj_r2": 0.1338,
+      "loglik": -168.67,
+      "aic": 383.33,
+      "bic": 435.05,
+      "description": "Independent slope and intercept per site"
+    },
+    {
+      "model": "M5: Empirical Bayes Shrinkage",
+      "parameters": 22,
+      "residual_df": 48,
+      "rss": 640.56,
+      "sigma": 3.653,
+      "r2": 0.2395,
+      "adj_r2": -0.0932,
+      "loglik": -176.81,
+      "aic": 399.62,
+      "bic": 451.34,
+      "description": "Shrunk slopes (prior mean = +0.310 s/h, tau2 = 0.000)"
+    },
+    {
+      "model": "M6: Robust Huber M-Estimation",
+      "parameters": 12,
+      "residual_df": 58,
+      "rss": 626.33,
+      "sigma": 1.987,
+      "r2": 0.2564,
+      "adj_r2": 0.1154,
+      "loglik": -170.85,
+      "aic": 178.5,
+      "bic": 198.81,
+      "description": "Huber c=1.345, robust drift = -0.233 s/h"
+    }
+  ],
+  "hypothesis_tests": {
+    "site_intercepts_f_test": {
+      "null_model": "M1",
+      "alt_model": "M2",
+      "f_stat": 2.0233,
+      "df_num": 10,
+      "df_denom": 59,
+      "p_value": 0.04668519413084993,
+      "significant_at_05": true
+    },
+    "common_drift_f_test": {
+      "null_model": "M2",
+      "alt_model": "M3",
+      "f_stat": 0.339,
+      "df_num": 1,
+      "df_denom": 58,
+      "p_value": 0.5626412891268779,
+      "significant_at_05": false,
+      "drift_s_per_h": -0.2672,
+      "drift_se": 0.4588,
+      "drift_ci_95": [
+        -1.1665,
+        0.6321
+      ],
+      "drift_ppm": -74.21
+    },
+    "site_slopes_f_test": {
+      "null_model": "M2",
+      "alt_model": "M4",
+      "f_stat": 1.0289,
+      "df_num": 11,
+      "df_denom": 48,
+      "p_value": 0.4367444552766466,
+      "significant_at_05": false
+    }
+  },
+  "eb_prior": {
+    "mean_slope_s_per_h": 0.3095,
+    "var_slope": 0.0001
+  },
+  "best_aic_model": "M6: Robust Huber M-Estimation",
+  "best_bic_model": "M6: Robust Huber M-Estimation"
+}

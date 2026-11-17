@@ -1,0 +1,7 @@
+model,parameters,residual_df,rss,sigma,r2,adj_r2,loglik,aic,bic,description
+M1: Pooled Constant Offset,1,69,842.34,3.494,0.0,0.0,-186.39,376.79,381.29,Global offset = +0.371 s
+M2: Site Fixed Intercepts,11,59,627.24,3.261,0.2554,0.1291,-176.08,376.15,403.13,Station-specific initial offsets (no drift)
+M3: Common Linear Drift,12,58,623.6,3.279,0.2597,0.1193,-175.87,377.74,406.97,Site offsets + drift delta = -0.267 s/h (-74.2 ppm)
+M4: Site-Specific Linear Drift,22,48,507.57,3.252,0.3974,0.1338,-168.67,383.33,435.05,Independent slope and intercept per site
+M5: Empirical Bayes Shrinkage,22,48,640.56,3.653,0.2395,-0.0932,-176.81,399.62,451.34,"Shrunk slopes (prior mean = +0.310 s/h, tau2 = 0.000)"
+M6: Robust Huber M-Estimation,12,58,626.33,1.987,0.2564,0.1154,-170.85,178.5,198.81,"Huber c=1.345, robust drift = -0.233 s/h"
