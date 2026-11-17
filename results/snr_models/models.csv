@@ -1,0 +1,8 @@
+model,p,rss,sigma,r2,adj_r2,loglik,aic,bic,key_finding
+M1: Constant Baseline,1,1863.1,2.53,0.0,0.0,-684.91,1373.81,1381.17,Mean Doppler SNR z = 2.62
+M2: Geometric Spreading (log r),2,1528.0,2.295,0.1799,0.1771,-655.95,1317.91,1328.94,decay = -1.860 / log(km); 50% detection radius R* = 1.57 km
+M3: Geometric + Absorption (log r + r),3,1519.0,2.293,0.1847,0.1791,-655.09,1318.17,1332.88,"log r coef = -0.864, linear absorption = -0.370/km"
+"M4: Acoustic Environment (alt, elev, bg)",6,1349.7,2.172,0.2756,0.2629,-637.84,1289.68,1315.42,Altitude gain +0.464*log(alt); background penalty -0.293*bg
+M5: Environment + Engine Class,8,1326.2,2.161,0.2882,0.2706,-635.28,1288.56,1321.65,"Turboprop shift = -0.654, Heli shift = -0.075"
+M6: Site Fixed Effects,17,1200.2,2.089,0.3558,0.3183,-620.7,1277.4,1343.59,Station-level ambient differences (R2 = 0.356)
+M7: Robust Huber M-Estimation,6,1364.9,1.745,0.2674,0.2546,-639.48,1292.96,1318.69,Huber robust sigma = 1.745 s

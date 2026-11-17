@@ -1,0 +1,116 @@
+{
+  "n_flybys": 292,
+  "n_sites": 13,
+  "models": [
+    {
+      "model": "M1: Constant Baseline",
+      "p": 1,
+      "rss": 1863.1,
+      "sigma": 2.53,
+      "r2": 0.0,
+      "adj_r2": 0.0,
+      "loglik": -684.91,
+      "aic": 1373.81,
+      "bic": 1381.17,
+      "key_finding": "Mean Doppler SNR z = 2.62"
+    },
+    {
+      "model": "M2: Geometric Spreading (log r)",
+      "p": 2,
+      "rss": 1528.0,
+      "sigma": 2.295,
+      "r2": 0.1799,
+      "adj_r2": 0.1771,
+      "loglik": -655.95,
+      "aic": 1317.91,
+      "bic": 1328.94,
+      "key_finding": "decay = -1.860 / log(km); 50% detection radius R* = 1.57 km"
+    },
+    {
+      "model": "M3: Geometric + Absorption (log r + r)",
+      "p": 3,
+      "rss": 1519.0,
+      "sigma": 2.293,
+      "r2": 0.1847,
+      "adj_r2": 0.1791,
+      "loglik": -655.09,
+      "aic": 1318.17,
+      "bic": 1332.88,
+      "key_finding": "log r coef = -0.864, linear absorption = -0.370/km"
+    },
+    {
+      "model": "M4: Acoustic Environment (alt, elev, bg)",
+      "p": 6,
+      "rss": 1349.7,
+      "sigma": 2.172,
+      "r2": 0.2756,
+      "adj_r2": 0.2629,
+      "loglik": -637.84,
+      "aic": 1289.68,
+      "bic": 1315.42,
+      "key_finding": "Altitude gain +0.464*log(alt); background penalty -0.293*bg"
+    },
+    {
+      "model": "M5: Environment + Engine Class",
+      "p": 8,
+      "rss": 1326.2,
+      "sigma": 2.161,
+      "r2": 0.2882,
+      "adj_r2": 0.2706,
+      "loglik": -635.28,
+      "aic": 1288.56,
+      "bic": 1321.65,
+      "key_finding": "Turboprop shift = -0.654, Heli shift = -0.075"
+    },
+    {
+      "model": "M6: Site Fixed Effects",
+      "p": 17,
+      "rss": 1200.2,
+      "sigma": 2.089,
+      "r2": 0.3558,
+      "adj_r2": 0.3183,
+      "loglik": -620.7,
+      "aic": 1277.4,
+      "bic": 1343.59,
+      "key_finding": "Station-level ambient differences (R2 = 0.356)"
+    },
+    {
+      "model": "M7: Robust Huber M-Estimation",
+      "p": 6,
+      "rss": 1364.9,
+      "sigma": 1.745,
+      "r2": 0.2674,
+      "adj_r2": 0.2546,
+      "loglik": -639.48,
+      "aic": 1292.96,
+      "bic": 1318.69,
+      "key_finding": "Huber robust sigma = 1.745 s"
+    }
+  ],
+  "hypothesis_tests": {
+    "geometric_spreading_f_test": {
+      "f_stat": 63.6094,
+      "p_value": 3.530509218307998e-14,
+      "significant": true,
+      "decay_rate_per_log_km": -1.8596,
+      "r_star_50pct_threshold_km": 1.567
+    },
+    "atmospheric_absorption_f_test": {
+      "f_stat": 1.719,
+      "p_value": 0.19085878995968453,
+      "significant": false
+    },
+    "acoustic_environment_f_test": {
+      "f_stat": 11.953,
+      "p_value": 2.1401592598113695e-07,
+      "significant": true
+    },
+    "site_fixed_effects_f_test": {
+      "f_stat": 3.114,
+      "p_value": 0.0005661220373600617,
+      "significant": true
+    }
+  },
+  "best_aic_model": "M6: Site Fixed Effects",
+  "best_bic_model": "M4: Acoustic Environment (alt, elev, bg)"
+}
