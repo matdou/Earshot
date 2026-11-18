@@ -16,8 +16,9 @@ found under the same law (from the place chosen without the hour).
 
 Models: logit of confirmed on the covariates, fitted by ML; SEs clustered by site (sandwich, G/(G-1)); leave-one-site-
 out log-loss and AUC against a constant. Chosen: the fewest parameters whose CV log-loss is within one SE of the best
-(SE over sites of the paired per-site difference). Failure decomposition and decision curve use the chosen model's
-held-out predictions.
+(SE over sites of the paired per-site difference). Since the hour is judged from the place its 3 other hours choose,
+their traffic (`others`) is a covariate too. Failure decomposition and decision curve use the held-out predictions
+of the best traffic model (the chosen one may be the constant), and a physical split: exp_found < 1.
 
 Covariates per site are cached in data/triage/ (resumable; one line printed per site). Coordinates never leave it.
 Writes results/triage/{site_hours.csv, summary.json, fig_calibration.png, fig_decision.png}.
@@ -143,6 +144,11 @@ MODELS = {  # name: covariate columns (after transformation below); constant alw
     "log1p n2 + log1p jets2": ["l_n2", "l_jets2"],
     "log1p exp_found": ["l_exp"],
     "log1p exp_found + bg": ["l_exp", "bg"],
+    "log1p others n2": ["o_n2"],
+    "log1p others exp_found": ["o_exp"],
+    "log1p n2 + log1p others n2": ["l_n2", "o_n2"],
+    "log1p exp_found + log1p others exp_found": ["l_exp", "o_exp"],
+    "log1p exp + others exp + jets": ["l_exp", "o_exp", "l_jets2", "o_jets2"],
 }
 
 
@@ -180,6 +186,9 @@ def main():
         d[f"l_{c}"] = np.log1p(d[c])
     d["l_rmin"] = np.log(np.maximum(d.r_min_km, 0.05))
     d["l_exp"] = np.log1p(d.exp_found)
+    # the hour is judged from the place the other 3 hours choose: their traffic matters too
+    for c, o in (("n2", "o_n2"), ("exp_found", "o_exp"), ("jets2", "o_jets2")):
+        d[o] = np.log1p(d.groupby("site")[c].transform("sum") - d[c])
     y, grp = d.confirmed.values.astype(float), d.site.values
 
     # ---- fits and leave-one-site-out CV
@@ -218,16 +227,22 @@ def main():
 
     # ---- failure decomposition (held-out predictions of the chosen model)
     LOW = 0.2
+    traffic = best if best != "constant" else min((n for n in res if n != "constant"), key=lambda n: res[n]["cv_logloss"])
+    d["p_cv_traffic"] = cvp[traffic].round(4)
     fail = d[d.confirmed == 0]
-    low = fail[fail.p_cv < LOW]
-    rich = fail[fail.p_cv >= LOW]
+    phys = dict(rule="exp_found < 1 (fewer than one find expected under the real-flyby law)",
+                **{g: dict(hours=int(m.sum()), confirmed=int(d.confirmed[m].sum()), unconfirmed=int((m & (d.confirmed == 0)).sum()))
+                   for g, m in (("too_little", d.exp_found < 1), ("enough", d.exp_found >= 1))})
+    print(f"physical split: {phys}")
+    low = fail[fail.p_cv_traffic < LOW]
+    rich = fail[fail.p_cv_traffic >= LOW]
     rc = rich[rich.fb_tested.notna()]
     conf_c = d[(d.confirmed == 1) & d.fb_tested.notna()]
-    deco = dict(threshold_p=LOW, hours=len(d), confirmed=int(y.sum()), unconfirmed=len(fail),
+    deco = dict(model=traffic, threshold_p=LOW, physical=phys, hours=len(d), confirmed=int(y.sum()), unconfirmed=len(fail),
                 too_little_traffic=len(low), enough_traffic=len(rich),
                 share_too_little=round(len(low) / len(fail), 3),
                 too_little_had_n2_zero=int((low.n2 == 0).sum()),
-                confirmed_with_p_below=int(((d.confirmed == 1) & (d.p_cv < LOW)).sum()),
+                confirmed_with_p_below=int(((d.confirmed == 1) & (d.p_cv_traffic < LOW)).sum()),
                 enough_traffic_at_flyby_sites=dict(hours=len(rc), tested=int(rc.fb_tested.sum()), found=int(rc.fb_found.sum()),
                                                    expected=round(float(rc.fb_expected.sum()), 1),
                                                    hours_found_lt_expected=int((rc.fb_found < rc.fb_expected).sum())),
@@ -240,24 +255,34 @@ def main():
           f"confirmed hours at flyby sites: {deco['confirmed_at_flyby_sites']}")
 
     # ---- decision curve: analyse only hours with held-out P >= t
-    ts = np.unique(np.r_[0.0, d.p_cv.values])
-    curve = [dict(t=float(t), analysed=float((d.p_cv >= t).mean()), caught=float(((d.p_cv >= t) & (d.confirmed == 1)).sum() / y.sum())) for t in ts]
+    pc = d.p_cv_traffic  # the chosen model may be the constant, whose curve is the diagonal
+    ts = np.unique(np.r_[0.0, pc.values])
+    curve = [dict(t=float(t), analysed=float((pc >= t).mean()), caught=float(((pc >= t) & (d.confirmed == 1)).sum() / y.sum())) for t in ts]
     keep90 = max((c for c in curve if c["caught"] >= 0.9), key=lambda c: c["t"])
     print(f"keep 90 % of confirmations: analyse hours with P >= {keep90['t']:.3f}: {keep90['analysed']:.0%} of hours analysed, "
           f"{keep90['caught']:.0%} of confirmations caught")
 
     # ---- calibration (held-out), deciles-ish bins
-    bins = np.quantile(d.p_cv, np.linspace(0, 1, 6)); bins[-1] += 1e-9
-    cal = [dict(lo=round(float(lo), 3), hi=round(float(hi), 3), n=int(m.sum()), mean_p=round(float(d.p_cv[m].mean()), 3),
+    bins = np.quantile(pc, np.linspace(0, 1, 6)); bins[-1] += 1e-9
+    cal = [dict(lo=round(float(lo), 3), hi=round(float(hi), 3), n=int(m.sum()), mean_p=round(float(pc[m].mean()), 3),
                 observed=round(float(d.confirmed[m].mean()), 3))
-           for lo, hi in zip(bins[:-1], bins[1:]) for m in [(d.p_cv >= lo) & (d.p_cv < hi)] if m.sum()]
+           for lo, hi in zip(bins[:-1], bins[1:]) for m in [(pc >= lo) & (pc < hi)] if m.sum()]
 
+    # the outcome is a site property: hours confirmed per site against independent hours at the overall rate
+    from scipy.stats import binom
+    hs = d.groupby("site").confirmed.sum()
+    site_level = dict(hours_per_site={int(k): int(v) for k, v in hs.value_counts().sort_index().items()},
+                      expected_if_independent={k: round(float(len(hs) * binom.pmf(k, 4, y.mean())), 1) for k in range(5)},
+                      placed_sites=int((hs >= 3).sum()),
+                      auc_site_exp_found_for_placed=round(auc((hs >= 3).astype(int).values, d.groupby("site").exp_found.sum().values), 3))
+    print(f"site level: {site_level}")
     cols = ["site", "hour", "confirmed", "rank", "n1", "n2", "n3", "jets2", "r_min_km", "alt_min_m", "exp_found", "bg",
-            "fb_tested", "fb_found", "fb_expected", "p_fit", "p_cv"]
+            "fb_tested", "fb_found", "fb_expected", "p_fit", "p_cv", "p_cv_traffic"]
     d[cols].to_csv(OUT / "site_hours.csv", index=False)
     json.dump(dict(rule=f"hour confirmed when ranks_a <= {CONFIRM_P} (results/ab_law_alt292/summary.json, arm A)",
-                   n_hours=len(d), n_sites=len(sites), confirmed=int(y.sum()), chosen=chosen, best_cv=best, models=res,
-                   failures=deco, keep_90=keep90, calibration=cal, decision_curve=curve), open(OUT / "summary.json", "w"), indent=1)
+                   n_hours=len(d), n_sites=len(sites), confirmed=int(y.sum()), chosen=chosen, best_cv=best, traffic_model=traffic,
+                   note="constant model's leave-one-site-out AUC is an artefact (held-out rate is lower where the site confirms more); read it as 0.5", models=res,
+                   site_level=site_level, failures=deco, keep_90=keep90, calibration=cal, decision_curve=curve), open(OUT / "summary.json", "w"), indent=1)
 
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(4.6, 4.2))
@@ -266,14 +291,14 @@ def main():
     for c in cal:
         ax.annotate(str(c["n"]), (c["mean_p"], c["observed"]), textcoords="offset points", xytext=(5, -10), fontsize=7, color="0.4")
     ax.set_xlabel("predicted P(confirmed), held-out site"); ax.set_ylabel("observed share confirmed")
-    ax.set_title(f"Calibration: {chosen}", fontsize=9); ax.set_xlim(0, 1); ax.set_ylim(0, 1)
+    ax.set_title(f"Calibration (held-out site): {traffic}", fontsize=9); ax.set_xlim(0, 1); ax.set_ylim(0, 1)
     fig.tight_layout(); fig.savefig(OUT / "fig_calibration.png", dpi=130); plt.close(fig)
     fig, ax = plt.subplots(figsize=(4.6, 4.2))
     ax.plot([0, 1], [0, 1], color="0.7", lw=1, label="random order")
-    ax.step([c["analysed"] for c in curve], [c["caught"] for c in curve], where="post", color="#2b6cb0", label=chosen)
+    ax.step([c["analysed"] for c in curve], [c["caught"] for c in curve], where="post", color="#2b6cb0", label=traffic)
     ax.plot([keep90["analysed"]], [keep90["caught"]], "o", color="#c05621")
     ax.annotate(f"P >= {keep90['t']:.2f}: {keep90['analysed']:.0%} analysed,\n{keep90['caught']:.0%} caught",
-                (keep90["analysed"], keep90["caught"]), textcoords="offset points", xytext=(8, -28), fontsize=8)
+                (keep90["analysed"], keep90["caught"]), textcoords="offset points", xytext=(-150, -30), fontsize=8)
     ax.set_xlabel("share of hours analysed"); ax.set_ylabel("share of confirmable hours caught")
     ax.set_xlim(0, 1); ax.set_ylim(0, 1.02); ax.legend(fontsize=8, frameon=False, loc="lower right")
     fig.tight_layout(); fig.savefig(OUT / "fig_decision.png", dpi=130); plt.close(fig)
