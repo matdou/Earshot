@@ -1,0 +1,143 @@
+{
+  "benchmark_summary": [
+    {
+      "algorithm": "Full Grid (Exhaustive)",
+      "mean_pulls": 33620.0,
+      "budget_pct": 100.0,
+      "speedup_factor": 1.0,
+      "exact_top1_acc_pct": 100.0,
+      "spatial_500m_acc_pct": 100.0,
+      "mean_regret": 0.0,
+      "p95_regret": 0.0,
+      "latency_ms": 0.02
+    },
+    {
+      "algorithm": "Successive Halving (eta=2)",
+      "mean_pulls": 15755.0,
+      "budget_pct": 46.86,
+      "speedup_factor": 2.13,
+      "exact_top1_acc_pct": 92.0,
+      "spatial_500m_acc_pct": 94.0,
+      "mean_regret": 0.05,
+      "p95_regret": 0.159,
+      "latency_ms": 0.19
+    },
+    {
+      "algorithm": "Successive Halving (eta=3)",
+      "mean_pulls": 12445.0,
+      "budget_pct": 37.02,
+      "speedup_factor": 2.7,
+      "exact_top1_acc_pct": 84.0,
+      "spatial_500m_acc_pct": 84.0,
+      "mean_regret": 0.384,
+      "p95_regret": 2.87,
+      "latency_ms": 0.14
+    },
+    {
+      "algorithm": "UCB1 (c=1.5)",
+      "mean_pulls": 15129.0,
+      "budget_pct": 45.0,
+      "speedup_factor": 2.22,
+      "exact_top1_acc_pct": 38.0,
+      "spatial_500m_acc_pct": 54.0,
+      "mean_regret": 1.438,
+      "p95_regret": 6.083,
+      "latency_ms": 144.41
+    },
+    {
+      "algorithm": "Thompson Sampling",
+      "mean_pulls": 15129.0,
+      "budget_pct": 45.0,
+      "speedup_factor": 2.22,
+      "exact_top1_acc_pct": 36.0,
+      "spatial_500m_acc_pct": 52.0,
+      "mean_regret": 2.533,
+      "p95_regret": 9.575,
+      "latency_ms": 628.12
+    },
+    {
+      "algorithm": "Epsilon-Greedy (eps=0.10)",
+      "mean_pulls": 15129.0,
+      "budget_pct": 45.0,
+      "speedup_factor": 2.22,
+      "exact_top1_acc_pct": 76.0,
+      "spatial_500m_acc_pct": 90.0,
+      "mean_regret": 0.946,
+      "p95_regret": 4.8,
+      "latency_ms": 113.76
+    }
+  ],
+  "traffic_scaling": [
+    {
+      "M_traffic": 8,
+      "algorithm": "SH-2",
+      "exact_acc": 76.7,
+      "spatial_acc": 83.3,
+      "mean_regret": 0.041,
+      "mean_speedup": 2.13
+    },
+    {
+      "M_traffic": 8,
+      "algorithm": "SH-3",
+      "exact_acc": 56.7,
+      "spatial_acc": 60.0,
+      "mean_regret": 0.227,
+      "mean_speedup": 2.7
+    },
+    {
+      "M_traffic": 16,
+      "algorithm": "SH-2",
+      "exact_acc": 96.7,
+      "spatial_acc": 100.0,
+      "mean_regret": 0.003,
+      "mean_speedup": 2.13
+    },
+    {
+      "M_traffic": 16,
+      "algorithm": "SH-3",
+      "exact_acc": 83.3,
+      "spatial_acc": 96.7,
+      "mean_regret": 0.029,
+      "mean_speedup": 2.7
+    },
+    {
+      "M_traffic": 24,
+      "algorithm": "SH-2",
+      "exact_acc": 96.7,
+      "spatial_acc": 96.7,
+      "mean_regret": 0.024,
+      "mean_speedup": 2.13
+    },
+    {
+      "M_traffic": 24,
+      "algorithm": "SH-3",
+      "exact_acc": 93.3,
+      "spatial_acc": 93.3,
+      "mean_regret": 0.25,
+      "mean_speedup": 2.7
+    },
+    {
+      "M_traffic": 32,
+      "algorithm": "SH-2",
+      "exact_acc": 100.0,
+      "spatial_acc": 100.0,
+      "mean_regret": 0.0,
+      "mean_speedup": 2.13
+    },
+    {
+      "M_traffic": 32,
+      "algorithm": "SH-3",
+      "exact_acc": 93.3,
+      "spatial_acc": 96.7,
+      "mean_regret": 0.141,
+      "mean_speedup": 2.7
+    }
+  ],
+  "key_takeaways": {
+    "recommended_algorithm": "Successive Halving (eta=2)",
+    "speedup": "2.13x",
+    "accuracy_top1": "92.0%",
+    "accuracy_spatial_500m": "94.0%",
+    "mean_regret": 0.05
+  }
+}

@@ -1,0 +1,7 @@
+algorithm,mean_pulls,budget_pct,speedup_factor,exact_top1_acc_pct,spatial_500m_acc_pct,mean_regret,p95_regret,latency_ms
+Full Grid (Exhaustive),33620.0,100.0,1.0,100.0,100.0,0.0,0.0,0.02
+Successive Halving (eta=2),15755.0,46.86,2.13,92.0,94.0,0.05,0.159,0.19
+Successive Halving (eta=3),12445.0,37.02,2.7,84.0,84.0,0.384,2.87,0.14
+UCB1 (c=1.5),15129.0,45.0,2.22,38.0,54.0,1.438,6.083,144.41
+Thompson Sampling,15129.0,45.0,2.22,36.0,52.0,2.533,9.575,628.12
+Epsilon-Greedy (eps=0.10),15129.0,45.0,2.22,76.0,90.0,0.946,4.8,113.76
