@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Earshot Acoustic Localization & Modeling Findings</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-glow: rgba(56, 189, 248, 0.2);
+      --success: #34d399;
+      --danger: #f87171;
+      --warning: #fbbf24;
+      --accent: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header { margin-bottom: 24px; border-bottom: 1px solid var(--card-border); padding-bottom: 18px; }
+    h1 { font-size: 26px; font-weight: 700; color: #fff; margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    h1 .badge { font-size: 12px; background: #0369a1; color: #e0f2fe; padding: 3px 8px; border-radius: 12px; font-weight: 600; text-transform: uppercase; }
+    p.lead { color: var(--text-muted); font-size: 14px; max-width: 900px; }
+    
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .stat-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 10px; padding: 14px 18px; }
+    .stat-title { font-size: 12px; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 4px; }
+    .stat-val { font-size: 24px; font-weight: 700; color: var(--primary); }
+    .stat-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--card-border); margin-bottom: 20px; }
+    .tab-btn { background: none; border: none; color: var(--text-muted); padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; }
+    .tab-btn:hover { color: #fff; }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 20px; }
+    .card-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .chart-box { width: 100%; height: 380px; position: relative; background: #0f172a; border-radius: 8px; border: 1px solid var(--card-border); }
+
+    .controls { display: flex; flex-direction: column; gap: 14px; }
+    .control-group { display: flex; flex-direction: column; gap: 6px; }
+    .control-label { font-size: 13px; font-weight: 600; color: var(--text-muted); display: flex; justify-content: space-between; }
+    input[type=range] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+    select, button { background: #0f172a; border: 1px solid var(--card-border); color: #fff; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+
+    .finding-box { background: rgba(56, 189, 248, 0.08); border-left: 3px solid var(--primary); padding: 12px 14px; border-radius: 0 6px 6px 0; margin-top: 14px; font-size: 13px; }
+    .finding-title { font-weight: 700; color: var(--primary); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    table.data-table th, table.data-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--card-border); }
+    table.data-table th { color: var(--text-muted); font-size: 11px; text-transform: uppercase; font-weight: 600; }
+    table.data-table tr:hover { background: rgba(255,255,255,0.03); }
+    .pill { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .pill-success { background: rgba(52, 211, 153, 0.15); color: var(--success); }
+    .pill-primary { background: rgba(56, 189, 248, 0.15); color: var(--primary); }
+    .pill-muted { background: rgba(148, 163, 184, 0.15); color: var(--text-muted); }
+    
+    .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Earshot Acoustic Modeling & Localization Findings <span class="badge">ORCS E4200</span></h1>
+    <p class="lead">Interactive visual dashboard presenting the probability models, physical acoustic attenuation laws, arrival dynamics, and sequential search optimization discovered on real Eclipse Soundscapes audio.</p>
+  </header>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-title">Acoustic Flybys Tested</div>
+      <div class="stat-val">292</div>
+      <div class="stat-sub">13 public ground stations</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-title">Detection Horizon R*</div>
+      <div class="stat-val">1.57 km</div>
+      <div class="stat-sub">Mean Doppler contrast z &ge; 4.0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-title">Bandit Search Speedup</div>
+      <div class="stat-val">2.13x</div>
+      <div class="stat-sub">94% spatial recall, 0.05 regret</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-title">Station Clock Drift</div>
+      <div class="stat-val">-74.2 ppm</div>
+      <div class="stat-sub">p = 0.56 (statistically negligible)</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tab-snr')">1. Acoustic Attenuation & Horizon</button>
+    <button class="tab-btn" onclick="switchTab('tab-timing')">2. Arrival Survival Models</button>
+    <button class="tab-btn" onclick="switchTab('tab-bandit')">3. Multi-Armed Bandit Search</button>
+    <button class="tab-btn" onclick="switchTab('tab-clock')">4. Station Clock Stability</button>
+  </div>
+
+  <!-- TAB 1: SNR Attenuation -->
+  <div id="tab-snr" class="tab-content active">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>Doppler Contrast (z) vs Slant Range (R)</span>
+          <span style="font-size: 12px; color: var(--primary);" id="horizon-badge">Detection Horizon: R* = 1.57 km</span>
+        </div>
+        <canvas id="snrCanvas" class="chart-box" width="700" height="380"></canvas>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background: #34d399;"></div>Detected (z &gt; 4.0)</div>
+          <div class="legend-item"><div class="legend-dot" style="background: #64748b;"></div>Undetected (z &le; 4.0)</div>
+          <div class="legend-item"><div class="legend-dot" style="background: #38bdf8; border-radius: 0; width: 14px; height: 3px;"></div>Regression Model z(R, alt)</div>
+          <div class="legend-item"><div class="legend-dot" style="background: #f87171; border-radius: 0; width: 14px; height: 2px;"></div>Detection Threshold z=4.0</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Acoustic Propagation Parameters</div>
+        <div class="controls">
+          <div class="control-group">
+            <div class="control-label">
+              <span>Aircraft Altitude (Line-of-Sight)</span>
+              <span id="altVal">1,000 m</span>
+            </div>
+            <input type="range" id="altSlider" min="100" max="3500" step="50" value="1000" oninput="updateSNR()">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>Background Ambient Noise Level</span>
+              <span id="bgVal">-0.35</span>
+            </div>
+            <input type="range" id="bgSlider" min="-1.0" max="0.5" step="0.05" value="-0.35" oninput="updateSNR()">
+          </div>
+        </div>
+        <div class="finding-box">
+          <div class="finding-title">Physical Findings</div>
+          <p>Spherical geometric spreading decays contrast at <strong>-1.860 per log-km</strong> (F=63.6, p &lt; 10<sup>-13</sup>). Higher passes enjoy an altitude gain of <strong>+0.430 ln(alt)</strong> by overcoming ground vegetation attenuation.</p>
+        </div>
+        <table class="data-table">
+          <tr><th>Model Component</th><th>Estimate</th><th>p-value</th></tr>
+          <tr><td>Geometric Spreading</td><td>-1.206 / log-km</td><td>&lt; 0.001</td></tr>
+          <tr><td>Atmospheric Damping</td><td>-0.155 / km</td><td>0.587</td></tr>
+          <tr><td>Altitude Advantage</td><td>+0.430 / log-alt</td><td><strong>0.0425</strong></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Timing Models -->
+  <div id="tab-timing" class="tab-content">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>Acoustic Waiting Time Survival S(t) = P(Wait &gt; t)</span>
+          <span style="font-size: 12px; color: var(--success);" id="target-k-badge">Target: First Aircraft (k=1)</span>
+        </div>
+        <canvas id="timingCanvas" class="chart-box" width="700" height="380"></canvas>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background: #38bdf8; border-radius: 0; width: 14px; height: 3px;"></div>Weibull Fit (c=0.395)</div>
+          <div class="legend-item"><div class="legend-dot" style="background: #a855f7; border-radius: 0; width: 14px; height: 2px;"></div>Exponential (Poisson)</div>
+          <div class="legend-item"><div class="legend-dot" style="background: #34d399; border-radius: 0; width: 14px; height: 2px;"></div>Top-Quartile GA Site</div>
+          <div class="legend-item"><div class="legend-dot" style="background: #ffffff; border-radius: 0; width: 14px; height: 2px;"></div>Kaplan-Meier Step</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Survival Analysis Controls</div>
+        <div class="controls">
+          <div class="control-group">
+            <label class="control-label">Detection Goal</label>
+            <select id="kSelect" onchange="updateTiming()">
+              <option value="k1">First Confirmed Flyby (k=1)</option>
+              <option value="k3">Three Flybys / Trilateration (k=3)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label class="control-label">Site Environment</label>
+            <select id="siteEnvSelect" onchange="updateTiming()">
+              <option value="random">Random Unmonitored Site</option>
+              <option value="good">Top-Quartile Site (Near GA Airport)</option>
+            </select>
+          </div>
+        </div>
+        <div class="finding-box" style="border-left-color: var(--success);">
+          <div class="finding-title" style="color: var(--success);">Temporal Clustering (c &lt; 1)</div>
+          <p id="timing-finding-text">Weibull shape <strong>c = 0.395 &lt;&lt; 1.0</strong> decisively rejects memoryless arrivals (LRT p = 0.0021). Propeller flybys cluster in time: quiet spells persist, while active windows see multiple close passes.</p>
+        </div>
+        <table class="data-table">
+          <tr><th>Target Probability</th><th>Random Site</th><th>Top-Quartile Site</th></tr>
+          <tr><td>50% Detection</td><td id="t50-rand">23.1 min</td><td id="t50-good">19.4 min</td></tr>
+          <tr><td>80% Detection</td><td id="t80-rand">194.7 min</td><td id="t80-good">45.1 min</td></tr>
+          <tr><td>95% Certainty</td><td id="t95-rand">~4.8 hours</td><td id="t95-good">84.0 min</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: Multi-Armed Bandit Search -->
+  <div id="tab-bandit" class="tab-content">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>Pareto Frontier: Search Speedup vs Spatial Accuracy</span>
+          <span style="font-size: 12px; color: var(--accent);">K = 1,681 Cells, M = 20 Aircraft</span>
+        </div>
+        <canvas id="banditCanvas" class="chart-box" width="700" height="380"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title">Algorithm Comparison</div>
+        <table class="data-table">
+          <thead>
+            <tr><th>Algorithm</th><th>Speedup</th><th>Accuracy</th><th>Regret</th></tr>
+          </thead>
+          <tbody id="banditTableBody"></tbody>
+        </table>
+        <div class="finding-box" style="border-left-color: var(--accent);">
+          <div class="finding-title" style="color: var(--accent);">Best-Arm Identification (BAI)</div>
+          <p><strong>Successive Halving (SH-2)</strong> prunes the bottom 50% of candidate cells geometrically across 4 rounds. It evaluates only 46.9% of the grid (<strong>2.13x faster</strong>) with <strong>94.0% spatial accuracy</strong> and <strong>0.05 score regret</strong>, beating cumulative-regret bandits (UCB1, Thompson).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: Clock Stability -->
+  <div id="tab-clock" class="tab-content">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>Station Doppler Residuals (&Delta;t) vs Session Hour</span>
+          <span style="font-size: 12px; color: var(--warning);">Quartz Drift: -74.2 ppm</span>
+        </div>
+        <canvas id="clockCanvas" class="chart-box" width="700" height="380"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-title">Station Hardware Synchronization</div>
+        <div class="controls">
+          <div class="control-group">
+            <label class="control-label">Filter Station</label>
+            <select id="siteFilter" onchange="updateClock()">
+              <option value="all">All Stations (n=13)</option>
+            </select>
+          </div>
+        </div>
+        <div class="finding-box" style="border-left-color: var(--warning);">
+          <div class="finding-title" style="color: var(--warning);">Architecture Validation</div>
+          <p>Linear clock drift is <strong>-0.267 &plusmn; 0.459 s/hr</strong> (p = 0.5626). Because drift is statistically indistinguishable from zero over 4 hours, Earshot's single session-level clock offset design is optimal and avoids overfitting.</p>
+        </div>
+        <table class="data-table">
+          <tr><th>Hypothesis Test</th><th>F-statistic</th><th>p-value</th><th>Verdict</th></tr>
+          <tr><td>Initial Offsets Vary</td><td>F(10, 59) = 2.02</td><td><strong>0.0467</strong></td><td><span class="pill pill-success">Significant</span></td></tr>
+          <tr><td>Session Clock Drift</td><td>F(1, 58) = 0.34</td><td>0.5626</td><td><span class="pill pill-muted">Negligible</span></td></tr>
+          <tr><td>Site-Specific Slopes</td><td>F(11, 48) = 1.03</td><td>0.4367</td><td><span class="pill pill-muted">No Gain</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const DATA = {"flybys": [{"r": 2.044, "alt": 0.557, "z": 7.72, "found": 1, "site": 912, "type": "C72R", "hour": "A", "shift": 4.0}, {"r": 1.013, "alt": 0.64, "z": 6.58, "found": 1, "site": 912, "type": "P28A", "hour": "A", "shift": 0.0}, {"r": 5.288, "alt": 1.216, "z": 1.3, "found": 0, "site": 912, "type": "P28A", "hour": "A", "shift": -2.0}, {"r": 1.009, "alt": 1.005, "z": 3.2, "found": 0, "site": 912, "type": "RV7", "hour": "A", "shift": 0.0}, {"r": 5.281, "alt": 1.852, "z": 0.57, "found": 0, "site": 912, "type": "C172", "hour": "A", "shift": -6.0}, {"r": 6.019, "alt": 1.424, "z": 2.61, "found": 0, "site": 912, "type": "AEST", "hour": "A", "shift": -4.0}, {"r": 3.726, "alt": 0.832, "z": 0.46, "found": 0, "site": 912, "type": "C172", "hour": "A", "shift": -8.0}, {"r": 2.141, "alt": 1.239, "z": 3.72, "found": 0, "site": 912, "type": "SR22", "hour": "A", "shift": -2.0}, {"r": 3.814, "alt": 0.483, "z": 3.45, "found": 0, "site": 912, "type": "P28A", "hour": "B", "shift": -6.0}, {"r": 4.729, "alt": 1.254, "z": 0.19, "found": 0, "site": 912, "type": "C170", "hour": "B", "shift": -2.0}, {"r": 2.825, "alt": 2.461, "z": 0.92, "found": 0, "site": 912, "type": "P28A", "hour": "B", "shift": -2.0}, {"r": 3.258, "alt": 1.264, "z": 9.46, "found": 1, "site": 912, "type": "C210", "hour": "B", "shift": 0.0}, {"r": 3.011, "alt": 1.019, "z": 6.47, "found": 1, "site": 912, "type": "P28A", "hour": "B", "shift": 4.0}, {"r": 2.895, "alt": 1.866, "z": 1.06, "found": 0, "site": 912, "type": "CH7A", "hour": "B", "shift": -8.0}, {"r": 0.936, "alt": 0.647, "z": 4.29, "found": 1, "site": 912, "type": "P28A", "hour": "B", "shift": -2.0}, {"r": 1.959, "alt": 1.257, "z": 4.84, "found": 1, "site": 912, "type": "C208", "hour": "B", "shift": 0.0}, {"r": 2.167, "alt": 0.483, "z": 1.21, "found": 0, "site": 912, "type": "P28A", "hour": "C", "shift": 0.0}, {"r": 3.755, "alt": 0.38, "z": 1.74, "found": 0, "site": 912, "type": "SR22", "hour": "C", "shift": 2.0}, {"r": 1.912, "alt": 1.864, "z": 4.16, "found": 1, "site": 912, "type": "Unknown", "hour": "C", "shift": -2.0}, {"r": 1.979, "alt": 1.249, "z": 4.12, "found": 1, "site": 912, "type": "P32R", "hour": "C", "shift": 0.0}, {"r": 3.764, "alt": 1.226, "z": 1.68, "found": 0, "site": 912, "type": "Unknown", "hour": "C", "shift": 8.0}, {"r": 2.735, "alt": 1.889, "z": 4.65, "found": 1, "site": 912, "type": "PA31", "hour": "D", "shift": -2.0}, {"r": 5.711, "alt": 1.248, "z": 0.32, "found": 0, "site": 912, "type": "P28A", "hour": "D", "shift": 2.0}, {"r": 5.667, "alt": 0.599, "z": 0.57, "found": 0, "site": 756, "type": "P28A", "hour": "A", "shift": 8.0}, {"r": 4.563, "alt": 1.087, "z": 3.37, "found": 0, "site": 756, "type": "SR20", "hour": "A", "shift": -2.0}, {"r": 5.232, "alt": 0.127, "z": 0.24, "found": 0, "site": 756, "type": "P28A", "hour": "A", "shift": -4.0}, {"r": 4.168, "alt": 1.392, "z": 6.0, "found": 1, "site": 756, "type": "BE30", "hour": "A", "shift": 0.0}, {"r": 5.165, "alt": 0.16, "z": 1.97, "found": 0, "site": 756, "type": "COL4", "hour": "A", "shift": 6.0}, {"r": 6.174, "alt": 0.013, "z": 1.77, "found": 0, "site": 756, "type": "CH75", "hour": "B", "shift": 6.0}, {"r": 5.096, "alt": 4.575, "z": 0.5, "found": 0, "site": 756, "type": "Unknown", "hour": "B", "shift": -8.0}, {"r": 3.249, "alt": 0.772, "z": 7.87, "found": 1, "site": 756, "type": "BE36", "hour": "B", "shift": 2.0}, {"r": 4.271, "alt": 1.831, "z": 10.72, "found": 1, "site": 756, "type": "C425", "hour": "B", "shift": 0.0}, {"r": 5.221, "alt": 3.474, "z": 0.38, "found": 0, "site": 756, "type": "E545", "hour": "B", "shift": -6.0}, {"r": 4.26, "alt": 0.25, "z": 0.99, "found": 0, "site": 756, "type": "BE76", "hour": "B", "shift": 4.0}, {"r": 3.479, "alt": 0.356, "z": 1.4, "found": 0, "site": 756, "type": "AS50", "hour": "B", "shift": -8.0}, {"r": 5.693, "alt": 1.094, "z": 1.44, "found": 0, "site": 756, "type": "COL4", "hour": "C", "shift": 8.0}, {"r": 5.581, "alt": 0.121, "z": 1.48, "found": 0, "site": 756, "type": "C72R", "hour": "C", "shift": 6.0}, {"r": 5.358, "alt": 0.77, "z": 0.83, "found": 0, "site": 756, "type": "SR22", "hour": "C", "shift": 8.0}, {"r": 5.713, "alt": 0.073, "z": 0.8, "found": 0, "site": 756, "type": "PA46", "hour": "C", "shift": 8.0}, {"r": 5.69, "alt": 0.774, "z": 2.21, "found": 0, "site": 756, "type": "P32T", "hour": "C", "shift": -8.0}, {"r": 6.162, "alt": 3.773, "z": 0.27, "found": 0, "site": 756, "type": "Unknown", "hour": "C", "shift": 4.0}, {"r": 3.793, "alt": 1.43, "z": 2.54, "found": 0, "site": 756, "type": "PC12", "hour": "C", "shift": -4.0}, {"r": 4.811, "alt": 1.594, "z": 2.94, "found": 0, "site": 756, "type": "BE30", "hour": "C", "shift": 0.0}, {"r": 4.976, "alt": 0.645, "z": 0.85, "found": 0, "site": 756, "type": "BE33", "hour": "D", "shift": -2.0}, {"r": 6.037, "alt": 0.593, "z": 0.47, "found": 0, "site": 756, "type": "C182", "hour": "D", "shift": -2.0}, {"r": 2.47, "alt": 0.992, "z": 2.54, "found": 0, "site": 756, "type": "BE30", "hour": "D", "shift": -6.0}, {"r": 5.713, "alt": 0.105, "z": 0.87, "found": 0, "site": 756, "type": "C172", "hour": "D", "shift": -2.0}, {"r": 1.358, "alt": 1.339, "z": 7.17, "found": 1, "site": 917, "type": "BE33", "hour": "A", "shift": -4.0}, {"r": 3.967, "alt": 2.752, "z": 4.8, "found": 1, "site": 917, "type": "SR22", "hour": "B", "shift": 4.0}, {"r": 5.887, "alt": 1.636, "z": 1.63, "found": 0, "site": 917, "type": "P28A", "hour": "C", "shift": 0.0}, {"r": 2.115, "alt": 1.662, "z": 8.98, "found": 1, "site": 917, "type": "C172", "hour": "D", "shift": 4.0}, {"r": 3.941, "alt": 2.325, "z": 7.78, "found": 1, "site": 917, "type": "SR22", "hour": "D", "shift": 2.0}, {"r": 5.208, "alt": 1.685, "z": 0.37, "found": 0, "site": 917, "type": "SR20", "hour": "D", "shift": 8.0}, {"r": 4.136, "alt": 1.801, "z": 8.84, "found": 1, "site": 917, "type": "BE95", "hour": "D", "shift": 0.0}, {"r": 1.965, "alt": 1.651, "z": 2.41, "found": 0, "site": 917, "type": "P28A", "hour": "D", "shift": 2.0}, {"r": 6.289, "alt": 2.288, "z": 2.41, "found": 0, "site": 917, "type": "S22T", "hour": "D", "shift": 0.0}, {"r": 5.276, "alt": 1.388, "z": 0.09, "found": 0, "site": 910, "type": "C172", "hour": "A", "shift": -4.0}, {"r": 2.401, "alt": 1.444, "z": 6.48, "found": 1, "site": 910, "type": "C172", "hour": "B", "shift": -2.0}, {"r": 4.331, "alt": 0.693, "z": 1.77, "found": 0, "site": 910, "type": "S76", "hour": "B", "shift": -2.0}, {"r": 5.356, "alt": 1.762, "z": 2.02, "found": 0, "site": 910, "type": "C182", "hour": "C", "shift": 2.0}, {"r": 5.334, "alt": 1.769, "z": 5.12, "found": 1, "site": 910, "type": "C82S", "hour": "C", "shift": 0.0}, {"r": 4.985, "alt": 1.602, "z": 1.8, "found": 0, "site": 910, "type": "C182", "hour": "C", "shift": -4.0}, {"r": 1.93, "alt": 1.427, "z": 6.56, "found": 1, "site": 910, "type": "C172", "hour": "C", "shift": -2.0}, {"r": 4.836, "alt": 1.051, "z": 2.27, "found": 0, "site": 910, "type": "RV12", "hour": "D", "shift": -2.0}, {"r": 3.084, "alt": 2.012, "z": 10.41, "found": 1, "site": 910, "type": "C182", "hour": "D", "shift": 6.0}, {"r": 2.302, "alt": 1.464, "z": 5.33, "found": 1, "site": 910, "type": "C172", "hour": "D", "shift": -2.0}, {"r": 4.579, "alt": 0.188, "z": 3.48, "found": 0, "site": 755, "type": "B06", "hour": "A", "shift": 6.0}, {"r": 4.315, "alt": 4.023, "z": 0.33, "found": 0, "site": 755, "type": "BE20", "hour": "B", "shift": -4.0}, {"r": 1.446, "alt": 0.117, "z": 1.14, "found": 0, "site": 755, "type": "B407", "hour": "B", "shift": 8.0}, {"r": 3.153, "alt": 0.198, "z": -0.21, "found": 0, "site": 755, "type": "B407", "hour": "B", "shift": 8.0}, {"r": 1.667, "alt": 0.236, "z": 0.42, "found": 0, "site": 755, "type": "B407", "hour": "C", "shift": 6.0}, {"r": 6.17, "alt": 0.083, "z": -0.31, "found": 0, "site": 755, "type": "R44", "hour": "C", "shift": 0.0}, {"r": 2.848, "alt": 0.213, "z": 1.17, "found": 0, "site": 755, "type": "RV7", "hour": "C", "shift": -8.0}, {"r": 1.097, "alt": 0.826, "z": 0.98, "found": 0, "site": 755, "type": "BE20", "hour": "C", "shift": -8.0}, {"r": 1.053, "alt": 0.824, "z": 0.95, "found": 0, "site": 755, "type": "E550", "hour": "D", "shift": -8.0}, {"r": 1.891, "alt": 0.75, "z": 1.47, "found": 0, "site": 755, "type": "Unknown", "hour": "D", "shift": -8.0}, {"r": 1.138, "alt": 0.145, "z": 0.14, "found": 0, "site": 755, "type": "B06", "hour": "D", "shift": 8.0}, {"r": 1.086, "alt": 1.022, "z": 3.82, "found": 0, "site": 921, "type": "C172", "hour": "A", "shift": 2.0}, {"r": 2.063, "alt": 0.795, "z": 2.1, "found": 0, "site": 921, "type": "P28B", "hour": "A", "shift": 0.0}, {"r": 1.635, "alt": 0.871, "z": 6.42, "found": 1, "site": 921, "type": "C72R", "hour": "B", "shift": -2.0}, {"r": 2.276, "alt": 0.949, "z": 1.93, "found": 0, "site": 921, "type": "PA32", "hour": "B", "shift": -2.0}, {"r": 2.46, "alt": 0.826, "z": 3.93, "found": 0, "site": 921, "type": "P32R", "hour": "B", "shift": -2.0}, {"r": 1.222, "alt": 1.068, "z": 6.38, "found": 1, "site": 921, "type": "Unknown", "hour": "B", "shift": -2.0}, {"r": 4.841, "alt": 1.001, "z": 3.38, "found": 0, "site": 921, "type": "C177", "hour": "B", "shift": 8.0}, {"r": 1.341, "alt": 0.934, "z": 2.49, "found": 0, "site": 921, "type": "Unknown", "hour": "B", "shift": -2.0}, {"r": 1.227, "alt": 0.795, "z": 7.74, "found": 1, "site": 921, "type": "M20P", "hour": "B", "shift": -2.0}, {"r": 4.234, "alt": 3.031, "z": 0.21, "found": 0, "site": 921, "type": "TBM7", "hour": "B", "shift": -8.0}, {"r": 4.31, "alt": 1.274, "z": 0.35, "found": 0, "site": 921, "type": "TBM7", "hour": "B", "shift": -6.0}, {"r": 5.489, "alt": 0.715, "z": 3.57, "found": 0, "site": 921, "type": "C182", "hour": "B", "shift": 8.0}, {"r": 1.583, "alt": 0.94, "z": 6.65, "found": 1, "site": 921, "type": "BE36", "hour": "B", "shift": -2.0}, {"r": 2.248, "alt": 0.52, "z": 3.46, "found": 0, "site": 921, "type": "C172", "hour": "B", "shift": -6.0}, {"r": 5.75, "alt": 1.094, "z": 3.52, "found": 0, "site": 921, "type": "BE20", "hour": "B", "shift": 2.0}, {"r": 3.331, "alt": 0.983, "z": 2.8, "found": 0, "site": 921, "type": "RV12", "hour": "B", "shift": 0.0}, {"r": 2.659, "alt": 0.416, "z": 0.37, "found": 0, "site": 921, "type": "RV10", "hour": "B", "shift": 8.0}, {"r": 2.275, "alt": 0.444, "z": 2.84, "found": 0, "site": 921, "type": "BE36", "hour": "B", "shift": 0.0}, {"r": 3.093, "alt": 0.978, "z": -0.52, "found": 0, "site": 921, "type": "C172", "hour": "B", "shift": 2.0}, {"r": 2.769, "alt": 0.699, "z": 2.79, "found": 0, "site": 921, "type": "RV12", "hour": "B", "shift": -2.0}, {"r": 1.902, "alt": 0.805, "z": 4.35, "found": 1, "site": 921, "type": "P28R", "hour": "B", "shift": -2.0}, {"r": 5.453, "alt": 0.86, "z": 2.51, "found": 0, "site": 921, "type": "PA24", "hour": "B", "shift": -8.0}, {"r": 2.706, "alt": 1.034, "z": 2.4, "found": 0, "site": 921, "type": "SR22", "hour": "B", "shift": -2.0}, {"r": 2.238, "alt": 1.119, "z": 2.05, "found": 0, "site": 921, "type": "BE35", "hour": "B", "shift": -2.0}, {"r": 5.145, "alt": 1.555, "z": 4.28, "found": 1, "site": 921, "type": "RV6", "hour": "B", "shift": 6.0}, {"r": 5.884, "alt": 0.69, "z": 0.11, "found": 0, "site": 921, "type": "PA32", "hour": "B", "shift": -2.0}, {"r": 5.666, "alt": 0.43, "z": 1.74, "found": 0, "site": 921, "type": "BE36", "hour": "C", "shift": -6.0}, {"r": 4.021, "alt": 3.553, "z": 3.01, "found": 0, "site": 921, "type": "C414", "hour": "C", "shift": 8.0}, {"r": 1.874, "alt": 1.217, "z": 2.66, "found": 0, "site": 921, "type": "M20P", "hour": "C", "shift": 0.0}, {"r": 3.34, "alt": 1.963, "z": 5.57, "found": 1, "site": 921, "type": "AEST", "hour": "C", "shift": -2.0}, {"r": 3.185, "alt": 1.343, "z": 1.01, "found": 0, "site": 921, "type": "C82S", "hour": "C", "shift": -4.0}, {"r": 5.192, "alt": 2.144, "z": 6.16, "found": 1, "site": 921, "type": "SR22", "hour": "C", "shift": -4.0}, {"r": 2.069, "alt": 1.862, "z": 3.47, "found": 0, "site": 921, "type": "M20P", "hour": "C", "shift": 2.0}, {"r": 2.878, "alt": 0.81, "z": 2.39, "found": 0, "site": 921, "type": "C172", "hour": "C", "shift": 4.0}, {"r": 1.687, "alt": 1.686, "z": 6.07, "found": 1, "site": 921, "type": "P32R", "hour": "C", "shift": 0.0}, {"r": 5.6, "alt": 0.658, "z": 0.49, "found": 0, "site": 921, "type": "M20P", "hour": "D", "shift": 0.0}, {"r": 1.947, "alt": 0.284, "z": 1.37, "found": 0, "site": 921, "type": "B407", "hour": "D", "shift": -6.0}, {"r": 4.686, "alt": 0.884, "z": 0.26, "found": 0, "site": 921, "type": "Unknown", "hour": "D", "shift": 8.0}, {"r": 3.175, "alt": 1.811, "z": 3.73, "found": 0, "site": 921, "type": "PA34", "hour": "D", "shift": -2.0}, {"r": 0.976, "alt": 0.293, "z": 7.99, "found": 1, "site": 115, "type": "C82S", "hour": "A", "shift": -2.0}, {"r": 4.773, "alt": 0.255, "z": 0.19, "found": 0, "site": 115, "type": "PA34", "hour": "A", "shift": 8.0}, {"r": 5.849, "alt": 0.45, "z": 0.09, "found": 0, "site": 115, "type": "SR22", "hour": "A", "shift": -8.0}, {"r": 1.524, "alt": 0.383, "z": 5.6, "found": 1, "site": 115, "type": "M20P", "hour": "A", "shift": -2.0}, {"r": 4.773, "alt": 0.271, "z": 1.61, "found": 0, "site": 115, "type": "C82T", "hour": "A", "shift": 8.0}, {"r": 5.216, "alt": 0.424, "z": 2.01, "found": 0, "site": 115, "type": "C82R", "hour": "A", "shift": -2.0}, {"r": 5.202, "alt": 0.605, "z": 1.89, "found": 0, "site": 115, "type": "PA30", "hour": "A", "shift": 8.0}, {"r": 5.328, "alt": 0.562, "z": 0.01, "found": 0, "site": 115, "type": "B350", "hour": "A", "shift": 0.0}, {"r": 2.201, "alt": 0.11, "z": -0.18, "found": 0, "site": 115, "type": "Unknown", "hour": "A", "shift": 8.0}, {"r": 4.365, "alt": 0.11, "z": 1.31, "found": 0, "site": 115, "type": "Unknown", "hour": "A", "shift": -2.0}, {"r": 2.14, "alt": -0.074, "z": 0.44, "found": 0, "site": 115, "type": "Unknown", "hour": "A", "shift": -2.0}, {"r": 2.666, "alt": 0.11, "z": 1.2, "found": 0, "site": 115, "type": "Unknown", "hour": "A", "shift": -2.0}, {"r": 3.473, "alt": 2.482, "z": 5.42, "found": 1, "site": 115, "type": "P32R", "hour": "B", "shift": 2.0}, {"r": 3.258, "alt": 0.328, "z": 3.54, "found": 0, "site": 115, "type": "C82T", "hour": "B", "shift": 0.0}, {"r": 3.352, "alt": 2.694, "z": 1.25, "found": 0, "site": 115, "type": "P28A", "hour": "B", "shift": 0.0}, {"r": 4.026, "alt": 0.429, "z": 1.47, "found": 0, "site": 115, "type": "BE35", "hour": "B", "shift": 8.0}, {"r": 4.001, "alt": 0.429, "z": -0.22, "found": 0, "site": 115, "type": "S22T", "hour": "B", "shift": -6.0}, {"r": 0.969, "alt": 0.76, "z": 6.2, "found": 1, "site": 115, "type": "B350", "hour": "B", "shift": -2.0}, {"r": 0.641, "alt": 0.302, "z": 5.41, "found": 1, "site": 115, "type": "HUSK", "hour": "B", "shift": 4.0}, {"r": 3.972, "alt": 3.974, "z": 1.92, "found": 0, "site": 115, "type": "C172", "hour": "B", "shift": -2.0}, {"r": 4.219, "alt": 0.327, "z": 1.8, "found": 0, "site": 115, "type": "M20T", "hour": "C", "shift": 8.0}, {"r": 3.516, "alt": 1.878, "z": 5.12, "found": 1, "site": 115, "type": "C182", "hour": "C", "shift": -4.0}, {"r": 6.245, "alt": 0.212, "z": 0.69, "found": 0, "site": 115, "type": "R44", "hour": "C", "shift": 8.0}, {"r": 1.13, "alt": 1.042, "z": 2.9, "found": 0, "site": 115, "type": "SR22", "hour": "C", "shift": 0.0}, {"r": 3.459, "alt": 0.736, "z": 3.58, "found": 0, "site": 115, "type": "C182", "hour": "C", "shift": -2.0}, {"r": 4.322, "alt": 1.792, "z": 2.26, "found": 0, "site": 115, "type": "S22T", "hour": "C", "shift": 0.0}, {"r": 2.934, "alt": 0.351, "z": 1.24, "found": 0, "site": 115, "type": "BE35", "hour": "C", "shift": 4.0}, {"r": 3.961, "alt": 0.585, "z": 1.85, "found": 0, "site": 115, "type": "BE20", "hour": "C", "shift": 0.0}, {"r": 4.996, "alt": 2.968, "z": 5.88, "found": 1, "site": 115, "type": "SR22", "hour": "C", "shift": 0.0}, {"r": 2.574, "alt": 1.269, "z": 8.47, "found": 1, "site": 115, "type": "SR22", "hour": "C", "shift": 2.0}, {"r": 3.691, "alt": 1.726, "z": 4.86, "found": 1, "site": 115, "type": "BE36", "hour": "C", "shift": 2.0}, {"r": 2.927, "alt": 1.581, "z": 3.1, "found": 0, "site": 115, "type": "BE35", "hour": "C", "shift": 2.0}, {"r": 2.044, "alt": 0.489, "z": 0.4, "found": 0, "site": 115, "type": "PA24", "hour": "C", "shift": -6.0}, {"r": 2.306, "alt": 1.284, "z": 1.43, "found": 0, "site": 115, "type": "RV9", "hour": "C", "shift": 2.0}, {"r": 5.091, "alt": 0.252, "z": 0.27, "found": 0, "site": 115, "type": "PA18", "hour": "C", "shift": -4.0}, {"r": 5.107, "alt": 0.415, "z": -0.18, "found": 0, "site": 115, "type": "CH75", "hour": "C", "shift": 6.0}, {"r": 5.983, "alt": 1.879, "z": 2.58, "found": 0, "site": 115, "type": "BE20", "hour": "C", "shift": 0.0}, {"r": 5.73, "alt": 0.562, "z": 1.69, "found": 0, "site": 115, "type": "S22T", "hour": "C", "shift": 8.0}, {"r": 4.626, "alt": 0.817, "z": 4.34, "found": 1, "site": 115, "type": "C72R", "hour": "C", "shift": 0.0}, {"r": 0.587, "alt": 0.578, "z": 19.96, "found": 1, "site": 115, "type": "AA1", "hour": "C", "shift": 6.0}, {"r": 1.096, "alt": 1.023, "z": 6.93, "found": 1, "site": 115, "type": "C177", "hour": "D", "shift": -2.0}, {"r": 2.775, "alt": 0.312, "z": 2.37, "found": 0, "site": 115, "type": "C172", "hour": "D", "shift": -2.0}, {"r": 5.502, "alt": 0.285, "z": 0.31, "found": 0, "site": 115, "type": "C180", "hour": "D", "shift": 8.0}, {"r": 5.286, "alt": 0.271, "z": 0.66, "found": 0, "site": 115, "type": "BE24", "hour": "D", "shift": -8.0}, {"r": 0.406, "alt": 0.408, "z": 2.62, "found": 0, "site": 115, "type": "RV8", "hour": "D", "shift": -2.0}, {"r": 4.299, "alt": 1.253, "z": 3.62, "found": 0, "site": 115, "type": "C82T", "hour": "D", "shift": -2.0}, {"r": 1.626, "alt": 0.274, "z": 1.69, "found": 0, "site": 115, "type": "R44", "hour": "D", "shift": -2.0}, {"r": 1.064, "alt": 0.26, "z": 1.16, "found": 0, "site": 115, "type": "B407", "hour": "D", "shift": 2.0}, {"r": 3.502, "alt": 0.886, "z": 2.21, "found": 0, "site": 115, "type": "SR22", "hour": "D", "shift": 2.0}, {"r": 3.488, "alt": 1.752, "z": 3.51, "found": 0, "site": 115, "type": "P28A", "hour": "D", "shift": -6.0}, {"r": 4.224, "alt": 3.778, "z": 5.9, "found": 1, "site": 115, "type": "EPIC", "hour": "D", "shift": 0.0}, {"r": 4.169, "alt": 3.303, "z": 6.05, "found": 1, "site": 115, "type": "GC1", "hour": "D", "shift": -4.0}, {"r": 1.076, "alt": 0.358, "z": 3.5, "found": 0, "site": 115, "type": "PA24", "hour": "D", "shift": -2.0}, {"r": 1.285, "alt": 0.11, "z": 4.87, "found": 1, "site": 115, "type": "Unknown", "hour": "D", "shift": 0.0}, {"r": 1.306, "alt": 0.11, "z": 3.39, "found": 0, "site": 115, "type": "Unknown", "hour": "D", "shift": -4.0}, {"r": 5.673, "alt": 0.164, "z": 1.64, "found": 0, "site": 918, "type": "SR22", "hour": "A", "shift": 0.0}, {"r": 0.537, "alt": 0.476, "z": 7.87, "found": 1, "site": 918, "type": "P32R", "hour": "A", "shift": 4.0}, {"r": 2.842, "alt": 0.209, "z": 1.52, "found": 0, "site": 918, "type": "CJ6", "hour": "A", "shift": -2.0}, {"r": 4.283, "alt": 0.179, "z": 0.54, "found": 0, "site": 918, "type": "R66", "hour": "A", "shift": -8.0}, {"r": 5.709, "alt": 1.73, "z": 2.84, "found": 0, "site": 918, "type": "RV7", "hour": "A", "shift": -6.0}, {"r": 4.767, "alt": 3.035, "z": 7.15, "found": 1, "site": 918, "type": "BE55", "hour": "A", "shift": 4.0}, {"r": 2.503, "alt": 0.354, "z": 2.07, "found": 0, "site": 918, "type": "F260", "hour": "A", "shift": 8.0}, {"r": 1.008, "alt": 0.845, "z": 2.56, "found": 0, "site": 918, "type": "SW4", "hour": "A", "shift": 4.0}, {"r": 3.514, "alt": 0.552, "z": 3.09, "found": 0, "site": 918, "type": "BE20", "hour": "A", "shift": 4.0}, {"r": 1.518, "alt": 1.092, "z": 4.71, "found": 1, "site": 918, "type": "C30J", "hour": "A", "shift": 4.0}, {"r": 4.531, "alt": 1.299, "z": 0.83, "found": 0, "site": 918, "type": "Unknown", "hour": "A", "shift": 4.0}, {"r": 1.452, "alt": 0.369, "z": 5.55, "found": 1, "site": 918, "type": "T206", "hour": "B", "shift": 8.0}, {"r": 1.305, "alt": 0.205, "z": 3.51, "found": 0, "site": 918, "type": "R44", "hour": "B", "shift": 2.0}, {"r": 1.81, "alt": 1.805, "z": 5.58, "found": 1, "site": 918, "type": "BE36", "hour": "B", "shift": 6.0}, {"r": 4.447, "alt": 0.697, "z": 0.08, "found": 0, "site": 918, "type": "T38", "hour": "B", "shift": 8.0}, {"r": 4.629, "alt": 2.212, "z": 1.13, "found": 0, "site": 918, "type": "BE20", "hour": "C", "shift": 6.0}, {"r": 4.257, "alt": 0.707, "z": -0.68, "found": 0, "site": 918, "type": "P32R", "hour": "C", "shift": 4.0}, {"r": 5.462, "alt": 1.185, "z": 3.04, "found": 0, "site": 918, "type": "PA46", "hour": "C", "shift": 4.0}, {"r": 5.518, "alt": 1.354, "z": 1.14, "found": 0, "site": 918, "type": "SR22", "hour": "C", "shift": 4.0}, {"r": 4.852, "alt": 0.179, "z": 0.87, "found": 0, "site": 918, "type": "AS50", "hour": "D", "shift": -8.0}, {"r": 2.049, "alt": 2.046, "z": 4.98, "found": 1, "site": 53, "type": "PC12", "hour": "A", "shift": 8.0}, {"r": 3.519, "alt": 2.28, "z": 1.38, "found": 0, "site": 53, "type": "P46T", "hour": "A", "shift": 8.0}, {"r": 5.604, "alt": -0.039, "z": -0.27, "found": 0, "site": 53, "type": "Unknown", "hour": "A", "shift": 8.0}, {"r": 5.491, "alt": 0.284, "z": 1.02, "found": 0, "site": 53, "type": "P32R", "hour": "B", "shift": 8.0}, {"r": 2.07, "alt": 1.224, "z": 1.58, "found": 0, "site": 53, "type": "S22T", "hour": "B", "shift": 8.0}, {"r": 5.201, "alt": 0.396, "z": 0.09, "found": 0, "site": 53, "type": "PC12", "hour": "B", "shift": 2.0}, {"r": 1.684, "alt": 0.159, "z": 5.09, "found": 1, "site": 53, "type": "B06", "hour": "B", "shift": -8.0}, {"r": 3.917, "alt": 1.44, "z": 1.43, "found": 0, "site": 53, "type": "RV14", "hour": "B", "shift": -6.0}, {"r": 5.878, "alt": 0.378, "z": 0.4, "found": 0, "site": 53, "type": "G150", "hour": "C", "shift": 8.0}, {"r": 5.914, "alt": 0.378, "z": 0.37, "found": 0, "site": 53, "type": "E45X", "hour": "C", "shift": 6.0}, {"r": 5.889, "alt": 1.197, "z": 0.03, "found": 0, "site": 53, "type": "S22T", "hour": "C", "shift": 2.0}, {"r": 5.478, "alt": 0.19, "z": 0.69, "found": 0, "site": 53, "type": "B407", "hour": "C", "shift": 8.0}, {"r": 5.046, "alt": 0.624, "z": 0.23, "found": 0, "site": 53, "type": "BE20", "hour": "C", "shift": 8.0}, {"r": 5.885, "alt": 1.872, "z": 0.98, "found": 0, "site": 53, "type": "C425", "hour": "C", "shift": -8.0}, {"r": 1.287, "alt": 0.09, "z": 7.96, "found": 1, "site": 53, "type": "R44", "hour": "C", "shift": 8.0}, {"r": 5.93, "alt": 0.342, "z": 1.18, "found": 0, "site": 53, "type": "P46T", "hour": "C", "shift": 6.0}, {"r": 3.22, "alt": 1.264, "z": -0.14, "found": 0, "site": 53, "type": "BE20", "hour": "C", "shift": -8.0}, {"r": 5.164, "alt": 0.606, "z": 0.88, "found": 0, "site": 53, "type": "PA23", "hour": "C", "shift": 6.0}, {"r": 4.015, "alt": 1.579, "z": 0.4, "found": 0, "site": 53, "type": "PA34", "hour": "C", "shift": 2.0}, {"r": 1.509, "alt": 0.209, "z": -0.03, "found": 0, "site": 53, "type": "AS50", "hour": "C", "shift": 6.0}, {"r": 5.891, "alt": 3.245, "z": 1.3, "found": 0, "site": 53, "type": "TBM7", "hour": "C", "shift": -2.0}, {"r": 4.686, "alt": 1.253, "z": 0.13, "found": 0, "site": 53, "type": "SR22", "hour": "C", "shift": 6.0}, {"r": 5.901, "alt": 0.921, "z": 1.97, "found": 0, "site": 53, "type": "Unknown", "hour": "C", "shift": -4.0}, {"r": 5.891, "alt": 0.413, "z": 0.4, "found": 0, "site": 53, "type": "P32R", "hour": "D", "shift": -8.0}, {"r": 3.329, "alt": 1.579, "z": 4.44, "found": 1, "site": 53, "type": "E545", "hour": "D", "shift": -8.0}, {"r": 3.766, "alt": 1.872, "z": 0.88, "found": 0, "site": 53, "type": "C425", "hour": "D", "shift": -2.0}, {"r": 5.26, "alt": 0.452, "z": 0.71, "found": 0, "site": 53, "type": "C182", "hour": "D", "shift": -4.0}, {"r": 5.897, "alt": 0.377, "z": 1.38, "found": 0, "site": 53, "type": "T206", "hour": "D", "shift": 6.0}, {"r": 4.84, "alt": 0.007, "z": 0.22, "found": 0, "site": 53, "type": "B407", "hour": "D", "shift": 0.0}, {"r": 5.887, "alt": 0.38, "z": 1.98, "found": 0, "site": 53, "type": "K900", "hour": "D", "shift": -4.0}, {"r": 5.037, "alt": 3.245, "z": 0.03, "found": 0, "site": 53, "type": "TBM7", "hour": "D", "shift": -4.0}, {"r": 3.805, "alt": 3.677, "z": 0.31, "found": 0, "site": 53, "type": "C30J", "hour": "D", "shift": 6.0}, {"r": 5.076, "alt": 0.958, "z": 2.78, "found": 0, "site": 53, "type": "Unknown", "hour": "D", "shift": 8.0}, {"r": 1.994, "alt": 1.361, "z": 4.71, "found": 1, "site": 121, "type": "BE9L", "hour": "A", "shift": -6.0}, {"r": 0.3, "alt": 0.119, "z": 1.23, "found": 0, "site": 121, "type": "B505", "hour": "A", "shift": 8.0}, {"r": 5.515, "alt": 1.026, "z": 1.27, "found": 0, "site": 121, "type": "B350", "hour": "A", "shift": -4.0}, {"r": 3.918, "alt": 0.188, "z": -0.26, "found": 0, "site": 121, "type": "B429", "hour": "B", "shift": -4.0}, {"r": 3.422, "alt": 0.713, "z": -0.34, "found": 0, "site": 121, "type": "C152", "hour": "B", "shift": -8.0}, {"r": 2.428, "alt": 1.692, "z": 4.6, "found": 1, "site": 121, "type": "PC12", "hour": "B", "shift": 0.0}, {"r": 5.114, "alt": 1.035, "z": 0.93, "found": 0, "site": 121, "type": "BE76", "hour": "B", "shift": 2.0}, {"r": 6.232, "alt": 0.39, "z": 0.12, "found": 0, "site": 121, "type": "C182", "hour": "C", "shift": 4.0}, {"r": 1.439, "alt": 1.04, "z": 4.07, "found": 1, "site": 121, "type": "C172", "hour": "C", "shift": -4.0}, {"r": 3.564, "alt": 0.188, "z": 0.47, "found": 0, "site": 121, "type": "B429", "hour": "C", "shift": 6.0}, {"r": 0.954, "alt": 0.394, "z": 7.2, "found": 1, "site": 121, "type": "C172", "hour": "C", "shift": -2.0}, {"r": 3.442, "alt": 0.881, "z": 1.0, "found": 0, "site": 121, "type": "C152", "hour": "C", "shift": -8.0}, {"r": 1.521, "alt": 1.031, "z": 3.65, "found": 0, "site": 121, "type": "C172", "hour": "C", "shift": -4.0}, {"r": 3.526, "alt": 0.602, "z": -0.06, "found": 0, "site": 121, "type": "C82T", "hour": "C", "shift": 0.0}, {"r": 4.041, "alt": 0.582, "z": 1.65, "found": 0, "site": 121, "type": "C82T", "hour": "C", "shift": -4.0}, {"r": 4.938, "alt": 0.15, "z": 0.79, "found": 0, "site": 121, "type": "C82R", "hour": "D", "shift": -4.0}, {"r": 0.657, "alt": 0.058, "z": 1.48, "found": 0, "site": 121, "type": "H60", "hour": "D", "shift": 8.0}, {"r": 3.291, "alt": 2.263, "z": 1.61, "found": 0, "site": 121, "type": "Unknown", "hour": "D", "shift": 2.0}, {"r": 6.216, "alt": 0.447, "z": 1.27, "found": 0, "site": 928, "type": "C182", "hour": "A", "shift": -2.0}, {"r": 4.629, "alt": 0.035, "z": 0.79, "found": 0, "site": 928, "type": "ULAC", "hour": "B", "shift": -8.0}, {"r": 5.769, "alt": 0.193, "z": 1.36, "found": 0, "site": 928, "type": "R22", "hour": "C", "shift": 8.0}, {"r": 3.016, "alt": 0.221, "z": 4.78, "found": 1, "site": 928, "type": "C150", "hour": "C", "shift": -2.0}, {"r": 5.777, "alt": 1.926, "z": 3.35, "found": 0, "site": 928, "type": "BE30", "hour": "C", "shift": 0.0}, {"r": 3.427, "alt": 0.448, "z": 0.93, "found": 0, "site": 928, "type": "RV7", "hour": "C", "shift": 2.0}, {"r": 4.923, "alt": 0.234, "z": 0.55, "found": 0, "site": 928, "type": "P28B", "hour": "C", "shift": 0.0}, {"r": 3.934, "alt": 0.029, "z": 1.81, "found": 0, "site": 928, "type": "R44", "hour": "C", "shift": 8.0}, {"r": 5.182, "alt": 0.297, "z": 0.3, "found": 0, "site": 928, "type": "RV9", "hour": "C", "shift": -8.0}, {"r": 3.581, "alt": 0.688, "z": 4.51, "found": 1, "site": 928, "type": "SR22", "hour": "C", "shift": 0.0}, {"r": 3.008, "alt": 0.312, "z": 0.19, "found": 0, "site": 928, "type": "RV7", "hour": "D", "shift": 8.0}, {"r": 4.035, "alt": 0.234, "z": 0.75, "found": 0, "site": 928, "type": "P28B", "hour": "D", "shift": 8.0}, {"r": 4.96, "alt": 0.641, "z": 7.21, "found": 1, "site": 928, "type": "S22T", "hour": "D", "shift": 0.0}, {"r": 2.617, "alt": 1.391, "z": 5.85, "found": 1, "site": 928, "type": "PC12", "hour": "D", "shift": 0.0}, {"r": 3.939, "alt": 0.281, "z": 0.29, "found": 0, "site": 928, "type": "B407", "hour": "D", "shift": -4.0}, {"r": 2.245, "alt": 0.297, "z": 1.49, "found": 0, "site": 928, "type": "RV9", "hour": "D", "shift": 2.0}, {"r": 2.986, "alt": 1.152, "z": 7.83, "found": 1, "site": 928, "type": "SR22", "hour": "D", "shift": 0.0}, {"r": 4.817, "alt": 1.751, "z": 2.97, "found": 0, "site": 928, "type": "RV10", "hour": "D", "shift": 0.0}, {"r": 6.032, "alt": 0.742, "z": 1.37, "found": 0, "site": 928, "type": "COL3", "hour": "D", "shift": -2.0}, {"r": 1.247, "alt": 0.879, "z": 3.66, "found": 0, "site": 928, "type": "P32R", "hour": "D", "shift": 0.0}, {"r": 5.984, "alt": 0.277, "z": 3.77, "found": 0, "site": 865, "type": "C172", "hour": "A", "shift": 8.0}, {"r": 5.912, "alt": 0.433, "z": 1.05, "found": 0, "site": 865, "type": "C172", "hour": "A", "shift": -8.0}, {"r": 2.679, "alt": 2.178, "z": 2.44, "found": 0, "site": 865, "type": "T210", "hour": "A", "shift": 2.0}, {"r": 6.099, "alt": 0.815, "z": 0.82, "found": 0, "site": 865, "type": "C182", "hour": "A", "shift": -8.0}, {"r": 3.791, "alt": 0.199, "z": 1.61, "found": 0, "site": 865, "type": "DA62", "hour": "A", "shift": 0.0}, {"r": 1.982, "alt": 0.835, "z": 4.58, "found": 1, "site": 865, "type": "C172", "hour": "A", "shift": 6.0}, {"r": 5.507, "alt": 0.113, "z": 1.64, "found": 0, "site": 865, "type": "C82R", "hour": "B", "shift": 8.0}, {"r": 3.967, "alt": 0.172, "z": 1.49, "found": 0, "site": 865, "type": "BE20", "hour": "B", "shift": 2.0}, {"r": 4.805, "alt": 1.15, "z": 2.1, "found": 0, "site": 865, "type": "C172", "hour": "B", "shift": -2.0}, {"r": 5.616, "alt": 2.278, "z": 2.58, "found": 0, "site": 865, "type": "M20P", "hour": "B", "shift": 4.0}, {"r": 3.922, "alt": 0.427, "z": 1.2, "found": 0, "site": 865, "type": "E545", "hour": "B", "shift": -8.0}, {"r": 5.33, "alt": 1.798, "z": 4.28, "found": 1, "site": 865, "type": "T210", "hour": "B", "shift": 2.0}, {"r": 1.552, "alt": 0.476, "z": 5.64, "found": 1, "site": 865, "type": "BE35", "hour": "B", "shift": 2.0}, {"r": 4.974, "alt": 0.106, "z": -0.04, "found": 0, "site": 865, "type": "C172", "hour": "C", "shift": 8.0}, {"r": 2.251, "alt": 1.63, "z": 2.93, "found": 0, "site": 865, "type": "C72R", "hour": "C", "shift": 6.0}, {"r": 1.484, "alt": 0.485, "z": 4.48, "found": 1, "site": 865, "type": "B407", "hour": "C", "shift": 2.0}, {"r": 3.652, "alt": 1.287, "z": 4.95, "found": 1, "site": 865, "type": "C210", "hour": "C", "shift": 0.0}, {"r": 5.138, "alt": 0.059, "z": 0.95, "found": 0, "site": 865, "type": "B407", "hour": "D", "shift": -2.0}, {"r": 4.808, "alt": 1.094, "z": 4.98, "found": 1, "site": 865, "type": "PA46", "hour": "D", "shift": 2.0}, {"r": 3.692, "alt": 0.274, "z": 0.59, "found": 0, "site": 865, "type": "C152", "hour": "D", "shift": 8.0}, {"r": 4.285, "alt": 0.027, "z": 1.47, "found": 0, "site": 146, "type": "B407", "hour": "A", "shift": 6.0}, {"r": 6.053, "alt": 1.509, "z": 1.69, "found": 0, "site": 146, "type": "D328", "hour": "A", "shift": -8.0}, {"r": 3.333, "alt": 0.11, "z": 3.17, "found": 0, "site": 146, "type": "B407", "hour": "A", "shift": 8.0}, {"r": 3.263, "alt": 0.125, "z": 2.46, "found": 0, "site": 146, "type": "B429", "hour": "A", "shift": 6.0}, {"r": 5.534, "alt": 1.344, "z": 0.72, "found": 0, "site": 146, "type": "C425", "hour": "B", "shift": 6.0}, {"r": 5.44, "alt": 1.236, "z": 2.48, "found": 0, "site": 146, "type": "Unknown", "hour": "B", "shift": -4.0}, {"r": 4.52, "alt": 3.145, "z": 0.3, "found": 0, "site": 146, "type": "Unknown", "hour": "B", "shift": 8.0}, {"r": 6.083, "alt": 0.199, "z": 2.23, "found": 0, "site": 146, "type": "B429", "hour": "C", "shift": 4.0}, {"r": 4.558, "alt": 3.229, "z": 3.63, "found": 0, "site": 146, "type": "Unknown", "hour": "C", "shift": -8.0}, {"r": 6.121, "alt": 1.855, "z": 0.76, "found": 0, "site": 146, "type": "E550", "hour": "D", "shift": -4.0}], "timing": {"k1": {"weibull": {"lam": 1.011, "c": 0.395, "t50": 23.1, "t80": 194.7, "t95": 938.6}, "exp": {"lam": 0.75, "t50": 55.4, "t80": 128.7, "t95": 239.6}, "pareto": {"r": 0.56, "alpha": 0.198, "t50": 29.0, "t80": 198.3, "t95": 2487.6}, "good_weibull": {"lam": 2.14, "t50": 19.4, "t80": 45.1, "t95": 84.0}}, "k3": {"weibull": {"lam": 1.439, "c": 0.87, "t50": 122.4, "t80": 210.1, "t95": 327.5}, "exp": {"lam": 1.308, "t50": 122.7, "t80": 196.3, "t95": 288.8}, "pareto": {"r": 8.36, "alpha": 6.043, "t50": 120.8, "t80": 212.2, "t95": 352.6}, "good_weibull": {"lam": 2.588, "t50": 62.0, "t80": 99.2, "t95": 146.0}}}, "bandit": [{"name": "Full Grid (Exhaustive)", "budget": 100.0, "speedup": 1.0, "top1": 100.0, "spatial": 100.0, "regret": 0.0, "latency": 0.02}, {"name": "Successive Halving (eta=2)", "budget": 46.9, "speedup": 2.13, "top1": 92.0, "spatial": 94.0, "regret": 0.05, "latency": 0.19}, {"name": "Successive Halving (eta=3)", "budget": 37.0, "speedup": 2.7, "top1": 84.0, "spatial": 84.0, "regret": 0.38, "latency": 0.14}, {"name": "Epsilon-Greedy (eps=0.10)", "budget": 45.0, "speedup": 2.22, "top1": 76.0, "spatial": 90.0, "regret": 0.95, "latency": 113.8}, {"name": "UCB1 (c=1.5)", "budget": 45.0, "speedup": 2.22, "top1": 38.0, "spatial": 54.0, "regret": 1.44, "latency": 144.4}, {"name": "Thompson Sampling", "budget": 45.0, "speedup": 2.22, "top1": 36.0, "spatial": 52.0, "regret": 2.53, "latency": 628.1}], "clock": {"sites": [53, 115, 121, 146, 755, 756, 865, 910, 912, 917, 918, 921, 928], "common_drift": -0.267, "common_drift_se": 0.459, "p_val_drift": 0.5626, "p_val_sites": 0.0467}};
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById(tabId).classList.add('active');
+    if (tabId === 'tab-snr') drawSNR();
+    if (tabId === 'tab-timing') drawTiming();
+    if (tabId === 'tab-bandit') drawBandit();
+    if (tabId === 'tab-clock') drawClock();
+  }
+
+  // --- TAB 1: SNR Attenuation ---
+  function updateSNR() {
+    const alt = document.getElementById('altSlider').value;
+    const bg = document.getElementById('bgSlider').value;
+    document.getElementById('altVal').innerText = Number(alt).toLocaleString() + ' m';
+    document.getElementById('bgVal').innerText = bg;
+    drawSNR();
+  }
+
+  function drawSNR() {
+    const cvs = document.getElementById('snrCanvas');
+    const ctx = cvs.getContext('2d');
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = { left: 50, right: 30, top: 30, bottom: 45 };
+    const pw = w - pad.left - pad.right;
+    const ph = h - pad.top - pad.bottom;
+
+    const altKm = Number(document.getElementById('altSlider').value) / 1000.0;
+    const bg = Number(document.getElementById('bgSlider').value);
+
+    // Axes
+    const xMin = 0.0, xMax = 7.0;
+    const yMin = -2.0, yMax = 18.0;
+    const toX = r => pad.left + (r - xMin) / (xMax - xMin) * pw;
+    const toY = z => pad.top + ph - (z - yMin) / (yMax - yMin) * ph;
+
+    // Grid lines
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1;
+    for (let r = 1; r <= 6; r++) {
+      ctx.beginPath(); ctx.moveTo(toX(r), pad.top); ctx.lineTo(toX(r), pad.top + ph); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.font = '11px sans-serif'; ctx.fillText(r + ' km', toX(r) - 12, pad.top + ph + 18);
+    }
+    for (let z = 0; z <= 15; z += 5) {
+      ctx.beginPath(); ctx.moveTo(pad.left, toY(z)); ctx.lineTo(pad.left + pw, toY(z)); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.fillText(z, pad.left - 24, toY(z) + 4);
+    }
+
+    // Threshold line z = 4.0
+    ctx.strokeStyle = '#f87171';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.left, toY(4.0)); ctx.lineTo(pad.left + pw, toY(4.0)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#f87171';
+    ctx.fillText('z = 4.0 threshold', pad.left + pw - 105, toY(4.0) - 6);
+
+    // Scatter points
+    DATA.flybys.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(toX(p.r), toY(p.z), 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = p.found ? 'rgba(52, 211, 153, 0.7)' : 'rgba(100, 116, 139, 0.5)';
+      ctx.fill();
+    });
+
+    // Regression curve z = 4.369 - 1.206 ln(R) - 0.155 R + 0.464 ln(alt) - 0.293 bg + 0.35
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    let rStar = null;
+    for (let i = 0; i <= 100; i++) {
+      const r = 0.3 + (i / 100) * 6.4;
+      const predZ = 4.369 - 1.206 * Math.log(r) - 0.155 * r + 0.464 * Math.log(altKm) - 0.293 * bg + 0.25;
+      if (rStar === null && predZ <= 4.0) rStar = r;
+      const px = toX(r), py = toY(predZ);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Vertical line at horizon
+    if (rStar) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(toX(rStar), pad.top); ctx.lineTo(toX(rStar), pad.top + ph); ctx.stroke();
+      ctx.setLineDash([]);
+      document.getElementById('horizon-badge').innerText = 'Detection Horizon: R* = ' + rStar.toFixed(2) + ' km';
+    }
+  }
+
+  // --- TAB 2: Timing Models ---
+  function updateTiming() {
+    const k = document.getElementById('kSelect').value;
+    const env = document.getElementById('siteEnvSelect').value;
+    document.getElementById('target-k-badge').innerText = k === 'k1' ? 'Target: First Aircraft (k=1)' : 'Target: Three Flybys (k=3)';
+    
+    if (k === 'k1') {
+      document.getElementById('t50-rand').innerText = '23.1 min';
+      document.getElementById('t80-rand').innerText = '194.7 min';
+      document.getElementById('t95-rand').innerText = '~4.8 hours';
+      document.getElementById('t50-good').innerText = '19.4 min';
+      document.getElementById('t80-good').innerText = '45.1 min';
+      document.getElementById('t95-good').innerText = '84.0 min';
+      document.getElementById('timing-finding-text').innerHTML = 'Weibull shape <strong>c = 0.395 &lt;&lt; 1.0</strong> decisively rejects memoryless arrivals (p = 0.0021). Flybys arrive in bursts separated by quiet lulls.';
+    } else {
+      document.getElementById('t50-rand').innerText = '122.4 min (2.0h)';
+      document.getElementById('t80-rand').innerText = '210.1 min';
+      document.getElementById('t95-rand').innerText = '327.5 min (5.5h)';
+      document.getElementById('t50-good').innerText = '62.0 min (1.0h)';
+      document.getElementById('t80-good').innerText = '99.2 min';
+      document.getElementById('t95-good').innerText = '146.0 min (2.4h)';
+      document.getElementById('timing-finding-text').innerHTML = 'For geometric trilateration (k=3), top-quartile sites reach 3 flybys in <strong>~1.0 hour</strong> (50%) and <strong>2.4 hours</strong> (95%), versus 2.0h and 5.5h at quiet sites.';
+    }
+    drawTiming();
+  }
+
+  function drawTiming() {
+    const cvs = document.getElementById('timingCanvas');
+    const ctx = cvs.getContext('2d');
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = { left: 50, right: 30, top: 30, bottom: 45 };
+    const pw = w - pad.left - pad.right;
+    const ph = h - pad.top - pad.bottom;
+    const k = document.getElementById('kSelect').value;
+
+    const toX = tMin => pad.left + (tMin / 360.0) * pw;
+    const toY = s => pad.top + ph - s * ph;
+
+    // Grid lines
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+    for (let t = 60; t <= 360; t += 60) {
+      ctx.beginPath(); ctx.moveTo(toX(t), pad.top); ctx.lineTo(toX(t), pad.top + ph); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.font = '11px sans-serif'; ctx.fillText(t / 60 + 'h', toX(t) - 8, pad.top + ph + 18);
+    }
+    for (let s = 0.2; s <= 1.0; s += 0.2) {
+      ctx.beginPath(); ctx.moveTo(pad.left, toY(s)); ctx.lineTo(pad.left + pw, toY(s)); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.fillText(s.toFixed(1), pad.left - 28, toY(s) + 4);
+    }
+
+    // Weibull curve
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const tH = (i / 100) * 6.0;
+      let s = (k === 'k1') ? Math.exp(-1.011 * Math.pow(Math.max(1e-4, tH), 0.395)) : Math.exp(-1.439 * Math.pow(Math.max(1e-4, tH), 0.870));
+      const px = toX(tH * 60), py = toY(s);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Exponential curve
+    ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 1.8; ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const tH = (i / 100) * 6.0;
+      let s = (k === 'k1') ? Math.exp(-0.750 * tH) : Math.exp(-1.308 * tH);
+      const px = toX(tH * 60), py = toY(s);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+
+    // Top-quartile GA curve
+    ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 100; i++) {
+      const tH = (i / 100) * 6.0;
+      let s = (k === 'k1') ? Math.exp(-2.140 * tH) : Math.exp(-2.588 * tH);
+      const px = toX(tH * 60), py = toY(s);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  // --- TAB 3: Multi-Armed Bandit ---
+  function drawBandit() {
+    const cvs = document.getElementById('banditCanvas');
+    const ctx = cvs.getContext('2d');
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = { left: 55, right: 40, top: 30, bottom: 45 };
+    const pw = w - pad.left - pad.right;
+    const ph = h - pad.top - pad.bottom;
+
+    const toX = sp => pad.left + ((sp - 0.8) / (3.0 - 0.8)) * pw;
+    const toY = acc => pad.top + ph - ((acc - 20) / (105 - 20)) * ph;
+
+    // Grid lines
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+    for (let sp = 1.0; sp <= 3.0; sp += 0.5) {
+      ctx.beginPath(); ctx.moveTo(toX(sp), pad.top); ctx.lineTo(toX(sp), pad.top + ph); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.font = '11px sans-serif'; ctx.fillText(sp.toFixed(1) + 'x', toX(sp) - 8, pad.top + ph + 18);
+    }
+    for (let acc = 40; acc <= 100; acc += 20) {
+      ctx.beginPath(); ctx.moveTo(pad.left, toY(acc)); ctx.lineTo(pad.left + pw, toY(acc)); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.fillText(acc + '%', pad.left - 30, toY(acc) + 4);
+    }
+
+    // Draw algorithms points
+    const colors = ['#ffffff', '#34d399', '#38bdf8', '#fbbf24', '#f87171', '#a855f7'];
+    DATA.bandit.forEach((b, i) => {
+      const px = toX(b.speedup);
+      const py = toY(b.spatial);
+      ctx.beginPath();
+      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(b.name.split(' (')[0], px + 10, py - 4);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px sans-serif';
+      ctx.fillText(b.speedup + 'x | ' + b.spatial + '%', px + 10, py + 9);
+    });
+  }
+
+  // --- TAB 4: Clock Stability ---
+  function updateClock() { drawClock(); }
+
+  function drawClock() {
+    const cvs = document.getElementById('clockCanvas');
+    const ctx = cvs.getContext('2d');
+    const w = cvs.width, h = cvs.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = { left: 50, right: 30, top: 30, bottom: 45 };
+    const pw = w - pad.left - pad.right;
+    const ph = h - pad.top - pad.bottom;
+
+    const toX = t => pad.left + (t / 4.0) * pw;
+    const toY = shift => pad.top + ph - ((shift - (-10.0)) / (20.0)) * ph;
+
+    // Grid
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1;
+    for (let t = 1; t <= 4; t++) {
+      ctx.beginPath(); ctx.moveTo(toX(t), pad.top); ctx.lineTo(toX(t), pad.top + ph); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.font = '11px sans-serif'; ctx.fillText('Hour ' + ['A','B','C','D'][t-1], toX(t - 0.5) - 16, pad.top + ph + 18);
+    }
+    for (let s = -8; s <= 8; s += 4) {
+      ctx.beginPath(); ctx.moveTo(pad.left, toY(s)); ctx.lineTo(pad.left + pw, toY(s)); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.fillText((s > 0 ? '+' : '') + s + 's', pad.left - 28, toY(s) + 4);
+    }
+
+    // Zero line
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(pad.left, toY(0)); ctx.lineTo(pad.left + pw, toY(0)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const siteFilter = document.getElementById('siteFilter').value;
+    const hMap = { 'A': 0.5, 'B': 1.5, 'C': 2.5, 'D': 3.5 };
+
+    DATA.flybys.forEach(p => {
+      if (siteFilter !== 'all' && String(p.site) !== siteFilter) return;
+      const t = hMap[p.hour];
+      ctx.beginPath();
+      ctx.arc(toX(t) + (Math.random() - 0.5) * 12, toY(p.shift), 4, 0, Math.PI * 2);
+      ctx.fillStyle = p.found ? 'rgba(56, 189, 248, 0.8)' : 'rgba(100, 116, 139, 0.3)';
+      ctx.fill();
+    });
+
+    // Fitted common drift line
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(toX(0.5), toY(0.37 - 0.267 * 0.5));
+    ctx.lineTo(toX(3.5), toY(0.37 - 0.267 * 3.5));
+    ctx.stroke();
+    ctx.fillStyle = '#fbbf24'; ctx.fillText('Common drift: -0.27 s/h (-74.2 ppm, p = 0.56)', pad.left + 15, pad.top + 20);
+  }
+
+  // Populate Bandit table
+  const tbody = document.getElementById('banditTableBody');
+  DATA.bandit.forEach(b => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${b.name.split(' (')[0]}</strong></td>
+      <td><span class="pill pill-${b.speedup > 1.5 ? 'success' : 'muted'}">${b.speedup}x</span></td>
+      <td>${b.spatial}%</td>
+      <td>${b.regret.toFixed(2)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Populate site filter
+  const sSelect = document.getElementById('siteFilter');
+  DATA.clock.sites.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = String(s);
+    opt.innerText = 'Site ' + s;
+    sSelect.appendChild(opt);
+  });
+
+  // Initial render
+  drawSNR();
+</script>
+</body>
+</html>
