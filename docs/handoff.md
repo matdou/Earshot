@@ -121,6 +121,16 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    supported, 2/120 false; locate 9/10 (ames_ia lost, median error 90 m), 9/10 wrong starts rejected (Chicago again).
    Not adopted. The detection law is not what limits placing; look at detection (z threshold on faint real
    flybys) or which hours have enough traffic before refining the law further.
+   **Triage model** (2026-11-18, `scripts/triage_model.py`, `results/triage/`; covariates cached in `data/triage/`).
+   Question: from ADS-B alone, which (place, hour) will confirm? 136 hours, 34 sites, outcome = arm A ranks <= 0.05.
+   Logit ladder (n within 1/2/3 km, closest approach, background, expected finds under the 292-flyby law, jets within
+   2 km, other hours' traffic), site-clustered SEs, leave-one-site-out CV: constant chosen (CV log-loss 0.686); best
+   log1p n2 + log1p jets2 0.662 (SE of diff 0.037, CV AUC 0.54; coefs 0.47 se 0.38, 1.41 se 0.56). Decision curve:
+   90 % of confirmations need 96 % of hours analysed. Failures: hours with exp_found < 1 confirm 22/59, >= 1 31/77;
+   at flyby sites unconfirmed hours found 9 of 11.4 expected (confirmed 61 of 58.7), so neither "no traffic" nor
+   "missed detections" explains them. Confirmation clusters by site (0/4 at 13 sites, 4/4 at 4; independent hours
+   would give 4.7 and 0.8): something about the site (recorder, coordinates, local noise, shielding) not in ADS-B.
+   Caveat: traffic-selected sites (narrow range), 136 hours; flyby data only at placed sites.
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
    **Count and timing models** (done 2026-11-13, rerun 2026-11-14 after the counting fix below; `scripts/count_models.py`,
    `scripts/timing_models.py`, results in `results/count_models/`, `results/timing_models/`). Data: close prop counts per

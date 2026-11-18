@@ -32,6 +32,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `eclipse_more.py` | more public sites for the real flybys: rank Eclipse Soundscapes sites by close propeller traffic (ADS-B only), fetch 4 h, place them (resumable driver) |
 | `real_flybys.py` | real recordings: found or not, distance and type of every aircraft tested at the placed sites (data of the detection model) |
 | `detection_models.py` | binary choice, model selection on the real flybys (`results/detection_models/`): rendered law, constant, logit ladder (log r, altitude, elevation, speed, type groups with Firth, interaction, extra columns), probit / cloglog / capped forms, chance mixture, site random intercept, beta site ceiling, 2 site classes; log-lik, AIC, BIC, LRT, leave-one-site-out log-lik and Brier, calibration, site bootstrap of the choice. Rerun when `flybys.csv` grows. `fit` is imported by `ab_detection_law.py` |
+| `triage_model.py` | which site-hours confirm, from ADS-B traffic: logit ladder with site-clustered SEs, leave-one-site-out log-loss and AUC, failure decomposition, decision curve (`results/triage/`) |
 | `locate_eval.py` | the `locate` command on the rendered cases: true start, and a wrong start that must give "no match" |
 
 ## Explain

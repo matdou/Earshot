@@ -102,6 +102,18 @@ gained: 921, 835, 861; 3 lost: 918, 53, 146; sign test p = 1), 51 hours against 
 hours supported, 2 of 120 false; locate 9 of 10 (ames_ia lost again, median error 90 m), 9 of 10 wrong starts
 rejected. A far better likelihood on flybys does not place more sites: the rendered law stays.
 
+**Triage: which hours are worth the search?** (`scripts/triage_model.py`, `results/triage/`). Logit of "hour
+confirmed" (place chosen without the hour in its best 5 %, rendered law) on ADS-B traffic at the reported point, 136
+hours at 34 sites, SEs clustered by site, leave-one-site-out CV. Nothing beats the constant (P = 0.39, CV log-loss
+0.686): best is log(1 + props within 2 km) + log(1 + jets within 2 km), 0.662 (diff 0.024, SE 0.037), coefficients
+0.47 (se 0.38) and 1.41 (0.56), CV AUC 0.54; closest approach, background level, expected finds under the real law
+and the other hours' traffic add nothing. Keeping 90 % of confirmations means analysing 96 % of hours (P >= 0.26).
+Failures are not mainly missing traffic: hours with < 1 expected find confirm 37 % (22 of 59), the others 40 % (31
+of 77). Where flybys were tested, unconfirmed hours found 9 of 11.4 expected, confirmed ones 61 of 58.7: detection
+matches the law. The outcome belongs to the site: 13 sites confirm 0 hours of 4 and 4 confirm 4 of 4 (4.7 and 0.8
+if hours were independent), and site traffic does not rank placed sites (AUC 0.38). Sites were chosen for traffic,
+so the range of traffic is narrow; 136 hours is small.
+
 **5 of 14 sites placed**, four of them within 500 m of the coordinates the volunteers gave. The command line on
 the four-hour file of 912, search box centred 1.5 km from the reported point:
 
