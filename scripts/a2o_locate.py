@@ -47,7 +47,7 @@ API = "https://api.acousticobservatory.org"
 DATA, OUT = Path("data/a2o"), Path("results/a2o_locate")
 # regions near cities / GA traffic (ids from /regions; chosen from the descriptions)
 REGIONS = [53, 64, 1, 107, 86, 22, 13, 57, 62, 35, 103, 14, 52, 51, 61, 55, 43, 39, 6, 15]
-R_BOX, G_BOX, SHIFT, SEG, MIN_N, CLOSE_M = 5000.0, 500.0, 7200.0, 300, 2, 3000.0
+R_BOX, G_BOX, SHIFT, SEG, MIN_N, CLOSE_M = 5000.0, 500.0, 7200.0, 300, 1, 3000.0
 HALF_KM = R_BOX / 1000.0 + 9.0
 P = {}
 
