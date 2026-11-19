@@ -114,6 +114,20 @@ matches the law. The outcome belongs to the site: 13 sites confirm 0 hours of 4 
 if hours were independent), and site traffic does not rank placed sites (AUC 0.38). Sites were chosen for traffic,
 so the range of traffic is narrow; 136 hours is small.
 
+**Why whole sites fail** (`scripts/site_failures.py`, `results/site_failures/`; 13 sites with 0 of 4 hours, 4 with
+4 of 4; every search also run with the clock centred 2 h off as a null). H1, clock: choosing the clock on the other
+three hours only (reported point, 16 s scan, 2 s refinement; maps ±5 km at 500 m) places 4 of the 13 already within
+±90 s (367, 783, 836, 903; clocks -14 to -42 s: arm A's ±30 s scan sat at a place chosen at the wrong clock), null
+0 of 13; ±10 min places the same 4, ±60 min 3 (null 0 of 13 and 0 of 4 controls, null hour rate 1.5 %). No clock
+beyond ±90 s rescues anything. Controls under the same search: 2 of 4 placed (755, 115; 53 and 146 lost), and 755
+is placed by the null at ±90 s too (null hour rate 7.4 %). H2, box ±15 km (750 m): 0 of 13 placed, 3 of 4 controls,
+null hour rate 11.8 % and 836 placed by the null: a wider box only adds false matches. H3: background no different
+(median -0.21 against -0.17 at placed sites, site Mann-Whitney p 0.98), but at the reported point and arm A clock
+the 0-of-4 sites find 1 of 44.3 expected props within 2 km (placed sites 12 of 45.2; closest flyby found 2 of 43
+hours against 8 of 36). So about a third of the all-fail sites are a fragile clock/place search, not the site; the
+rest hear almost nothing where and when the traffic says they should (shielding, noise outside the band, or wrong
+coordinates beyond 15 km), and confirmation at a site is sensitive to the search details (17 sites, one null shift).
+
 **5 of 14 sites placed**, four of them within 500 m of the coordinates the volunteers gave. The command line on
 the four-hour file of 912, search box centred 1.5 km from the reported point:
 
