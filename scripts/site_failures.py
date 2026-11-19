@@ -20,6 +20,7 @@ workers. Writes results/site_failures/per_site.csv and summary.json (offsets in 
 Usage: python scripts/site_failures.py [--procs 4] [--sites 426,...] [--only h3,scan,h1,h2] [--report]
 """
 import argparse
+import warnings
 import glob
 import json
 import multiprocessing as mp
@@ -32,6 +33,7 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
+warnings.filterwarnings("ignore", category=RuntimeWarning)
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import eclipse_joint as EJ  # noqa: E402
