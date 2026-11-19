@@ -23,7 +23,7 @@ We plan to use several methods from class. Count models (Poisson, negative binom
 |---|---|
 | A decision-making problem | Accept or reject a place-and-time claim; how long to record; which places and hours are worth using. |
 | Regression, learning, simulation, optimization | Count and timing models; logistic regression with cross-validation; simulation and permutation tests; an A/B test; thresholds and recording lengths chosen to meet a target. |
-| Personally relevant | [One sentence on why this matters to you.] |
+| Personally relevant | Open-source verification and fact-checking: providing investigative journalists with an objective acoustic tool to verify or debunk where and when outdoor recordings were made when visual landmarks and metadata are missing. |
 | Gather or simulate data | Two public datasets plus simulated recordings with known answers. |
 | Proof of concept | Show the idea works on real recordings and measure its error rates; not a finished product. |
 
