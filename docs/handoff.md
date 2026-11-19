@@ -140,6 +140,21 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    11.8 %, null places 836. H3: background equal (p 0.98); at reported point + arm A clock, all-fail sites find 1 of
    44.3 expected props within 2 km (placed 12 of 45.2). Next: make the clock search joint with place (fixes 4 sites),
    check the 9 deaf sites' audio (spectra, gain, shielding) by ear.
+   **A2O with GPS clocks** (2026-11-19, `scripts/a2o_locate.py`, `results/a2o_locate/`, cache `data/a2o/`).
+   Public API gives obfuscated positions for 295 of 352 sites (76 regions). Australian low-level ADS-B is thin:
+   median 0 close props per hour, 24.7 % of hours have >= 2. 11 site-days in 4 regions, ±5 km box, exact clock:
+   3/11 placed (both Samford recorders on their public points; Townsville 137 on the box edge, not credible),
+   14/44 hours; null 0/11 placed, 5/44 hours (11 %). An exact clock does not rescue thin traffic.
+   **Other sources probed** (2026-11-19). Raspberry Shake (FDSN "AM", 6,317 active, 696 with infrasound):
+   some Doppler lines visible by eye at NYC passes, but the automatic detector fires as often on controls and
+   positions are snapped to ~1 km; not a ground-truth source. Silent Cities (OSF h285u, 316 sites, 4.8 TB, CC-BY):
+   downloads redirect to an object-storage host the proxy blocks. Locus Sonus live mics (44 active): recorder
+   `scripts/record_streams.py`, streams on non-443 ports blocked here. YouTube: `scripts/youtube_sources.py
+   channels` lists 471 finished webcam streams >= 1 h (2,497 h; SkylineWebcams, EarthCam), start time from
+   release_timestamp at download; YouTube blocks audio from cloud IPs, so download runs on a home connection.
+   Prior work to cite: AircraftWitness (arXiv 2611.08791, NYU): same method on A2O, Eclipse and live mics;
+   best locator places 4 of 24 new places within 1 km (chance 0.57); 6-8 % of A2O clips. Our angle is the
+   decisions (thresholds, recording length, when it can work), not the locating itself.
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
    **Count and timing models** (done 2026-11-13, rerun 2026-11-14 after the counting fix below; `scripts/count_models.py`,
    `scripts/timing_models.py`, results in `results/count_models/`, `results/timing_models/`). Data: close prop counts per

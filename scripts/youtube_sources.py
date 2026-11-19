@@ -6,7 +6,9 @@ That gives a known place and a known time, the ground truth we need.
 
 Two steps:
 
-    # 1. search (works anywhere, no key): writes data/youtube/candidates.csv
+    # 1a. list finished streams of webcam channels (works from here)
+    python scripts/youtube_sources.py channels
+    # 1b. or search (per-video checks, needs a home connection)
     python scripts/youtube_sources.py search --per-query 40
 
     # 2. download audio (run on a home connection: YouTube blocks cloud IPs)
@@ -43,6 +45,8 @@ QUERIES = [
     "telecamera in diretta con audio",
     "cámara en vivo con sonido",
 ]
+
+CHANNELS = ["@EarthCam", "@SkylineWebcams", "@WebcamTaxi"]
 
 FIELDS = ["id", "title", "channel", "live_status", "start_utc", "duration_s",
           "location", "url", "place_note"]
@@ -92,6 +96,34 @@ def search(per_query: int, min_hours: float) -> None:
     print(f"{len(seen)} videos seen, {len(rows)} finished live streams >= {min_hours} h -> {f}")
 
 
+def channels(names: list[str], per_channel: int, min_hours: float) -> None:
+    """Finished streams (was_live) of webcam channels, from the flat listing only.
+
+    The flat listing has no start time; download() writes it from the video's
+    info (release_timestamp) into start_times.csv.
+    """
+    OUT.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for c in names:
+        res = ytdlp_json(["--flat-playlist", "--playlist-end", str(per_channel),
+                          f"https://www.youtube.com/{c}/streams"]) or {}
+        for e in res.get("entries", []):
+            dur = e.get("duration") or 0
+            if e.get("live_status") != "was_live" or dur < min_hours * 3600:
+                continue
+            rows.append({"id": e["id"], "title": (e.get("title") or "")[:120], "channel": c,
+                         "live_status": "was_live", "start_utc": "", "duration_s": int(dur),
+                         "location": "", "url": f"https://www.youtube.com/watch?v={e['id']}",
+                         "place_note": ""})
+    f = OUT / "candidates.csv"
+    with f.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+    print(f"{len(rows)} finished streams >= {min_hours} h, "
+          f"{sum(r['duration_s'] for r in rows) / 3600:.0f} h in all -> {f}")
+
+
 def download(csv_path: Path, max_hours: float | None) -> None:
     out = OUT / "audio"
     out.mkdir(parents=True, exist_ok=True)
@@ -101,11 +133,19 @@ def download(csv_path: Path, max_hours: float | None) -> None:
         if dst.exists():
             continue
         tmp = out / f"{r['id']}.src"
-        cmd = ["yt-dlp", "--no-warnings", "-f", "bestaudio", "-o", str(tmp) + ".%(ext)s", r["url"]]
+        cmd = ["yt-dlp", "--no-warnings", "-f", "bestaudio", "--write-info-json",
+               "-o", str(tmp) + ".%(ext)s", r["url"]]
         if subprocess.run(cmd).returncode != 0:
             print("failed:", r["id"])
             continue
-        src = next(out.glob(f"{r['id']}.src.*"))
+        info = out / f"{r['id']}.src.info.json"
+        if info.exists():
+            meta = json.loads(info.read_text())
+            ts = meta.get("release_timestamp") or meta.get("timestamp")
+            with (out / "start_times.csv").open("a") as fh:
+                fh.write(f"{r['id']},{ts},{meta.get('duration')}\n")
+            info.unlink()
+        src = next(p for p in out.glob(f"{r['id']}.src.*") if not p.name.endswith(".json"))
         ff = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(src)]
         if max_hours:
             ff += ["-t", str(int(max_hours * 3600))]
@@ -121,12 +161,18 @@ def main() -> None:
     s = sub.add_parser("search")
     s.add_argument("--per-query", type=int, default=40)
     s.add_argument("--min-hours", type=float, default=1.0)
+    c = sub.add_parser("channels")
+    c.add_argument("--names", nargs="*", default=CHANNELS)
+    c.add_argument("--per-channel", type=int, default=500)
+    c.add_argument("--min-hours", type=float, default=1.0)
     d = sub.add_parser("download")
     d.add_argument("--csv", type=Path, default=OUT / "candidates.csv")
     d.add_argument("--max-hours", type=float, default=None)
     a = p.parse_args()
     if a.cmd == "search":
         search(a.per_query, a.min_hours)
+    elif a.cmd == "channels":
+        channels(a.names, a.per_channel, a.min_hours)
     else:
         download(a.csv, a.max_hours)
 
