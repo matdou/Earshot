@@ -91,7 +91,7 @@ def cmd_sites(a):
     json.dump(rows, open(DATA / "sites.json", "w"))
 
 
-def covered(recs, t0, dur=3600.0):
+def covered(recs, t0, dur=3580.0):
     for r in recs:
         if r["t0"] <= t0 and t0 + dur <= r["t0"] + r["dur"]:
             return r
@@ -151,8 +151,9 @@ def cmd_fetch(a):
             x8 = []
             for k in range(3600 // SEG):
                 off = t0 - r["t0"] + k * SEG
+                end = min(off + SEG, r["dur"] - 0.5)
                 f = d / f"seg{k:02d}.flac"
-                url = f"{API}/audio_recordings/{r['id']}/media.flac?start_offset={off:.3f}&end_offset={off + SEG:.3f}&sample_rate=8000"
+                url = f"{API}/audio_recordings/{r['id']}/media.flac?start_offset={off:.3f}&end_offset={end:.3f}&sample_rate=8000"
                 for att in range(5):
                     try:
                         subprocess.run(["curl", "-sSf", "-o", str(f), url], check=True, timeout=300)
