@@ -158,6 +158,14 @@ Then `verify` or `locate` as above. `--time` is the time of the first sample (a 
 enough); `--pos-tol 250 --time-tol 5` tell `verify` how precise the claim is. Each answer comes with its p-value
 and the aircraft it rests on; `python scripts/explain.py` draws what each aircraft contributes at a given place.
 
+**More data, 2026-11-19.** With exact GPS clocks (Australian Acoustic Observatory), 3 of 11 site-days place
+and a wrong-time null places none, but Australian low-level traffic is thin: the clock is not the limit, the
+number of close passes is (`results/a2o_locate/`). On Eclipse, 4 of the 13 sites that never place come back
+with a clock 14 to 42 s off; the other 9 hear almost none of the aircraft the archive puts nearby
+(`results/site_failures/`). Finished YouTube webcam streams (2,497 h listed) are the next source
+(`scripts/youtube_sources.py`). Related work: AircraftWitness (arXiv 2611.08791) measures how often this kind
+of locating works; this project focuses on the decisions built on it.
+
 ## Limits
 
 - Needs aircraft with ADS-B passing within a few kilometres. Cities near general-aviation airports and under
