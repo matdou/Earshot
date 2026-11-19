@@ -1,6 +1,6 @@
 # Earshot: proposal brief (Stage 1a)
 
-Due November 21, 6 pm. Team: [names, 2–4 members].
+Due November 21, 6 pm. Team: Mathis Doutre, Jules Charrier, Pauline Arrighi.
 
 The brief describes the question and our objectives. It does not describe work done.
 
