@@ -1,0 +1,54 @@
+{
+ "rule": "hour confirmed if rank <= 0.05, site placed if >= 3 of 4; null = same search with the clock centred 2 h off",
+ "fail_sites": [
+  426,
+  231,
+  281,
+  757,
+  377,
+  783,
+  903,
+  367,
+  890,
+  290,
+  836,
+  419,
+  264
+ ],
+ "ctrl_sites": [
+  755,
+  115,
+  53,
+  146
+ ],
+ "arms": {},
+ "h3": {
+  "zero_of_4": {
+   "sites": 0,
+   "bg_median": NaN,
+   "found2": 0,
+   "exp2": 0.0,
+   "closest_z_median": NaN,
+   "closest_r_median_m": NaN,
+   "closest_found": "0/0"
+  },
+  "placed": {
+   "sites": 1,
+   "bg_median": -0.307,
+   "found2": 0,
+   "exp2": 2.8,
+   "closest_z_median": 0.77,
+   "closest_r_median_m": 1231.0,
+   "closest_found": "0/4"
+  },
+  "four_of_4": {
+   "sites": 1,
+   "bg_median": -0.307,
+   "found2": 0,
+   "exp2": 2.8,
+   "closest_z_median": 0.77,
+   "closest_r_median_m": 1231.0,
+   "closest_found": "0/4"
+  }
+ }
+}
