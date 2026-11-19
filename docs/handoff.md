@@ -131,6 +131,15 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    "missed detections" explains them. Confirmation clusters by site (0/4 at 13 sites, 4/4 at 4; independent hours
    would give 4.7 and 0.8): something about the site (recorder, coordinates, local noise, shielding) not in ADS-B.
    Caveat: traffic-selected sites (narrow range), 136 hours; flyby data only at placed sites.
+   **Site failures** (2026-11-19, `scripts/site_failures.py`, resumable, cache `data/site_failures/`,
+   `results/site_failures/`). 13 all-fail sites + 4 all-pass controls; each search rerun with the clock 2 h off (null).
+   H1: clock chosen on the other 3 hours (reported point, 16 s scan + 2 s refine, maps ±5 km / 500 m) places 4 of 13
+   at ±90 s (367, 783, 836, 903; clocks -14 to -42 s; null 0/13), same 4 at ±10 min, 3 at ±60 min (null hour rate
+   1.5 %): nothing beyond ±90 s. Arm A's clock was stuck (±30 s scan at a place chosen at the wrong clock). Controls
+   2/4 (53, 146 lost); null places 755 at ±90 s (hour rate 7.4 %). H2: ±15 km box 0/13, controls 3/4, null hour rate
+   11.8 %, null places 836. H3: background equal (p 0.98); at reported point + arm A clock, all-fail sites find 1 of
+   44.3 expected props within 2 km (placed 12 of 45.2). Next: make the clock search joint with place (fixes 4 sites),
+   check the 9 deaf sites' audio (spectra, gain, shielding) by ear.
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
    **Count and timing models** (done 2026-11-13, rerun 2026-11-14 after the counting fix below; `scripts/count_models.py`,
    `scripts/timing_models.py`, results in `results/count_models/`, `results/timing_models/`). Data: close prop counts per

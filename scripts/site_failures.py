@@ -288,13 +288,12 @@ def report():
     OUT.mkdir(parents=True, exist_ok=True)
     arms = [f"h1_{w}" for w in WINDOWS] + ["h2_5km", "h2_15km"]
 
-    def rescued(r, arm, base):
-        return bool(r.get(f"{arm}_true", 0) >= 3 and r.get(f"{base}_true", 0) < 3 and r.get(f"{arm}_null", 0) < 3)
+    def rescued(r, arm):  # placed by the arm, not by arm A, and the same search at the wrong time does not place it
+        return bool(r.get(f"{arm}_true", 0) >= 3 and r["hours_a"] < 3 and r.get(f"{arm}_null", 0) < 3)
     if len(d):
         for arm in arms:
-            base = "h1_90" if arm.startswith("h1") else "h2_5km"
-            if arm != base and f"{arm}_true" in d:
-                d[f"rescued_{arm}"] = [rescued(r, arm, base) for r in d.to_dict("records")]
+            if f"{arm}_true" in d:
+                d[f"rescued_{arm}"] = [rescued(r, arm) for r in d.to_dict("records")]
         d.to_csv(OUT / "per_site.csv", index=False)
     summ = dict(rule="hour confirmed if rank <= 0.05, site placed if >= 3 of 4; null = same search with the clock centred 2 h off",
                 fail_sites=FAIL, ctrl_sites=CTRL, arms={})
