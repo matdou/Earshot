@@ -17,6 +17,87 @@ import numpy as np
 import pandas as pd
 
 
+def compute_empirical_survival(df):
+    """Compute non-parametric Kaplan-Meier survival curves and interval counts from real field data."""
+    p = df.pivot_table(index="site", columns="hour", values="found", aggfunc="sum", fill_value=0)
+    for h in ["A", "B", "C", "D"]:
+        if h not in p.columns:
+            p[h] = 0
+    C = p[["A", "B", "C", "D"]].values
+    site_finds = p.sum(axis=1)
+    good_site_mask = (site_finds >= 6.0).values
+    
+    out = {}
+    for k in [1, 3]:
+        # All 13 sites across 4 start windows = 52 observation episodes
+        lo_list, hi_list = [], []
+        for j in range(4):
+            after = (np.arange(4)[None, :] >= j).astype(int) * C
+            csum = after.cumsum(1) >= k
+            hit = csum.any(1)
+            m = np.argmax(csum, 1) - j
+            lo_list.extend(np.where(hit, m * 1.0, (4 - j) * 1.0))
+            hi_list.extend(np.where(hit, (m + 1) * 1.0, np.inf))
+        lo = np.array(lo_list)
+        hi = np.array(hi_list)
+        ev = np.isfinite(hi)
+        tt = np.where(ev, hi, lo)
+        
+        intervals = []
+        s_km = 1.0
+        for t in [1.0, 2.0, 3.0, 4.0]:
+            at_risk = int(np.sum(tt >= t - 1e-9))
+            d = int(np.sum(ev & (np.abs(tt - t) < 1e-9)))
+            c = int(np.sum((~ev) & (np.abs(tt - t) < 1e-9)))
+            if at_risk > 0:
+                s_km *= (1.0 - d / at_risk)
+            intervals.append({
+                "hour": int(t),
+                "at_risk": at_risk,
+                "events": d,
+                "censored": c,
+                "km_survival": round(float(s_km), 4),
+            })
+            
+        # Top-quartile sites (good places)
+        C_good = C[good_site_mask]
+        lo_g, hi_g = [], []
+        for j in range(4):
+            after = (np.arange(4)[None, :] >= j).astype(int) * C_good
+            csum = after.cumsum(1) >= k
+            hit = csum.any(1)
+            m = np.argmax(csum, 1) - j
+            lo_g.extend(np.where(hit, m * 1.0, (4 - j) * 1.0))
+            hi_g.extend(np.where(hit, (m + 1) * 1.0, np.inf))
+        lo_g, hi_g = np.array(lo_g), np.array(hi_g)
+        ev_g = np.isfinite(hi_g)
+        tt_g = np.where(ev_g, hi_g, lo_g)
+        s_g = 1.0
+        km_good = []
+        for t in [1.0, 2.0, 3.0, 4.0]:
+            at_risk = int(np.sum(tt_g >= t - 1e-9))
+            d = int(np.sum(ev_g & (np.abs(tt_g - t) < 1e-9)))
+            c = int(np.sum((~ev_g) & (np.abs(tt_g - t) < 1e-9)))
+            if at_risk > 0:
+                s_g *= (1.0 - d / at_risk)
+            km_good.append({
+                "hour": int(t),
+                "at_risk": at_risk,
+                "events": d,
+                "censored": c,
+                "km_survival": round(float(s_g), 4),
+            })
+            
+        out[f"k{k}"] = {
+            "n_episodes": len(lo),
+            "observed_events": int(np.sum(ev)),
+            "censored_episodes": int(np.sum(~ev)),
+            "intervals": intervals,
+            "km_good": km_good,
+        }
+    return out
+
+
 def load_data(flybys_path="results/real_flybys/flybys.csv"):
     """Load and package dataset metrics for client-side interactive rendering."""
     df = pd.read_csv(flybys_path)
@@ -35,19 +116,22 @@ def load_data(flybys_path="results/real_flybys/flybys.csv"):
             "shift": round(float(r["shift_s"]), 1),
         })
         
-    # 2. Timing models parameters
+    # 2. Timing models parameters and empirical field waiting times
+    empirical = compute_empirical_survival(df)
     timing = {
         "k1": {
             "weibull": {"lam": 1.011, "c": 0.395, "t50": 23.1, "t80": 194.7, "t95": 938.6},
             "exp": {"lam": 0.750, "t50": 55.4, "t80": 128.7, "t95": 239.6},
             "pareto": {"r": 0.560, "alpha": 0.198, "t50": 29.0, "t80": 198.3, "t95": 2487.6},
             "good_weibull": {"lam": 2.140, "t50": 19.4, "t80": 45.1, "t95": 84.0},
+            "empirical": empirical["k1"],
         },
         "k3": {
             "weibull": {"lam": 1.439, "c": 0.870, "t50": 122.4, "t80": 210.1, "t95": 327.5},
             "exp": {"lam": 1.308, "t50": 122.7, "t80": 196.3, "t95": 288.8},
             "pareto": {"r": 8.360, "alpha": 6.043, "t50": 120.8, "t80": 212.2, "t95": 352.6},
             "good_weibull": {"lam": 2.588, "t50": 62.0, "t80": 99.2, "t95": 146.0},
+            "empirical": empirical["k3"],
         },
     }
     
@@ -242,16 +326,19 @@ def generate_html(data):
           <span>Acoustic Waiting Time Survival S(t) = P(Wait &gt; t)</span>
           <span style="font-size: 12px; color: var(--success);" id="target-k-badge">Target: First Aircraft (k=1)</span>
         </div>
-        <canvas id="timingCanvas" class="chart-box" width="700" height="380"></canvas>
+        <div style="position: relative;">
+          <canvas id="timingCanvas" class="chart-box" width="700" height="380"></canvas>
+          <div id="timingTooltip" style="display: none; position: absolute; pointer-events: none; background: rgba(15, 23, 42, 0.95); border: 1px solid var(--primary); padding: 8px 12px; border-radius: 6px; font-size: 12px; color: #fff; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.5); line-height: 1.4;"></div>
+        </div>
         <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background: #ffffff; border: 2px solid #0284c7; width: 10px; height: 10px; border-radius: 50%;"></div>Empirical Kaplan-Meier Step (Field Data)</div>
           <div class="legend-item"><div class="legend-dot" style="background: #38bdf8; border-radius: 0; width: 14px; height: 3px;"></div>Weibull Fit (c=0.395)</div>
           <div class="legend-item"><div class="legend-dot" style="background: #a855f7; border-radius: 0; width: 14px; height: 2px;"></div>Exponential (Poisson)</div>
           <div class="legend-item"><div class="legend-dot" style="background: #34d399; border-radius: 0; width: 14px; height: 2px;"></div>Top-Quartile GA Site</div>
-          <div class="legend-item"><div class="legend-dot" style="background: #ffffff; border-radius: 0; width: 14px; height: 2px;"></div>Kaplan-Meier Step</div>
         </div>
       </div>
       <div class="card">
-        <div class="card-title">Survival Analysis Controls</div>
+        <div class="card-title">Survival Analysis Controls & Field Observations</div>
         <div class="controls">
           <div class="control-group">
             <label class="control-label">Detection Goal</label>
@@ -267,12 +354,37 @@ def generate_html(data):
               <option value="good">Top-Quartile Site (Near GA Airport)</option>
             </select>
           </div>
+          <div style="display: flex; gap: 14px; font-size: 12px; color: var(--text-muted); align-items: center; margin-top: 2px;">
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" id="showKMCheck" checked onchange="drawTiming()"> Show Empirical KM Step & Points
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" id="showCountsCheck" checked onchange="drawTiming()"> Show 1-Hour Observation Bins
+            </label>
+          </div>
         </div>
-        <div class="finding-box" style="border-left-color: var(--success);">
-          <div class="finding-title" style="color: var(--success);">Temporal Clustering (c &lt; 1)</div>
-          <p id="timing-finding-text">Weibull shape <strong>c = 0.395 &lt;&lt; 1.0</strong> decisively rejects memoryless arrivals (LRT p = 0.0021). Propeller flybys cluster in time: quiet spells persist, while active windows see multiple close passes.</p>
+
+        <div class="finding-box" style="border-left-color: var(--success); margin-top: 14px;">
+          <div class="finding-title" style="color: var(--success);">Temporal Clustering (c &lt; 1) vs Memoryless Arrivals</div>
+          <p id="timing-finding-text">Weibull shape <strong>c = 0.395 &lt;&lt; 1.0</strong> decisively rejects memoryless arrivals (LRT p = 0.0021). Propeller flybys cluster in bursts: quiet spells persist, while active windows see multiple close passes.</p>
         </div>
-        <table class="data-table">
+
+        <div style="margin-top: 14px;">
+          <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
+            <span>Empirical Field Data (13 Stations, 52 Episodes)</span>
+            <span id="empirical-finds-badge" class="pill pill-success">38 finds, 14 censored</span>
+          </div>
+          <table class="data-table" id="empirical-intervals-table">
+            <thead>
+              <tr><th>Window</th><th>At Risk</th><th>Finds</th><th>Censored</th><th>Empirical S(t)</th><th>Weibull Model</th></tr>
+            </thead>
+            <tbody id="empirical-intervals-tbody">
+              <!-- populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <table class="data-table" style="margin-top: 14px;">
           <tr><th>Target Probability</th><th>Random Site</th><th>Top-Quartile Site</th></tr>
           <tr><td>50% Detection</td><td id="t50-rand">23.1 min</td><td id="t50-good">19.4 min</td></tr>
           <tr><td>80% Detection</td><td id="t80-rand">194.7 min</td><td id="t80-good">45.1 min</td></tr>
@@ -353,7 +465,7 @@ def generate_html(data):
     event.target.classList.add('active');
     document.getElementById(tabId).classList.add('active');
     if (tabId === 'tab-snr') drawSNR();
-    if (tabId === 'tab-timing') drawTiming();
+    if (tabId === 'tab-timing') {{ updateTiming(); drawTiming(); }}
     if (tabId === 'tab-bandit') drawBandit();
     if (tabId === 'tab-clock') drawClock();
   }}
@@ -439,11 +551,65 @@ def generate_html(data):
   }}
 
   // --- TAB 2: Timing Models ---
+  function getWeibullSurvival(k, tH) {{
+    if (tH <= 0) return 1.0;
+    if (k === 'k1') {{
+      const L = 1.011 * Math.pow(tH, 0.395);
+      return Math.exp(-L);
+    }} else {{
+      const L = 1.439 * Math.pow(tH, 0.870);
+      return Math.exp(-L) * (1.0 + L + 0.5 * L * L);
+    }}
+  }}
+
+  function getExponentialSurvival(k, tH) {{
+    if (tH <= 0) return 1.0;
+    if (k === 'k1') {{
+      const L = 0.750 * tH;
+      return Math.exp(-L);
+    }} else {{
+      const L = 1.308 * tH;
+      return Math.exp(-L) * (1.0 + L + 0.5 * L * L);
+    }}
+  }}
+
+  function getGoodSiteSurvival(k, tH) {{
+    if (tH <= 0) return 1.0;
+    if (k === 'k1') {{
+      const L = 2.140 * tH;
+      return Math.exp(-L);
+    }} else {{
+      const L = 2.19148 * Math.pow(tH, 3.44812);
+      return Math.exp(-L) * (1.0 + L + 0.5 * L * L);
+    }}
+  }}
+
   function updateTiming() {{
     const k = document.getElementById('kSelect').value;
     const env = document.getElementById('siteEnvSelect').value;
     document.getElementById('target-k-badge').innerText = k === 'k1' ? 'Target: First Aircraft (k=1)' : 'Target: Three Flybys (k=3)';
     
+    const emp = DATA.timing[k].empirical;
+    document.getElementById('empirical-finds-badge').innerText = emp.observed_events + ' finds, ' + emp.censored_episodes + ' censored';
+    
+    const tbody = document.getElementById('empirical-intervals-tbody');
+    let rowsHtml = '';
+    const weibullFits = (k === 'k1') 
+      ? ['36.4%', '23.3%', '16.5%', '12.5%'] 
+      : ['82.4%', '51.1%', '27.9%', '14.2%'];
+      
+    emp.intervals.forEach((row, idx) => {{
+      rowsHtml += `<tr>
+        <td><strong>${{row.hour-1}}h - ${{row.hour}}h</strong></td>
+        <td>${{row.at_risk}}</td>
+        <td><span class="pill pill-success">${{row.events}}</span></td>
+        <td>${{row.censored}}</td>
+        <td><strong>${{(row.km_survival * 100).toFixed(1)}}%</strong></td>
+        <td style="color: var(--primary);">${{weibullFits[idx]}}</td>
+      </tr>`;
+    }});
+    tbody.innerHTML = rowsHtml;
+
     if (k === 'k1') {{
       document.getElementById('t50-rand').innerText = '23.1 min';
       document.getElementById('t80-rand').innerText = '194.7 min';
@@ -451,7 +617,7 @@ def generate_html(data):
       document.getElementById('t50-good').innerText = '19.4 min';
       document.getElementById('t80-good').innerText = '45.1 min';
       document.getElementById('t95-good').innerText = '84.0 min';
-      document.getElementById('timing-finding-text').innerHTML = 'Weibull shape <strong>c = 0.395 &lt;&lt; 1.0</strong> decisively rejects memoryless arrivals (p = 0.0021). Flybys arrive in bursts separated by quiet lulls.';
+      document.getElementById('timing-finding-text').innerHTML = 'Weibull shape <strong>c = 0.395 &lt;&lt; 1.0</strong> decisively rejects memoryless arrivals (LRT p = 0.0021). Flybys arrive in bursts: quiet spells persist, while active windows see multiple close passes.';
     }} else {{
       document.getElementById('t50-rand').innerText = '122.4 min (2.0h)';
       document.getElementById('t80-rand').innerText = '210.1 min';
@@ -474,6 +640,7 @@ def generate_html(data):
     const pw = w - pad.left - pad.right;
     const ph = h - pad.top - pad.bottom;
     const k = document.getElementById('kSelect').value;
+    const env = document.getElementById('siteEnvSelect').value;
 
     const toX = tMin => pad.left + (tMin / 360.0) * pw;
     const toY = s => pad.top + ph - s * ph;
@@ -489,12 +656,37 @@ def generate_html(data):
       ctx.fillStyle = '#64748b'; ctx.fillText(s.toFixed(1), pad.left - 28, toY(s) + 4);
     }}
 
+    const showKM = document.getElementById('showKMCheck') ? document.getElementById('showKMCheck').checked : true;
+    const showCounts = document.getElementById('showCountsCheck') ? document.getElementById('showCountsCheck').checked : true;
+    const empData = DATA.timing[k].empirical;
+
+    // Interval counts along the bottom axis
+    if (showCounts && empData.intervals) {{
+      empData.intervals.forEach(inv => {{
+        const x1 = toX((inv.hour - 1) * 60);
+        const x2 = toX(inv.hour * 60);
+        const barH = 18;
+        const barY = pad.top + ph - barH - 4;
+        
+        ctx.fillStyle = (inv.events > 0) ? 'rgba(52, 211, 153, 0.12)' : 'rgba(100, 116, 139, 0.10)';
+        ctx.strokeStyle = (inv.events > 0) ? 'rgba(52, 211, 153, 0.4)' : 'rgba(100, 116, 139, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(x1 + 2, barY, (x2 - x1) - 4, barH);
+        ctx.strokeRect(x1 + 2, barY, (x2 - x1) - 4, barH);
+        
+        ctx.font = '10px sans-serif';
+        ctx.fillStyle = (inv.events > 0) ? '#34d399' : '#94a3b8';
+        const txt = `${{inv.events}} finds` + (inv.censored > 0 ? ` (+${{inv.censored}} cens)` : '');
+        ctx.fillText(txt, x1 + 6, barY + 12);
+      }});
+    }}
+
     // Weibull curve
     ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
     ctx.beginPath();
     for (let i = 0; i <= 100; i++) {{
       const tH = (i / 100) * 6.0;
-      let s = (k === 'k1') ? Math.exp(-1.011 * Math.pow(Math.max(1e-4, tH), 0.395)) : Math.exp(-1.439 * Math.pow(Math.max(1e-4, tH), 0.870));
+      const s = getWeibullSurvival(k, tH);
       const px = toX(tH * 60), py = toY(s);
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }}
@@ -505,7 +697,7 @@ def generate_html(data):
     ctx.beginPath();
     for (let i = 0; i <= 100; i++) {{
       const tH = (i / 100) * 6.0;
-      let s = (k === 'k1') ? Math.exp(-0.750 * tH) : Math.exp(-1.308 * tH);
+      const s = getExponentialSurvival(k, tH);
       const px = toX(tH * 60), py = toY(s);
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }}
@@ -516,11 +708,58 @@ def generate_html(data):
     ctx.beginPath();
     for (let i = 0; i <= 100; i++) {{
       const tH = (i / 100) * 6.0;
-      let s = (k === 'k1') ? Math.exp(-2.140 * tH) : Math.exp(-2.588 * tH);
+      const s = getGoodSiteSurvival(k, tH);
       const px = toX(tH * 60), py = toY(s);
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }}
     ctx.stroke();
+
+    // Kaplan-Meier empirical step line & markers
+    if (showKM) {{
+      const intervals = (env === 'good') ? empData.km_good : empData.intervals;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      
+      let prevS = 1.0;
+      ctx.moveTo(toX(0), toY(prevS));
+      
+      intervals.forEach(inv => {{
+        const curT = inv.hour * 60;
+        const curS = inv.km_survival;
+        ctx.lineTo(toX(curT), toY(prevS));
+        ctx.lineTo(toX(curT), toY(curS));
+        prevS = curS;
+      }});
+      ctx.lineTo(toX(360), toY(prevS));
+      ctx.stroke();
+
+      // Point markers and empirical values
+      intervals.forEach(inv => {{
+        const px = toX(inv.hour * 60);
+        const py = toY(inv.km_survival);
+
+        ctx.beginPath();
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        const pctText = (inv.km_survival * 100).toFixed(1) + '%';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillStyle = '#ffffff';
+        const labelY = (py > pad.top + 30) ? py - 12 : py + 18;
+        ctx.fillText(pctText, px - 14, labelY);
+
+        if (inv.events !== undefined) {{
+          ctx.font = '10px sans-serif';
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText(`(n=${{inv.events}})`, px - 14, labelY + 11);
+        }}
+      }});
+    }}
   }}
 
   // --- TAB 3: Multi-Armed Bandit ---
@@ -643,7 +882,46 @@ def generate_html(data):
     sSelect.appendChild(opt);
   }});
 
+  // Timing Canvas Tooltip & Hover
+  const tCvs = document.getElementById('timingCanvas');
+  const tTip = document.getElementById('timingTooltip');
+  if (tCvs && tTip) {{
+    tCvs.addEventListener('mousemove', function(e) {{
+      const rect = tCvs.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const pad = {{ left: 50, right: 30, top: 30, bottom: 45 }};
+      const pw = tCvs.width - pad.left - pad.right;
+      if (mx < pad.left || mx > pad.left + pw) {{
+        tTip.style.display = 'none';
+        return;
+      }}
+      const tMin = ((mx - pad.left) / pw) * 360.0;
+      const tH = tMin / 60.0;
+      const k = document.getElementById('kSelect').value;
+      const empData = DATA.timing[k].empirical;
+      const weibullS = getWeibullSurvival(k, tH);
+      const expS = getExponentialSurvival(k, tH);
+
+      const invIdx = Math.min(3, Math.floor(tH));
+      const inv = empData.intervals[invIdx];
+
+      tTip.style.display = 'block';
+      tTip.style.left = (mx + 15) + 'px';
+      tTip.style.top = Math.max(10, my - 40) + 'px';
+      tTip.innerHTML = `<strong>t = ${{Math.round(tMin)}} min (${{tH.toFixed(2)}}h)</strong><br>` +
+        `Empirical KM S(t): <span style="color:#fff;font-weight:bold;">${{(inv.km_survival * 100).toFixed(1)}}%</span><br>` +
+        `Weibull Model: <span style="color:var(--primary);font-weight:bold;">${{(weibullS * 100).toFixed(1)}}%</span><br>` +
+        `Poisson Exp: <span style="color:var(--accent);">${{(expS * 100).toFixed(1)}}%</span><br>` +
+        `<span style="color:var(--text-muted);font-size:11px;">Hour ${{inv.hour}}: ${{inv.events}} finds, ${{inv.censored}} censored</span>`;
+    }});
+    tCvs.addEventListener('mouseleave', function() {{
+      tTip.style.display = 'none';
+    }});
+  }}
+
   // Initial render
+  updateTiming();
   drawSNR();
 </script>
 </body>

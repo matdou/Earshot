@@ -24,6 +24,22 @@ def test_load_data_integrity():
     assert "alt" in f0
     assert "found" in f0
 
+    # Check empirical survival waiting time data
+    k1_emp = data["timing"]["k1"]["empirical"]
+    assert k1_emp["n_episodes"] == 52
+    assert k1_emp["observed_events"] == 38
+    assert k1_emp["censored_episodes"] == 14
+    assert len(k1_emp["intervals"]) == 4
+    assert k1_emp["intervals"][0]["hour"] == 1
+    assert k1_emp["intervals"][0]["events"] == 33
+    assert k1_emp["intervals"][0]["km_survival"] == 0.3654
+
+    k3_emp = data["timing"]["k3"]["empirical"]
+    assert k3_emp["n_episodes"] == 52
+    assert k3_emp["observed_events"] == 30
+    assert k3_emp["censored_episodes"] == 22
+    assert k3_emp["intervals"][0]["km_survival"] == 0.8269
+
 
 def test_html_generation():
     """Verify HTML generation contains required components and valid structure."""
@@ -38,6 +54,13 @@ def test_html_generation():
     assert "clockCanvas" in html
     assert "Detection Horizon R*" in html
     assert "Successive Halving" in html
+
+    # Tab 2 empirical data & step line elements
+    assert "Empirical Kaplan-Meier Step (Field Data)" in html
+    assert "empirical-intervals-table" in html
+    assert "empirical-finds-badge" in html
+    assert "timingTooltip" in html
+    assert "getWeibullSurvival" in html
 
 
 def test_artifact_exists():
