@@ -1,0 +1,2 @@
+site,region,day,traffic_rank,passes_per_hour_3km,passes_per_hour_5km,day_passes_per_hour_3km,hours_utc,n_close_3km,hours_true,placed_true,ranks_true,hours_null,placed_null,ranks_null,offset_m,on_box_edge,loo_spread_m,verify_p_true,verify_supported,verify_p_null,verify_supported_null,verify_n_null,verify_hours_true,best_clock_s
+253,64,2023-05-25,1,0.89,1.24,1.42,0 3 4 5,7 3 2 1,2,False,0.317 0.136 0.038 0.005,0,False,0.204 0.833 0.502 0.389,0,False,6727,0.0018,True,+7200:0.114,0,1,3,0.0

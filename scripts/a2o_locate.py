@@ -139,38 +139,41 @@ def cmd_fetch(a):
     for p in json.load(open(DATA / "plan.json")):
         if a.sites and p["site"] not in a.sites:
             continue
-        s = sites[p["site"]]
-        d0 = datetime.fromisoformat(p["day"]).replace(tzinfo=timezone.utc).timestamp()
         for h in p["hours"]:
-            d = hour_dir(p["site"], p["day"], h)
-            if (d / "piece.json").exists():
-                continue
-            d.mkdir(parents=True, exist_ok=True)
-            t0 = d0 + 3600 * h
-            r = covered(s["recs"][p["day"]], t0)
-            x8 = []
-            for k in range(3600 // SEG):
-                off = t0 - r["t0"] + k * SEG
-                end = min(off + SEG, r["dur"] - 0.5)
-                f = d / f"seg{k:02d}.flac"
-                url = f"{API}/audio_recordings/{r['id']}/media.flac?start_offset={off:.3f}&end_offset={end:.3f}&sample_rate=8000"
-                for att in range(5):
-                    try:
-                        subprocess.run(["curl", "-sSf", "-o", str(f), url], check=True, timeout=300)
-                        break
-                    except Exception:
-                        if att == 4:
-                            raise
-                        time.sleep(5)
-                x8.append(decode(str(f), 8000))
-                f.unlink()
-            x = np.concatenate(x8)
-            cfg = AudioConfig()
-            x2 = decode_resample(x, 8000, cfg.target_fs)
-            spectrogram(x2, cfg).save(str(d / "spec.npz"))
-            Loudness.from_audio(x, 8000).save(str(d / "loudness.npz"))
-            json.dump(dict(t0=t0, recording=r["id"], offset_s=t0 - r["t0"], seconds=len(x) / 8000), open(d / "piece.json", "w"))
-            print(f"fetched {d.name}: {len(x) / 8000:.0f} s", flush=True)
+            fetch_hour(sites[p["site"]]["recs"][p["day"]], p["site"], p["day"], h)
+
+
+def fetch_hour(recs, site, day, h):
+    """One UTC hour of a site's audio (recordings `recs` of that day) -> hour_dir: spec.npz, loudness.npz, piece.json."""
+    d = hour_dir(site, day, h)
+    if (d / "piece.json").exists():
+        return
+    d.mkdir(parents=True, exist_ok=True)
+    t0 = datetime.fromisoformat(day).replace(tzinfo=timezone.utc).timestamp() + 3600 * h
+    r = covered(recs, t0)
+    x8 = []
+    for k in range(3600 // SEG):
+        off = t0 - r["t0"] + k * SEG
+        end = min(off + SEG, r["dur"] - 0.5)
+        f = d / f"seg{k:02d}.flac"
+        url = f"{API}/audio_recordings/{r['id']}/media.flac?start_offset={off:.3f}&end_offset={end:.3f}&sample_rate=8000"
+        for att in range(5):
+            try:
+                subprocess.run(["curl", "-sSf", "-o", str(f), url], check=True, timeout=300)
+                break
+            except Exception:
+                if att == 4:
+                    raise
+                time.sleep(5)
+        x8.append(decode(str(f), 8000))
+        f.unlink()
+    x = np.concatenate(x8)
+    cfg = AudioConfig()
+    x2 = decode_resample(x, 8000, cfg.target_fs)
+    spectrogram(x2, cfg).save(str(d / "spec.npz"))
+    Loudness.from_audio(x, 8000).save(str(d / "loudness.npz"))
+    json.dump(dict(t0=t0, recording=r["id"], offset_s=t0 - r["t0"], seconds=len(x) / 8000), open(d / "piece.json", "w"))
+    print(f"fetched {d.name}: {len(x) / 8000:.0f} s", flush=True)
 
 
 def decode_resample(x, fs_in, fs_out):
@@ -183,7 +186,8 @@ def grid(r, g):
     return np.array([(x, y) for y in xs for x in xs])
 
 
-def load(s, p):
+def load(s, p, pad=(2300.0, SHIFT + 2300.0)):
+    """Hours of plan entry p into P; ADS-B from pad[0] before each hour to pad[1] after its end."""
     ground = float(elevation(s["lat"], s["lon"]))
     P.clear()
     for k, h in enumerate(p["hours"]):
@@ -191,7 +195,7 @@ def load(s, p):
         meta = json.load(open(d / "piece.json"))
         sp = Spectrogram.load(str(d / "spec.npz"))
         t0 = meta["t0"]
-        lo, hi = t0 - 2300, t0 + SHIFT + float(sp.t[-1]) + 2300
+        lo, hi = t0 - pad[0], t0 + pad[1] + float(sp.t[-1])
         segs = flights(load_box(str(adsb_path(p["day"])), s["lat"], s["lon"], HALF_KM, lo, hi), s["lat"], s["lon"], HALF_KM, lo, hi,
                        ground_m=ground, keep=("prop", "rotor", "unknown", "jet"))
         props = [x for x in segs if engine_class(x.type) != "jet"]
@@ -227,9 +231,20 @@ def loo(M, g):
     return ps, g[int(np.argmax(M.sum(0)))].tolist(), places
 
 
+def maps(pool, tag=""):
+    """±R_BOX maps of the hours in P at the exact clock and 2 h off; leave-one-hour-out ranks and places."""
+    g, res = grid(R_BOX, G_BOX), {}
+    for kind, clock in (("true", 0.0), ("null", SHIFT)):
+        M = np.array(pool.map(score, [(k, x, y, clock) for k in range(len(P)) for x, y in g], chunksize=16)).reshape(len(P), len(g))
+        ps, best, places = loo(M, g)
+        res[kind] = dict(ranks=ps, best_offset_m=best, loo_offset_m=places, max_sum=float(M.sum(0).max()),
+                         n_props=[len(_sel(k, clock)[0]) for k in range(len(P))])
+        print(f"{tag} {kind}: ranks " + " ".join(f"{q:.3f}" for q in ps) + f"; best ({best[0]:+.0f}, {best[1]:+.0f}) m", flush=True)
+    return res
+
+
 def cmd_run(a):
     sites = {s["site"]: s for s in json.load(open(DATA / "sites.json"))}
-    g = grid(R_BOX, G_BOX)
     for p in json.load(open(DATA / "plan.json")):
         if a.sites and p["site"] not in a.sites:
             continue
@@ -240,13 +255,7 @@ def cmd_run(a):
         load(s, p)
         res = dict(site=p["site"], region=s["region"], name=s["name"], day=p["day"], hours=p["hours"], n_close=p["n"])
         with mp.get_context("fork").Pool(a.procs) as pool:
-            for kind, clock in (("true", 0.0), ("null", SHIFT)):
-                M = np.array(pool.map(score, [(k, x, y, clock) for k in range(len(P)) for x, y in g], chunksize=16)).reshape(len(P), len(g))
-                ps, best, places = loo(M, g)
-                res[kind] = dict(ranks=ps, best_offset_m=best, loo_offset_m=places, max_sum=float(M.sum(0).max()),
-                                 n_props=[len(_sel(k, clock)[0]) for k in range(len(P))])
-                print(f"{p['site']} {p['day']} {kind}: ranks " + " ".join(f"{q:.3f}" for q in ps) +
-                      f"; best ({best[0]:+.0f}, {best[1]:+.0f}) m", flush=True)
+            res.update(maps(pool, f"{p['site']} {p['day']}"))
         f.parent.mkdir(parents=True, exist_ok=True)
         json.dump(res, open(f, "w"), default=float)
 
