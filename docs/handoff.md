@@ -155,6 +155,17 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    Prior work to cite: AircraftWitness (arXiv 2611.08791, NYU): same method on A2O, Eclipse and live mics;
    best locator places 4 of 24 new places within 1 km (chance 0.57); 6-8 % of A2O clips. Our angle is the
    decisions (thresholds, recording length, when it can work), not the locating itself.
+   **YouTube webcams, batch 1** (2026-11-20, `scripts/youtube_eval.py`, `results/youtube_eval/`; caches and camera
+   estimates under `data/youtube/`). 59 EarthCam archives: 7 kept (Spirit Lake, Warrenton, Brown County, New Orleans x3,
+   Allegiant Stadium; 27 h), 52 dropped (montages, night, pre-2023, no coverage; 5 single cams have no audio at all:
+   Greenville, Ruidoso, Scrub Island, Rick's at -93..-96 dB noise floor, Warhol cam gated). Warrenton audio is dead
+   (stationary noise). 70 close passes (<= 3 km) in 27 h, 49 of them Las Vegas EC130 tours; tonal test finds 2 (2/60 on
+   live audio, rendered law expects 54.5). Verify: 0 of 7 supported (null 1 of 14); locate: 1 placed (New Orleans
+   Aug 5, 3/4 hours, 1.1 km from the estimate) and 1 placed by the null (Allegiant, box corner): no signal. Why: EC130
+   fenestron Doppler combs sit at 200-1500 Hz, above the 40-450 Hz band; helicopters elsewhere are broadband bursts.
+   Loudness peaks match 7 of 20 Allegiant tours at +16.6 s (null 3-4 of 24); all tours fly south on one line, so this is
+   a clock offset or an ~800 m position error along the route. Next: a rotor band (200-1500 Hz) or broadband test for
+   helicopters, and download streams near GA airports with audio checked first.
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
    **Count and timing models** (done 2026-11-13, rerun 2026-11-14 after the counting fix below; `scripts/count_models.py`,
    `scripts/timing_models.py`, results in `results/count_models/`, `results/timing_models/`). Data: close prop counts per
