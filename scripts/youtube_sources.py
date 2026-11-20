@@ -96,7 +96,22 @@ def search(per_query: int, min_hours: float) -> None:
     print(f"{len(seen)} videos seen, {len(rows)} finished live streams >= {min_hours} h -> {f}")
 
 
-def channels(names: list[str], per_channel: int, min_hours: float) -> None:
+# Titles that point to montages, events, night shows or cameras without traffic data.
+SKIP_WORDS = ["championship", "new year", "nye", "parade", "firework", "fourth of july",
+              "4th of july", "independence day", "eclipse", "launch", "replay", "tribute",
+              "storm", "hurricane", "cyclone", "flood", "wildfire", "smoke", "volcano", "eruption", "earthquake",
+              "rolling cam", "around the world", "trending", "highlights", "compilation",
+              "underwater", "rainforest", "amazon", "yoga", "hallmark", "demolition",
+              "watering hole", "safari", "kenya", "palio"]
+
+
+def keep_title(title: str) -> bool:
+    t = title.lower()
+    return not any(w in t for w in SKIP_WORDS)
+
+
+def channels(names: list[str], per_channel: int, min_hours: float,
+             max_per_channel: int | None = None, since_year: int = 2023) -> None:
     """Finished streams (was_live) of webcam channels, from the flat listing only.
 
     The flat listing has no start time; download() writes it from the video's
@@ -107,10 +122,19 @@ def channels(names: list[str], per_channel: int, min_hours: float) -> None:
     for c in names:
         res = ytdlp_json(["--flat-playlist", "--playlist-end", str(per_channel),
                           f"https://www.youtube.com/{c}/streams"]) or {}
+        kept = 0
         for e in res.get("entries", []):
             dur = e.get("duration") or 0
             if e.get("live_status") != "was_live" or dur < min_hours * 3600:
                 continue
+            if not keep_title(e.get("title") or ""):
+                continue
+            ts = e.get("release_timestamp") or e.get("timestamp")
+            if ts and dt.datetime.fromtimestamp(ts, dt.timezone.utc).year < since_year:
+                continue
+            if max_per_channel and kept >= max_per_channel:
+                break
+            kept += 1
             rows.append({"id": e["id"], "title": (e.get("title") or "")[:120], "channel": c,
                          "live_status": "was_live", "start_utc": "", "duration_s": int(dur),
                          "location": "", "url": f"https://www.youtube.com/watch?v={e['id']}",
@@ -165,6 +189,8 @@ def main() -> None:
     c.add_argument("--names", nargs="*", default=CHANNELS)
     c.add_argument("--per-channel", type=int, default=500)
     c.add_argument("--min-hours", type=float, default=1.0)
+    c.add_argument("--max-per-channel", type=int, default=None)
+    c.add_argument("--since-year", type=int, default=2023)
     d = sub.add_parser("download")
     d.add_argument("--csv", type=Path, default=OUT / "candidates.csv")
     d.add_argument("--max-hours", type=float, default=None)
@@ -172,7 +198,7 @@ def main() -> None:
     if a.cmd == "search":
         search(a.per_query, a.min_hours)
     elif a.cmd == "channels":
-        channels(a.names, a.per_channel, a.min_hours)
+        channels(a.names, a.per_channel, a.min_hours, a.max_per_channel, a.since_year)
     else:
         download(a.csv, a.max_hours)
 
