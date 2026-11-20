@@ -195,6 +195,8 @@ def record_one(vid: str, chunk_s: int, stop_at: float | None) -> None:
     The name comes from this machine's clock (keep NTP on). YouTube plays live
     streams some seconds behind real time; the clock scan of the analysis
     estimates that delay, so it is not corrected here.
+    Recording can stop and start: when the machine sleeps, the open chunk is
+    closed on wake and a new one starts, so every file keeps a true start time.
     """
     d = OUT / "live" / vid
     d.mkdir(parents=True, exist_ok=True)
@@ -211,7 +213,15 @@ def record_one(vid: str, chunk_s: int, stop_at: float | None) -> None:
               str(d / "%Y%m%dT%H%M%SZ.opus")]
         if stop_at is not None:
             ff[-1:-1] = ["-t", str(max(1, int(stop_at - time.time())))]
-        subprocess.run(ff, stdin=yt.stdout, env=env, check=False)
+        proc = subprocess.Popen(ff, stdin=yt.stdout, env=env)
+        last = time.time()
+        while proc.poll() is None:
+            time.sleep(5)
+            if time.time() - last > 30:  # the laptop slept: what follows would be mislabelled
+                proc.terminate()
+                break
+            last = time.time()
+        proc.wait()
         yt.kill()
         if time.time() - t0 < 30:  # stream down: wait before retrying
             time.sleep(120)
