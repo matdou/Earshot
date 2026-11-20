@@ -1,7 +1,8 @@
 """A2O sites picked by traffic: do sites near cities, GA fields or helicopter routes place more often than random ones?
 
-scripts/a2o_locate.py picked A2O sites at random: exact (GPS) clocks, but thin low traffic (median 0 close props per
-hour), 3 of 11 site-days placed. Here sites and days are chosen by close low traffic first, then the same fetch,
+scripts/a2o_locate.py took sites of regions chosen from their descriptions, on 4 days: exact (GPS) clocks, but thin
+traffic (median 0 close props per hour), 3 of 11 site-days placed. Here all sites are ranked by close low traffic on
+14 days first, the busiest days and hours of the top sites are picked, then the same fetch,
 locate (±5 km box, leave one hour out, +2 h null) and a verify (as scripts/youtube_eval.py: rank of the true clock
 among clocks >= 5 min away, at the site's public point; the same rank at ±2 h is the null) are run.
 
@@ -21,7 +22,8 @@ Steps (resumable; site positions, traffic tables and audio caches under data/a2o
            -> data/a2o/targeted/units/<site>_<day>.json
   report   results/a2o_targeted/per_site.csv, summary.json (site ids, rates, ranks, offsets in metres only)
 
-Usage: python scripts/a2o_targeted.py sites|days|traffic|plan|run|report [--procs 4] [--top 12] [--max-units 22]
+Usage: python scripts/a2o_targeted.py sites|days|traffic|plan|run|report [--procs 4] [--top 14] [--max-units 22]
+       [--aw <AircraftWitness data folder>]  (report: optional check of the site ranking on that open benchmark)
 """
 import argparse
 import json
@@ -45,7 +47,7 @@ from earshot.terrain import elevation  # noqa: E402
 WORK, OUT = A.DATA / "targeted", Path("results/a2o_targeted")
 BBOX = "-44.5,-9.5,112,155"  # Australia (as the earlier aus_low days)
 ADSB_START, DAYS_N, LOW_M = date(2023, 3, 1), 12, 1500.0
-STEP, SCAN_W, GAP = 16.0, 9000.0, 300.0  # verify clock scan, as youtube_eval
+STEP, SCAN_W = 16.0, 9000.0  # verify clock scan, as youtube_eval (rank_at: wrong clocks >= 5 min away)
 
 
 def j(name):
@@ -106,6 +108,7 @@ def cmd_days(a):
         cands = [c for c in cands if ADSB_START <= c <= date.today() - timedelta(days=7)]
         with ThreadPoolExecutor(6) as ex:
             n = list(ex.map(lambda c: len(day_recordings(c.isoformat())), cands))
+        cands, n = [c for c, k in zip(cands, n) if k], [k for k in n if k]
         bins = np.array_split(np.arange(len(cands)), DAYS_N)
         pick = []
         for b in bins:
@@ -116,14 +119,17 @@ def cmd_days(a):
         save(dict(candidates={c.isoformat(): k for c, k in zip(cands, n)}, days=[cands[i].isoformat() for i in pick]), "days.json")
     days = j("days.json")["days"] + a.extra_days
     print("days:", days, flush=True)
-    for day in days:
+
+    def one(day):
         out = A.adsb_path(day)
-        if out.exists():
-            continue
-        urls = release_parts(day.replace("-", "."))
-        print(f"{day}: streaming {len(urls)} part(s)", flush=True)
-        stream_extract(urls, out, BBOX)
-        Path(str(out) + ".log").unlink(missing_ok=True)
+        if not out.exists():
+            urls = release_parts(day.replace("-", "."))
+            print(f"{day}: streaming {len(urls)} part(s)", flush=True)
+            stream_extract(urls, out, BBOX)
+            Path(str(out) + ".log").unlink(missing_ok=True)
+            print(f"{day}: done", flush=True)
+    with ThreadPoolExecutor(a.procs) as ex:
+        list(ex.map(one, days))
 
 
 def daytime_hours(lon):
@@ -135,7 +141,8 @@ def daytime_hours(lon):
 def cmd_traffic(a):
     sites = j("sites_all.json")
     days = [d for d in j("days.json")["days"] + a.extra_days if A.adsb_path(d).exists()]
-    ground = {s["site"]: g for s, g in zip(sites, ThreadPoolExecutor(8).map(lambda s: _ground(s), sites))}
+    with ThreadPoolExecutor(8) as ex:
+        ground = dict(zip([s["site"] for s in sites], ex.map(_ground, sites)))
     rows = []
     for day in days:
         d0 = datetime.fromisoformat(day).replace(tzinfo=timezone.utc).timestamp()
@@ -171,14 +178,194 @@ def _ground(s):
         return 0.0
 
 
+
+def site_rates():
+    """Per site: close passes per local daytime hour over the sampled days (all hours; ADS-B only)."""
+    t = pd.read_csv(WORK / "traffic.csv")
+    r = t.groupby("site").agg(rate3=("n3", "mean"), rate5=("n5", "mean"), hours=("n3", "size"), audio_hours=("audio", "sum"))
+    return t, r.sort_values("rate3", ascending=False)
+
+
+def cmd_plan(a):
+    t, r = site_rates()
+    plan = []
+    for site in r[r.audio_hours >= 4].index[:a.top]:
+        opts = []
+        for day, x in t[(t.site == site) & t.audio].groupby("day"):
+            d0 = datetime.fromisoformat(day).replace(tzinfo=timezone.utc).timestamp()
+            x = x[d0 + 3600 * x.hour_utc + A.SHIFT + 3600 <= d0 + 86400 + 1800].sort_values("n3", ascending=False)[:4]
+            if len(x) == 4 and x.n3.min() >= A.MIN_N:
+                opts.append(dict(site=int(site), day=day, hours=sorted(x.hour_utc.tolist()), n=x.n3.tolist(), rate3=round(r.rate3[site], 3)))
+        plan += sorted(opts, key=lambda o: -sum(o["n"]))[:a.per_site]
+        print(site, f"{r.rate3[site]:.2f}/h", [(o["day"], o["n"]) for o in opts], flush=True)
+    save(plan[:a.max_units], "plan.json")
+    print(f"{len(plan[:a.max_units])} site-days planned")
+
+
+def verify(pool, d0):
+    """Clock scan at the public point (as youtube_eval): ranks of the true clock and of the ±2 h nulls among clocks
+    >= 5 min away; only clocks whose shifted hours (+-20 min) stay inside the ADS-B day are used."""
+    n = len(A.P)
+    lo = max(-SCAN_W, min(0.0, d0 + 1200 - min(A.P[k]["t0"] for k in range(n))))
+    hi = min(SCAN_W, max(0.0, d0 + 86400 - 1200 - max(A.P[k]["t0"] + A.P[k]["dur"] for k in range(n))))
+    cs = np.arange(np.ceil(lo / STEP) * STEP, hi + 1e-6, STEP)
+    S = np.array(pool.map(A.score, [(k, 0.0, 0.0, float(c)) for c in cs for k in range(n)], chunksize=8)).reshape(len(cs), n)
+    nulls = [c for c in (-A.SHIFT, A.SHIFT) if lo <= c <= hi]
+    tot = S.sum(1)
+    return dict(clock_range_s=[float(cs[0]), float(cs[-1])], p_true=rank_at(tot, cs, 0.0),
+                p_null={f"{c:+.0f}": rank_at(tot, cs, c) for c in nulls},
+                best_clock_s=float(cs[int(np.argmax(tot))]),
+                hours_true=[rank_at(S[:, k], cs, 0.0) for k in range(n)],
+                hours_null={f"{c:+.0f}": [rank_at(S[:, k], cs, c) for k in range(n)] for c in nulls})
+
+
+def cmd_run(a):
+    sites = {s["site"]: s for s in j("sites_all.json")}
+    for p in j("plan.json"):
+        f = WORK / "units" / f"{p['site']}_{p['day']}.json"
+        if f.exists():
+            continue
+        s = sites[p["site"]]
+        recs = j(f"recs_{p['day']}.json")[str(p["site"])]
+        for h in p["hours"]:
+            A.fetch_hour(recs, p["site"], p["day"], h)
+        A.load(s, p, pad=(SCAN_W + 2300.0, SCAN_W + 2300.0))
+        d0 = datetime.fromisoformat(p["day"]).replace(tzinfo=timezone.utc).timestamp()
+        tag = f"{p['site']} {p['day']}"
+        res = dict(p, region=s["region"])
+        with mp.get_context("fork").Pool(a.procs) as pool:
+            res.update(A.maps(pool, tag))
+            res["verify"] = v = verify(pool, d0)
+        print(f"{tag} verify p {v['p_true']:.3f}, null {v['p_null']}", flush=True)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        json.dump(res, open(f, "w"), default=float)
+        if not a.keep_spec:
+            for h in p["hours"]:
+                (A.hour_dir(p["site"], p["day"], h) / "spec.npz").unlink(missing_ok=True)
+
+
+
+def aw_check(path, rates):
+    """Close (<= 3 km, <= 1,500 m) prop / turboprop / rotor passes per hour per A2O site in the AircraftWitness
+    benchmark (5-min clips; passes.jsonl, coverage.jsonl), against the rates here (Spearman over common sites)."""
+    import re
+    from scipy.stats import spearmanr
+    hrs, n = {}, {}
+    for line in open(Path(path) / "coverage.jsonl"):
+        if '"Australian Acoustic' in line and (c := json.loads(line))["cut_status"] == "present":
+            s = int(re.match(r"A2O(\d+)_", c["recording_id"]).group(1))
+            t = [datetime.fromisoformat(c[k].replace("Z", "+00:00")).timestamp() for k in ("recording_start_utc", "recording_end_utc")]
+            hrs[s] = hrs.get(s, 0.0) + (t[1] - t[0]) / 3600
+    for line in open(Path(path) / "passes.jsonl"):
+        q = json.loads(line)
+        if q["source"].startswith("Australian") and (q["aircraft_category"] or "-")[-1] in "PT" \
+                and q["horizontal_distance_m"] <= 3000 and q["altitude_m"] <= LOW_M:
+            s = int(q["recording_id"][3:].split("_")[0])
+            n[s] = n.get(s, 0) + 1
+    common = [s for s in hrs if s in rates.index]
+    aw = {s: n.get(s, 0) / hrs[s] for s in common}
+    rho = spearmanr([aw[s] for s in common], [rates.rate3[s] for s in common])
+    return dict(sites=len(common), hours=round(sum(hrs[s] for s in common), 1), spearman=round(float(rho.statistic), 3),
+                p=round(float(rho.pvalue), 4), aw_top5={str(s): round(v, 2) for s, v in sorted(aw.items(), key=lambda x: -x[1])[:5]})
+
+
+RANDOM = dict(site_days=11, placed=3, hours=14, hours_total=44, placed_null=0, hours_null=5)  # results/a2o_locate
+
+
+def _random_rate(sd):
+    """Mean close passes per daytime hour (same count as here) of the random site-days of results/a2o_locate."""
+    f = A.OUT / "per_site.csv"
+    if not f.exists():
+        return None
+    q = [sd.rate3.get((x.site, x.day)) for x in pd.read_csv(f).itertuples()]
+    q = [x for x in q if x is not None]
+    return dict(n=len(q), mean=round(float(np.mean(q)), 3), median=round(float(np.median(q)), 3)) if q else None
+
+
+def cmd_report(a):
+    from scipy.stats import beta
+    t, r = site_rates()
+    sites = {s["site"]: s for s in j("sites_all.json")}
+    U = [json.load(open(f)) for p in j("plan.json") if (f := WORK / "units" / f"{p['site']}_{p['day']}.json").exists()]
+    rank = {s: i + 1 for i, s in enumerate(r.index)}
+    sd = t.groupby(["site", "day"]).agg(rate3=("n3", "mean"), audio=("audio", "any"))
+    rows = []
+    for u in U:
+        b, v = u["true"]["best_offset_m"], u["verify"]
+        row = dict(site=u["site"], region=u["region"], day=u["day"], traffic_rank=rank[u["site"]],
+                   passes_per_hour_3km=round(r.rate3[u["site"]], 2), passes_per_hour_5km=round(r.rate5[u["site"]], 2),
+                   day_passes_per_hour_3km=round(sd.rate3[(u["site"], u["day"])], 2),
+                   hours_utc=" ".join(map(str, u["hours"])), n_close_3km=" ".join(map(str, u["n"])))
+        for kind in ("true", "null"):
+            row[f"hours_{kind}"] = int(sum(q <= 0.05 for q in u[kind]["ranks"]))
+            row[f"placed_{kind}"] = row[f"hours_{kind}"] >= 3
+            row[f"ranks_{kind}"] = " ".join(f"{q:.3f}" for q in u[kind]["ranks"])
+        row.update(offset_m=round(float(np.hypot(*b))), on_box_edge=max(map(abs, b)) >= A.R_BOX,
+                   loo_spread_m=round(max(float(np.hypot(*(np.array(x) - np.array(b)))) for x in u["true"]["loo_offset_m"])),
+                   verify_p_true=round(v["p_true"], 4), verify_supported=v["p_true"] <= 0.05,
+                   verify_p_null=" ".join(f"{k}:{q:.3f}" for k, q in v["p_null"].items()),
+                   verify_supported_null=sum(q <= 0.05 for q in v["p_null"].values()), verify_n_null=len(v["p_null"]),
+                   verify_hours_true=int(sum(q <= 0.05 for q in v["hours_true"])), best_clock_s=v["best_clock_s"])
+        rows.append(row)
+    d = pd.DataFrame(rows)
+    OUT.mkdir(parents=True, exist_ok=True)
+    d.to_csv(OUT / "per_site.csv", index=False)
+    # traffic over all sites and sampled days; site-days with >= 3 close passes per daytime hour
+    busy = sd.rate3 >= 3
+    durs = [q["dur"] for f in WORK.glob("recs_*.json") for v in json.load(open(f)).values() for q in v]
+    rec_days = {s: sites[s]["n_rec_since_adsb"] * np.mean(durs) / 86400 for s in r.index}
+    share = busy.groupby("site").mean()
+    est = float(sum(share[s] * rec_days[s] for s in r.index))
+    ok = d[~d.on_box_edge] if len(d) else d
+    summ = dict(
+        rule="as results/a2o_locate: hour confirmed if leave-one-hour-out rank <= 0.05 in a ±5 km, 500 m map at the exact clock; "
+             "site-day placed if >= 3 of 4; null = clock + 2 h. verify: rank of the exact clock among clocks >= 5 min away "
+             "(16 s steps, up to ±2.5 h inside the ADS-B day) at the public point; null = the same rank at ±2 h. "
+             "Close pass: prop / rotor / untyped, closest approach <= 3 km of the public point, <= 1,500 m above the site, local 07-19.",
+        traffic=dict(sites=int(len(r)), days=sorted(t.day.unique().tolist()), daytime_hours_per_site=int(r.hours.median()),
+                     median_rate3=round(float(r.rate3.median()), 3), median_rate5=round(float(r.rate5.median()), 3),
+                     share_sites_rate3_ge1=round(float((r.rate3 >= 1).mean()), 3),
+                     share_sites_rate3_ge3=round(float((r.rate3 >= 3).mean()), 3),
+                     quantiles_rate3={f"q{int(q * 100)}": round(float(r.rate3.quantile(q)), 3) for q in (0.5, 0.75, 0.9, 0.95)},
+                     top10=[dict(site=int(s), region=int(sites[s]["region"]), rate3=round(x.rate3, 2), rate5=round(x.rate5, 2),
+                                 audio_hours_sampled=int(x.audio_hours), last_recording=sites[s]["last"])
+                            for s, x in r.head(10).iterrows()],
+                     sites_with_audio_on_sampled_days=int((r.audio_hours > 0).sum()),
+                     median_rate3_sites_with_audio=round(float(r[r.audio_hours > 0].rate3.median()), 3)),
+        busy_site_days=dict(rule="site-day with mean >= 3 close passes (3 km) per daytime hour",
+                            sampled=int(busy.sum()), sampled_of=int(len(sd)), sampled_with_audio=int((busy & sd.audio).sum()),
+                            sampled_with_audio_of=int(sd.audio.sum()), sites=sorted(int(s) for s in share[share > 0].index),
+                            share_upper95=round(float(beta.ppf(0.95, busy.sum() + 1, len(sd) - busy.sum())), 5),
+                            a2o_site_days_since_2023_03=round(float(sum(rec_days.values()))), estimated_busy_a2o_site_days=round(est),
+                            estimated_busy_upper95=round(float(beta.ppf(0.95, busy.sum() + 1, len(sd) - busy.sum())) * sum(rec_days.values())),
+                            site_days_ge1=int((sd.rate3 >= 1).sum()), site_days_ge1_with_audio=int(((sd.rate3 >= 1) & sd.audio).sum()),
+                            hours_ge3=int((t.n3 >= 3).sum()), hours_of=int(len(t))),
+        targeted=dict(site_days=len(d), sites=int(d.site.nunique()) if len(d) else 0,
+                      placed=int(d.placed_true.sum()) if len(d) else 0, placed_not_on_edge=int(ok.placed_true.sum()) if len(d) else 0,
+                      hours=int(d.hours_true.sum()) if len(d) else 0, hours_total=4 * len(d),
+                      placed_null=int(d.placed_null.sum()) if len(d) else 0, hours_null=int(d.hours_null.sum()) if len(d) else 0,
+                      verify_supported=int(d.verify_supported.sum()) if len(d) else 0,
+                      verify_supported_null=int(d.verify_supported_null.sum()) if len(d) else 0,
+                      verify_null_draws=int(d.verify_n_null.sum()) if len(d) else 0,
+                      placed_site_days=[f"{x.site} {x.day}" for x in d[d.placed_true].itertuples()] if len(d) else [],
+                      placed_offset_m=d[d.placed_true].offset_m.tolist() if len(d) else []),
+        random=RANDOM | dict(rate3_of_its_site_days=_random_rate(sd)))
+    if a.aw and Path(a.aw).exists():
+        summ["aircraftwitness_check"] = aw_check(a.aw, r)
+    json.dump(summ, open(OUT / "summary.json", "w"), indent=1, default=float)
+    print(json.dumps(summ, indent=1, default=float))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["sites", "days", "traffic", "plan", "run", "report"])
     ap.add_argument("--procs", type=int, default=4)
-    ap.add_argument("--top", type=int, default=12)
+    ap.add_argument("--top", type=int, default=14)
     ap.add_argument("--max-units", type=int, default=22)
-    ap.add_argument("--extra-days", default="")
+    ap.add_argument("--per-site", type=int, default=2)
+    ap.add_argument("--extra-days", default="2025-01-15,2026-02-11", help="ADS-B days already on disk (a2o_locate)")
     ap.add_argument("--keep-spec", action="store_true")
+    ap.add_argument("--aw", default="", help="AircraftWitness data folder (passes.jsonl, coverage.jsonl): optional check")
     a = ap.parse_args()
     a.extra_days = [d for d in a.extra_days.split(",") if d]
     globals()["cmd_" + a.cmd](a)
