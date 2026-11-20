@@ -162,8 +162,10 @@ and the aircraft it rests on; `python scripts/explain.py` draws what each aircra
 and a wrong-time null places none, but Australian low-level traffic is thin: the clock is not the limit, the
 number of close passes is (`results/a2o_locate/`). On Eclipse, 4 of the 13 sites that never place come back
 with a clock 14 to 42 s off; the other 9 hear almost none of the aircraft the archive puts nearby
-(`results/site_failures/`). Finished YouTube webcam streams (2,497 h listed) are the next source
-(`scripts/youtube_sources.py`). Related work: AircraftWitness (arXiv 2611.08791) measures how often this kind
+(`results/site_failures/`). A first batch of finished EarthCam streams
+(7 usable of 59, 27 h) adds little: half the single cameras carry no audio, close prop traffic is thin, and
+only 2 of 70 close passes are heard by the current tonal test, which misses helicopter tail-rotor lines
+(`results/youtube_eval/`). Related work: AircraftWitness (arXiv 2611.08791) measures how often this kind
 of locating works; this project focuses on the decisions built on it.
 
 ## Limits
