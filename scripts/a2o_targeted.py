@@ -227,8 +227,12 @@ def cmd_run(a):
             continue
         s = sites[p["site"]]
         recs = j(f"recs_{p['day']}.json")[str(p["site"])]
-        for h in p["hours"]:
-            A.fetch_hour(recs, p["site"], p["day"], h)
+        try:
+            for h in p["hours"]:
+                A.fetch_hour(recs, p["site"], p["day"], h)
+        except Exception as e:  # a gap or API failure: leave the unit for a later run
+            print(f"{p['site']} {p['day']}: fetch failed ({e}); skipped", flush=True)
+            continue
         A.load(s, p, pad=(SCAN_W + 2300.0, SCAN_W + 2300.0))
         d0 = datetime.fromisoformat(p["day"]).replace(tzinfo=timezone.utc).timestamp()
         tag = f"{p['site']} {p['day']}"
@@ -240,9 +244,42 @@ def cmd_run(a):
         f.parent.mkdir(parents=True, exist_ok=True)
         json.dump(res, open(f, "w"), default=float)
         if not a.keep_spec:
+            keep = {(q["site"], q["day"], h) for q in json.load(open(A.DATA / "plan.json")) for h in q["hours"]
+                    if not (WORK / "random_verify" / f"{q['site']}_{q['day']}.json").exists()}  # verify_random still needs
             for h in p["hours"]:
-                (A.hour_dir(p["site"], p["day"], h) / "spec.npz").unlink(missing_ok=True)
+                if (p["site"], p["day"], h) not in keep:
+                    (A.hour_dir(p["site"], p["day"], h) / "spec.npz").unlink(missing_ok=True)
 
+
+
+def cmd_verify_random(a):
+    """The same verify on the 11 random site-days of scripts/a2o_locate (their cached spectrograms), so both sets are
+    compared on locate and on verify -> data/a2o/targeted/random_verify/<site>_<day>.json; then the cached
+    spectrograms that no planned targeted unit still needs are deleted (--keep-spec keeps them)."""
+    sites = {s["site"]: s for s in json.load(open(A.DATA / "sites.json"))}
+    for p in json.load(open(A.DATA / "plan.json")):
+        f = WORK / "random_verify" / f"{p['site']}_{p['day']}.json"
+        if f.exists() or not (A.DATA / "units" / f"{p['site']}_{p['day']}.json").exists():
+            continue
+        if not all((A.hour_dir(p["site"], p["day"], h) / "spec.npz").exists() for h in p["hours"]):
+            print(f"{p['site']} {p['day']}: spectrograms gone; skipped", flush=True)
+            continue
+        A.load(sites[p["site"]], p, pad=(SCAN_W + 2300.0, SCAN_W + 2300.0))
+        d0 = datetime.fromisoformat(p["day"]).replace(tzinfo=timezone.utc).timestamp()
+        with mp.get_context("fork").Pool(a.procs) as pool:
+            v = verify(pool, d0)
+        print(f"random {p['site']} {p['day']} verify p {v['p_true']:.3f}, null {v['p_null']}", flush=True)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        json.dump(dict(site=p["site"], day=p["day"], hours=p["hours"], verify=v), open(f, "w"), default=float)
+    if a.keep_spec:
+        return
+    need = {(p["site"], p["day"], h) for p in j("plan.json") for h in p["hours"]
+            if not (WORK / "units" / f"{p['site']}_{p['day']}.json").exists()}
+    for p in json.load(open(A.DATA / "plan.json")):
+        if (WORK / "random_verify" / f"{p['site']}_{p['day']}.json").exists():
+            for h in p["hours"]:
+                if (p["site"], p["day"], h) not in need:
+                    (A.hour_dir(p["site"], p["day"], h) / "spec.npz").unlink(missing_ok=True)
 
 
 def aw_check(path, rates):
@@ -262,11 +299,26 @@ def aw_check(path, rates):
                 and q["horizontal_distance_m"] <= 3000 and q["altitude_m"] <= LOW_M:
             s = int(q["recording_id"][3:].split("_")[0])
             n[s] = n.get(s, 0) + 1
+    hd, nd = {}, {}  # the same per site-day (clips are 5 min, chosen by AircraftWitness, not a random sample of hours)
+    for line in open(Path(path) / "coverage.jsonl"):
+        if '"Australian Acoustic' in line and (c := json.loads(line))["cut_status"] == "present":
+            k = c["recording_id"].rsplit("_", 1)[0]
+            hd[k] = hd.get(k, 0.0) + 1 / 12
+    for line in open(Path(path) / "passes.jsonl"):
+        q = json.loads(line)
+        if q["source"].startswith("Australian") and (q["aircraft_category"] or "-")[-1] in "PT" \
+                and q["horizontal_distance_m"] <= 3000 and q["altitude_m"] <= LOW_M:
+            k = q["recording_id"].rsplit("_", 1)[0]
+            nd[k] = nd.get(k, 0) + 1
+    busy = {k: nd.get(k, 0) / h for k, h in hd.items()}
     common = [s for s in hrs if s in rates.index]
     aw = {s: n.get(s, 0) / hrs[s] for s in common}
     rho = spearmanr([aw[s] for s in common], [rates.rate3[s] for s in common])
     return dict(sites=len(common), hours=round(sum(hrs[s] for s in common), 1), spearman=round(float(rho.statistic), 3),
-                p=round(float(rho.pvalue), 4), aw_top5={str(s): round(v, 2) for s, v in sorted(aw.items(), key=lambda x: -x[1])[:5]})
+                p=round(float(rho.pvalue), 4), aw_top5={str(s): round(v, 2) for s, v in sorted(aw.items(), key=lambda x: -x[1])[:5]},
+                site_days=len(hd), site_days_ge3_per_hour=sum(v >= 3 for v in busy.values()),
+                site_days_ge3_per_hour_with_1h=sum(v >= 3 and hd[k] >= 1 for k, v in busy.items()),
+                note="AircraftWitness altitude is above the WGS84 ellipsoid, typed aircraft only")
 
 
 RANDOM = dict(site_days=11, placed=3, hours=14, hours_total=44, placed_null=0, hours_null=5)  # results/a2o_locate
@@ -282,17 +334,43 @@ def _random_rate(sd):
     return dict(n=len(q), mean=round(float(np.mean(q)), 3), median=round(float(np.median(q)), 3)) if q else None
 
 
+def _set_summary(d):
+    """Counts of one set of site-days (rows of per_site.csv)."""
+    if not len(d):
+        return dict(site_days=0)
+    ok, v = d[~d.on_box_edge], d[d.verify_p_true.notna()] if "verify_p_true" in d else d.iloc[:0]
+    return dict(site_days=len(d), sites=int(d.site.nunique()), mean_day_passes_per_hour_3km=round(float(d.day_passes_per_hour_3km.mean()), 3),
+                close_passes_in_hours=int(sum(sum(map(int, x.split())) for x in d.n_close_3km)),
+                placed=int(d.placed_true.sum()), placed_not_on_edge=int(ok.placed_true.sum()),
+                hours=int(d.hours_true.sum()), hours_total=4 * len(d),
+                placed_null=int(d.placed_null.sum()), hours_null=int(d.hours_null.sum()),
+                verified_site_days=len(v), verify_supported=int(v.verify_supported.sum()),
+                verify_supported_null=int(v.verify_supported_null.sum()), verify_null_draws=int(v.verify_n_null.sum()),
+                verify_hours=int(v.verify_hours_true.sum()), verify_hours_total=4 * len(v),
+                placed_site_days=[f"{x.site} {x.day}" for x in d[d.placed_true].itertuples()],
+                placed_offset_m=d[d.placed_true].offset_m.tolist(),
+                verify_supported_site_days=[f"{x.site} {x.day}" for x in v[v.verify_supported.astype(bool)].itertuples()])
+
+
 def cmd_report(a):
     from scipy.stats import beta
     t, r = site_rates()
     sites = {s["site"]: s for s in j("sites_all.json")}
-    U = [json.load(open(f)) for p in j("plan.json") if (f := WORK / "units" / f"{p['site']}_{p['day']}.json").exists()]
+    U = [json.load(open(f)) | {"set": "targeted"} for p in j("plan.json")
+         if (f := WORK / "units" / f"{p['site']}_{p['day']}.json").exists()]
+    for p in json.load(open(A.DATA / "plan.json")):  # the random site-days of scripts/a2o_locate, verify added here
+        f, g = A.DATA / "units" / f"{p['site']}_{p['day']}.json", WORK / "random_verify" / f"{p['site']}_{p['day']}.json"
+        if f.exists():
+            u = json.load(open(f))
+            n = t.set_index(["site", "day", "hour_utc"]).n3
+            U.append(u | {"set": "random", "n": [int(n.get((u["site"], u["day"], h), 0)) for h in u["hours"]],
+                          "verify": json.load(open(g))["verify"] if g.exists() else None})
     rank = {s: i + 1 for i, s in enumerate(r.index)}
     sd = t.groupby(["site", "day"]).agg(rate3=("n3", "mean"), audio=("audio", "any"))
     rows = []
     for u in U:
         b, v = u["true"]["best_offset_m"], u["verify"]
-        row = dict(site=u["site"], region=u["region"], day=u["day"], traffic_rank=rank[u["site"]],
+        row = dict(set=u["set"], site=u["site"], region=u["region"], day=u["day"], traffic_rank=rank[u["site"]],
                    passes_per_hour_3km=round(r.rate3[u["site"]], 2), passes_per_hour_5km=round(r.rate5[u["site"]], 2),
                    day_passes_per_hour_3km=round(sd.rate3[(u["site"], u["day"])], 2),
                    hours_utc=" ".join(map(str, u["hours"])), n_close_3km=" ".join(map(str, u["n"])))
@@ -301,22 +379,23 @@ def cmd_report(a):
             row[f"placed_{kind}"] = row[f"hours_{kind}"] >= 3
             row[f"ranks_{kind}"] = " ".join(f"{q:.3f}" for q in u[kind]["ranks"])
         row.update(offset_m=round(float(np.hypot(*b))), on_box_edge=max(map(abs, b)) >= A.R_BOX,
-                   loo_spread_m=round(max(float(np.hypot(*(np.array(x) - np.array(b)))) for x in u["true"]["loo_offset_m"])),
-                   verify_p_true=round(v["p_true"], 4), verify_supported=v["p_true"] <= 0.05,
-                   verify_p_null=" ".join(f"{k}:{q:.3f}" for k, q in v["p_null"].items()),
-                   verify_supported_null=sum(q <= 0.05 for q in v["p_null"].values()), verify_n_null=len(v["p_null"]),
-                   verify_hours_true=int(sum(q <= 0.05 for q in v["hours_true"])), best_clock_s=v["best_clock_s"])
+                   loo_spread_m=round(max(float(np.hypot(*(np.array(x) - np.array(b)))) for x in u["true"]["loo_offset_m"])))
+        if v:
+            row.update(verify_p_true=round(v["p_true"], 4), verify_supported=v["p_true"] <= 0.05,
+                       verify_p_null=" ".join(f"{k}:{q:.3f}" for k, q in v["p_null"].items()),
+                       verify_supported_null=sum(q <= 0.05 for q in v["p_null"].values()), verify_n_null=len(v["p_null"]),
+                       verify_hours_true=int(sum(q <= 0.05 for q in v["hours_true"])), best_clock_s=v["best_clock_s"])
         rows.append(row)
     d = pd.DataFrame(rows)
     OUT.mkdir(parents=True, exist_ok=True)
     d.to_csv(OUT / "per_site.csv", index=False)
+    dr, d = d[d.set == "random"], d[d.set == "targeted"]
     # traffic over all sites and sampled days; site-days with >= 3 close passes per daytime hour
     busy = sd.rate3 >= 3
     durs = [q["dur"] for f in WORK.glob("recs_*.json") for v in json.load(open(f)).values() for q in v]
     rec_days = {s: sites[s]["n_rec_since_adsb"] * np.mean(durs) / 86400 for s in r.index}
     share = busy.groupby("site").mean()
     est = float(sum(share[s] * rec_days[s] for s in r.index))
-    ok = d[~d.on_box_edge] if len(d) else d
     summ = dict(
         rule="as results/a2o_locate: hour confirmed if leave-one-hour-out rank <= 0.05 in a ±5 km, 500 m map at the exact clock; "
              "site-day placed if >= 3 of 4; null = clock + 2 h. verify: rank of the exact clock among clocks >= 5 min away "
@@ -340,16 +419,14 @@ def cmd_report(a):
                             estimated_busy_upper95=round(float(beta.ppf(0.95, busy.sum() + 1, len(sd) - busy.sum())) * sum(rec_days.values())),
                             site_days_ge1=int((sd.rate3 >= 1).sum()), site_days_ge1_with_audio=int(((sd.rate3 >= 1) & sd.audio).sum()),
                             hours_ge3=int((t.n3 >= 3).sum()), hours_of=int(len(t))),
-        targeted=dict(site_days=len(d), sites=int(d.site.nunique()) if len(d) else 0,
-                      placed=int(d.placed_true.sum()) if len(d) else 0, placed_not_on_edge=int(ok.placed_true.sum()) if len(d) else 0,
-                      hours=int(d.hours_true.sum()) if len(d) else 0, hours_total=4 * len(d),
-                      placed_null=int(d.placed_null.sum()) if len(d) else 0, hours_null=int(d.hours_null.sum()) if len(d) else 0,
-                      verify_supported=int(d.verify_supported.sum()) if len(d) else 0,
-                      verify_supported_null=int(d.verify_supported_null.sum()) if len(d) else 0,
-                      verify_null_draws=int(d.verify_n_null.sum()) if len(d) else 0,
-                      placed_site_days=[f"{x.site} {x.day}" for x in d[d.placed_true].itertuples()] if len(d) else [],
-                      placed_offset_m=d[d.placed_true].offset_m.tolist() if len(d) else []),
-        random=RANDOM | dict(rate3_of_its_site_days=_random_rate(sd)))
+        targeted=_set_summary(d),
+        random=_set_summary(dr) | dict(recorded_in_a2o_locate=RANDOM, rate3_of_its_site_days=_random_rate(sd)))
+    if len(d) and len(dr):
+        from scipy.stats import fisher_exact
+        f = lambda k: fisher_exact([[int(d[k].sum()), len(d) - int(d[k].sum())], [int(dr[k].sum()), len(dr) - int(dr[k].sum())]],
+                                   alternative="greater").pvalue
+        summ["targeted_vs_random"] = dict(fisher_p_placed=round(float(f("placed_true")), 4),
+                                          fisher_p_verify=round(float(f("verify_supported")), 4) if dr.verify_supported.notna().all() else None)
     if a.aw and Path(a.aw).exists():
         summ["aircraftwitness_check"] = aw_check(a.aw, r)
     json.dump(summ, open(OUT / "summary.json", "w"), indent=1, default=float)
@@ -358,7 +435,7 @@ def cmd_report(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["sites", "days", "traffic", "plan", "run", "report"])
+    ap.add_argument("cmd", choices=["sites", "days", "traffic", "plan", "run", "verify_random", "report"])
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--top", type=int, default=14)
     ap.add_argument("--max-units", type=int, default=22)
