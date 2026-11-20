@@ -194,3 +194,5 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
 4. Faster maps: the ring of 8 comparison places costs 8 of 9 evaluations per aircraft; a per-aircraft null from
    the map itself would cut that (changes the statistic: refit and re-evaluate), then the bandit search.
 5. Accuracy against a surveyed position (the public test shows agreement with volunteer coordinates only).
+
+**YouTube dropped (2026-11-20).** A by-ear check of 10 finished SkylineWebcams streams (city and coast cams) found none with live sound; with half the EarthCam single cameras also silent, YouTube webcams are not pursued.
