@@ -13,6 +13,10 @@ Two steps:
 
     # 2. download audio (run on a home connection: YouTube blocks cloud IPs)
     python scripts/youtube_sources.py download --csv data/youtube/candidates.csv
+    python scripts/youtube_sources.py download --ids NppRKQpAkmE f6fezCO3Hcc
+
+    # 3. record streams that are live now, in hourly chunks (home connection)
+    python scripts/youtube_sources.py record --ids <id> <id> --hours 24
 
 Audio is stored as mono 16 kHz Opus at 24 kb/s (about 11 MB per hour), which
 keeps everything under 8 kHz, enough for propeller and rotor tones.
@@ -24,7 +28,10 @@ import argparse
 import csv
 import datetime as dt
 import json
+import os
 import subprocess
+import threading
+import time
 from pathlib import Path
 
 OUT = Path("data/youtube")
@@ -148,10 +155,13 @@ def channels(names: list[str], per_channel: int, min_hours: float,
           f"{sum(r['duration_s'] for r in rows) / 3600:.0f} h in all -> {f}")
 
 
-def download(csv_path: Path, max_hours: float | None) -> None:
+def download(csv_path: Path, max_hours: float | None, ids: list[str] | None = None) -> None:
     out = OUT / "audio"
     out.mkdir(parents=True, exist_ok=True)
-    rows = list(csv.DictReader(csv_path.open()))
+    if ids:
+        rows = [{"id": i, "url": f"https://www.youtube.com/watch?v={i}", "start_utc": ""} for i in ids]
+    else:
+        rows = list(csv.DictReader(csv_path.open()))
     for r in rows:
         dst = out / f"{r['id']}.opus"
         if dst.exists():
@@ -179,6 +189,43 @@ def download(csv_path: Path, max_hours: float | None) -> None:
         print("ok:", r["id"], r["start_utc"])
 
 
+def record_one(vid: str, chunk_s: int, stop_at: float | None) -> None:
+    """Record one live stream into chunk_s files named by their UTC start.
+
+    The name comes from this machine's clock (keep NTP on). YouTube plays live
+    streams some seconds behind real time; the clock scan of the analysis
+    estimates that delay, so it is not corrected here.
+    """
+    d = OUT / "live" / vid
+    d.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "TZ": "UTC"}
+    while stop_at is None or time.time() < stop_at:
+        t0 = time.time()
+        # bestaudio is often missing on live streams; the smallest video still carries the audio
+        yt = subprocess.Popen(["yt-dlp", "--no-warnings", "-q", "-f", "bestaudio/worst", "-o", "-",
+                               f"https://www.youtube.com/watch?v={vid}"], stdout=subprocess.PIPE)
+        ff = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", "pipe:0", "-vn",
+              "-ac", "1", "-ar", "16000", "-c:a", "libopus", "-b:a", "24k",
+              "-f", "segment", "-segment_time", str(chunk_s), "-segment_atclocktime", "1",
+              "-segment_format", "ogg", "-reset_timestamps", "1", "-strftime", "1",
+              str(d / "%Y%m%dT%H%M%SZ.opus")]
+        if stop_at is not None:
+            ff[-1:-1] = ["-t", str(max(1, int(stop_at - time.time())))]
+        subprocess.run(ff, stdin=yt.stdout, env=env, check=False)
+        yt.kill()
+        if time.time() - t0 < 30:  # stream down: wait before retrying
+            time.sleep(120)
+
+
+def record(ids: list[str], hours: float | None, chunk_s: int) -> None:
+    stop_at = time.time() + hours * 3600 if hours else None
+    ths = [threading.Thread(target=record_one, args=(v, chunk_s, stop_at), daemon=True) for v in ids]
+    for t in ths:
+        t.start()
+    for t in ths:
+        t.join()
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -194,13 +241,20 @@ def main() -> None:
     d = sub.add_parser("download")
     d.add_argument("--csv", type=Path, default=OUT / "candidates.csv")
     d.add_argument("--max-hours", type=float, default=None)
+    d.add_argument("--ids", nargs="*", default=None)
+    r = sub.add_parser("record")
+    r.add_argument("--ids", nargs="+", required=True)
+    r.add_argument("--hours", type=float, default=None)
+    r.add_argument("--chunk", type=int, default=3600)
     a = p.parse_args()
     if a.cmd == "search":
         search(a.per_query, a.min_hours)
     elif a.cmd == "channels":
         channels(a.names, a.per_channel, a.min_hours, a.max_per_channel, a.since_year)
+    elif a.cmd == "record":
+        record(a.ids, a.hours, a.chunk)
     else:
-        download(a.csv, a.max_hours)
+        download(a.csv, a.max_hours, a.ids)
 
 
 if __name__ == "__main__":
