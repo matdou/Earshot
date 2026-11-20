@@ -8,8 +8,10 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | Script | What it does |
 |---|---|
 | `fetch_adsblol_day.py` | fetch one day of ADS-B (adsb.lol) once, verify the download, cache the regional extraction |
-| `extract_adsblol.py` | stream an adsb.lol day tarball and keep the low-altitude CONUS trace points (called by the above) |
+| `extract_adsblol.py` | stream an adsb.lol day tarball and keep the low-altitude CONUS trace points (called by the above); `BBOX` may hold several boxes separated by `;` |
 | `fetch_eclipse_audio.py` | first hour of each Eclipse Soundscapes pilot site's daytime recording, as spectrogram and loudness |
+| `youtube_sources.py` | finished YouTube live streams of fixed cameras: `channels` lists a channel's /streams tab (flat listing with approximate dates, so `--since-year` applies; `--preset ambient` = the channels ranked best on 2026-11-20), `download` streams the audio and the exact start (release_timestamp) on a home connection |
+| `rank_live_cams.py` | close prop and rotor passes per hour at camera positions from one or more adsb.lol days (`--cams`, `--live`, `--out` for any camera list, anywhere in the world); a pass is one visit of one aircraft, so returning tour helicopters count again |
 
 ## Rendered test recordings
 | Script | What it does |

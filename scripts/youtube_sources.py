@@ -7,7 +7,7 @@ That gives a known place and a known time, the ground truth we need.
 Two steps:
 
     # 1a. list finished streams of webcam channels (works from here)
-    python scripts/youtube_sources.py channels
+    python scripts/youtube_sources.py channels [--preset ambient | --names @handle channel/<id>]
     # 1b. or search (per-video checks, needs a home connection)
     python scripts/youtube_sources.py search --per-query 40
 
@@ -55,6 +55,13 @@ QUERIES = [
 ]
 
 CHANNELS = ["@EarthCam", "@SkylineWebcams", "@WebcamTaxi"]
+# Single fixed cameras with live ambient sound (by title), ranked by close prop and rotor passes per hour
+# (scripts/rank_live_cams.py, 2026-11-20): Spuyten Duyvil NYC, Daytona Beach Halifax River, Downtown Los Angeles,
+# Sydney Harbour (Balmain East), Chicago lakefront, Windsor ON. Places are in the titles or channel pages.
+PRESETS = {"webcams": CHANNELS,
+           "ambient": ["channel/UCfQ7C1zonlds_wjNBpDIv5w", "channel/UCCcAoE2qKUbbX5d_cuTURXw",
+                       "channel/UCH0VVepamGEc7ovAEAJPmWQ", "channel/UCWJOkJUp0vgm2KOCd2DnP1Q",
+                       "channel/UCKrTulUx22nWscKWpQarAOQ", "channel/UCoXwziWBBrdipTtyFcko9CA"]}
 
 FIELDS = ["id", "title", "channel", "live_status", "start_utc", "duration_s",
           "location", "url", "place_note"]
@@ -128,7 +135,9 @@ def channels(names: list[str], per_channel: int, min_hours: float,
     OUT.mkdir(parents=True, exist_ok=True)
     rows = []
     for c in names:
+        # approximate_date: the flat listing then carries a timestamp ("2 years ago"), so since_year can apply
         res = ytdlp_json(["--flat-playlist", "--playlist-end", str(per_channel),
+                          "--extractor-args", "youtubetab:approximate_date",
                           f"https://www.youtube.com/{c}/streams"]) or {}
         kept = 0
         for e in res.get("entries", []):
@@ -248,7 +257,8 @@ def main() -> None:
     s.add_argument("--per-query", type=int, default=40)
     s.add_argument("--min-hours", type=float, default=1.0)
     c = sub.add_parser("channels")
-    c.add_argument("--names", nargs="*", default=CHANNELS)
+    c.add_argument("--names", nargs="*", default=None, help="channel handles or channel/<id> paths")
+    c.add_argument("--preset", choices=sorted(PRESETS), default="webcams")
     c.add_argument("--per-channel", type=int, default=500)
     c.add_argument("--min-hours", type=float, default=1.0)
     c.add_argument("--max-per-channel", type=int, default=None)
@@ -266,7 +276,7 @@ def main() -> None:
     if a.cmd == "search":
         search(a.per_query, a.min_hours)
     elif a.cmd == "channels":
-        channels(a.names, a.per_channel, a.min_hours, a.max_per_channel, a.since_year)
+        channels(a.names or PRESETS[a.preset], a.per_channel, a.min_hours, a.max_per_channel, a.since_year)
     elif a.cmd == "record":
         record(a.ids, a.hours, a.chunk)
     else:
