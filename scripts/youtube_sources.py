@@ -32,6 +32,7 @@ import os
 import subprocess
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 OUT = Path("data/youtube")
@@ -155,38 +156,42 @@ def channels(names: list[str], per_channel: int, min_hours: float,
           f"{sum(r['duration_s'] for r in rows) / 3600:.0f} h in all -> {f}")
 
 
-def download(csv_path: Path, max_hours: float | None, ids: list[str] | None = None) -> None:
+def fetch_one(r: dict, out: Path, max_hours: float | None) -> None:
+    """Stream one video's audio straight into ffmpeg: no full-size file on disk."""
+    dst = out / f"{r['id']}.opus"
+    if dst.exists():
+        return
+    part = dst.with_suffix(".part.opus")
+    # the start time (release_timestamp) is appended while the audio streams
+    yt = subprocess.Popen(["yt-dlp", "--no-warnings", "-q", "-f", "bestaudio/worst", "--no-simulate",
+                           "--print-to-file", "%(id)s,%(release_timestamp)s,%(duration)s",
+                           str(out / "start_times.csv"), "-o", "-", r["url"]],
+                          stdout=subprocess.PIPE)
+    ff = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", "pipe:0", "-vn"]
+    if max_hours:
+        ff += ["-t", str(int(max_hours * 3600))]
+    ff += ["-ac", "1", "-ar", "16000", "-c:a", "libopus", "-b:a", "24k", str(part)]
+    ok = subprocess.run(ff, stdin=yt.stdout, check=False).returncode == 0
+    if max_hours:
+        yt.kill()
+    ok = (yt.wait() == 0 or bool(max_hours)) and ok
+    if ok:
+        part.rename(dst)
+    else:
+        part.unlink(missing_ok=True)
+    print("ok:" if ok else "failed:", r["id"])
+
+
+def download(csv_path: Path, max_hours: float | None, ids: list[str] | None = None,
+             jobs: int = 4) -> None:
     out = OUT / "audio"
     out.mkdir(parents=True, exist_ok=True)
     if ids:
-        rows = [{"id": i, "url": f"https://www.youtube.com/watch?v={i}", "start_utc": ""} for i in ids]
+        rows = [{"id": i, "url": f"https://www.youtube.com/watch?v={i}"} for i in ids]
     else:
         rows = list(csv.DictReader(csv_path.open()))
-    for r in rows:
-        dst = out / f"{r['id']}.opus"
-        if dst.exists():
-            continue
-        tmp = out / f"{r['id']}.src"
-        cmd = ["yt-dlp", "--no-warnings", "-f", "bestaudio", "--write-info-json",
-               "-o", str(tmp) + ".%(ext)s", r["url"]]
-        if subprocess.run(cmd).returncode != 0:
-            print("failed:", r["id"])
-            continue
-        info = out / f"{r['id']}.src.info.json"
-        if info.exists():
-            meta = json.loads(info.read_text())
-            ts = meta.get("release_timestamp") or meta.get("timestamp")
-            with (out / "start_times.csv").open("a") as fh:
-                fh.write(f"{r['id']},{ts},{meta.get('duration')}\n")
-            info.unlink()
-        src = next(p for p in out.glob(f"{r['id']}.src.*") if not p.name.endswith(".json"))
-        ff = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(src)]
-        if max_hours:
-            ff += ["-t", str(int(max_hours * 3600))]
-        ff += ["-ac", "1", "-ar", "16000", "-c:a", "libopus", "-b:a", "24k", str(dst)]
-        subprocess.run(ff, check=False)
-        src.unlink(missing_ok=True)
-        print("ok:", r["id"], r["start_utc"])
+    with ThreadPoolExecutor(jobs) as ex:
+        list(ex.map(lambda r: fetch_one(r, out, max_hours), rows))
 
 
 def record_one(vid: str, chunk_s: int, stop_at: float | None) -> None:
@@ -252,6 +257,7 @@ def main() -> None:
     d.add_argument("--csv", type=Path, default=OUT / "candidates.csv")
     d.add_argument("--max-hours", type=float, default=None)
     d.add_argument("--ids", nargs="*", default=None)
+    d.add_argument("--jobs", type=int, default=4)
     r = sub.add_parser("record")
     r.add_argument("--ids", nargs="+", required=True)
     r.add_argument("--hours", type=float, default=None)
@@ -264,7 +270,7 @@ def main() -> None:
     elif a.cmd == "record":
         record(a.ids, a.hours, a.chunk)
     else:
-        download(a.csv, a.max_hours, a.ids)
+        download(a.csv, a.max_hours, a.ids, a.jobs)
 
 
 if __name__ == "__main__":
