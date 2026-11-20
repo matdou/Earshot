@@ -13,3 +13,10 @@ results/**/run.log
 results/user_rec/
 results/**/timings.json
 results/**/err_*.txt
+
+# Keep the repo light: plots, arrays, audio and logs stay local (or on Hugging Face).
+results/**/*.npz
+results/**/*.png
+results/**/*.wav
+results/**/*.log
+results/likelihood_fit/measurements.json
