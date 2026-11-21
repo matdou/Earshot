@@ -30,7 +30,64 @@ SIN_8 = np.sin(ANGLES_8)
 ZERO_SHIFT = np.zeros(1, dtype=np.int64)
 
 
-@njit
+@njit(nogil=True, cache=True)
+def numba_closest_point(xyz: np.ndarray, ox: float, oy: float, oz: float) -> tuple[int, float]:
+    """Return (index, distance_m) of the closest point in xyz (K, 3) to (ox, oy, oz) with zero allocations."""
+    K = xyz.shape[0]
+    best_k = 0
+    best_d2 = 1e30
+    for k in range(K):
+        dx = xyz[k, 0] - ox
+        dy = xyz[k, 1] - oy
+        dz = xyz[k, 2] - oz
+        d2 = dx * dx + dy * dy + dz * dz
+        if d2 < best_d2:
+            best_d2 = d2
+            best_k = k
+    return best_k, np.sqrt(best_d2)
+
+
+@njit(nogil=True, cache=True)
+def numba_min_horiz_dist(xyz: np.ndarray, cx: float, cy: float) -> float:
+    """Return minimum horizontal distance from xyz (K, 3) to (cx, cy) with zero allocations."""
+    K = xyz.shape[0]
+    best_d2 = 1e30
+    for k in range(K):
+        dx = xyz[k, 0] - cx
+        dy = xyz[k, 1] - cy
+        d2 = dx * dx + dy * dy
+        if d2 < best_d2:
+            best_d2 = d2
+    return np.sqrt(best_d2)
+
+
+@njit(nogil=True, cache=True)
+def numba_upsample_track(t: np.ndarray, xyz: np.ndarray, step: float = 0.5) -> tuple[np.ndarray, np.ndarray]:
+    """Upsample track (t, xyz) onto a uniform emission grid every `step` seconds."""
+    t0 = t[0]
+    t1 = t[t.shape[0] - 1]
+    n = int(np.ceil((t1 - t0) / step))
+    if n <= 0:
+        return np.empty(0, dtype=np.float64), np.empty((0, 3), dtype=np.float64)
+    te = np.empty(n, dtype=np.float64)
+    S = np.empty((n, 3), dtype=np.float64)
+    M = t.shape[0]
+    idx = 0
+    for i in range(n):
+        ti = t0 + i * step
+        te[i] = ti
+        while idx < M - 2 and t[idx + 1] < ti:
+            idx += 1
+        dt = t[idx + 1] - t[idx]
+        w1 = (ti - t[idx]) / dt if dt > 0.0 else 0.0
+        w0 = 1.0 - w1
+        S[i, 0] = w0 * xyz[idx, 0] + w1 * xyz[idx + 1, 0]
+        S[i, 1] = w0 * xyz[idx, 1] + w1 * xyz[idx + 1, 1]
+        S[i, 2] = w0 * xyz[idx, 2] + w1 * xyz[idx + 1, 2]
+    return te, S
+
+
+@njit(nogil=True, cache=True)
 def numba_bright_curve(
     S: np.ndarray,
     te: np.ndarray,
@@ -56,6 +113,8 @@ def numba_bright_curve(
     """
     K = S.shape[0]
     n_shifts = shifts.shape[0]
+    if K < 2:
+        return np.full(n_shifts, np.nan), np.inf
 
     # 1. Kinematics (distances and retarded times)
     tr = np.empty(K, dtype=np.float64)
@@ -148,7 +207,7 @@ def numba_bright_curve(
     return best_scores, rmin
 
 
-@njit
+@njit(nogil=True, cache=True)
 def numba_flight_zs_single(
     S: np.ndarray,
     te: np.ndarray,
@@ -222,7 +281,7 @@ def numba_flight_zs_single(
     return zs, rmin, mean_ring, std_ring
 
 
-@njit(parallel=True)
+@njit(parallel=True, nogil=True, cache=True)
 def numba_flight_zs_grid_parallel(
     S: np.ndarray,
     te: np.ndarray,
