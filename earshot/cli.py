@@ -112,11 +112,16 @@ def rank_pvalue(stat, claim_stat, half_s=1800.0, gap_s=120.0, r_lo=2000.0, r_hi=
         p = (1 + number of wrong ones scoring at least as high) / (k + 1)
     is an exact p-value for each pool (a permutation test: no model, no fitted constant). The claim must beat
     both pools: the larger of the two p is returned, with both. Smallest possible value 1 / (k + 1)."""
+    from concurrent.futures import ThreadPoolExecutor
     rng = np.random.default_rng(seed)
     dts = rng.uniform(gap_s, half_s, k) * rng.choice([-1.0, 1.0], k)
     rr, th = rng.uniform(r_lo, r_hi, k), rng.uniform(0, 2 * np.pi, k)
-    t_null = np.array([stat(0.0, 0.0, d) for d in dts])
-    p_null = np.array([stat(r * np.cos(q), r * np.sin(q), 0.0) for r, q in zip(rr, th)])
+    t_args = [(0.0, 0.0, float(d)) for d in dts]
+    p_args = [(float(r * np.cos(q)), float(r * np.sin(q)), 0.0) for r, q in zip(rr, th)]
+    with ThreadPoolExecutor(max_workers=min(os.cpu_count() or 4, 8)) as pool:
+        all_res = list(pool.map(lambda args: stat(*args), t_args + p_args))
+    t_null = np.array(all_res[:k])
+    p_null = np.array(all_res[k:])
     pt = float((1 + np.sum(t_null >= claim_stat)) / (k + 1))
     pp = float((1 + np.sum(p_null >= claim_stat)) / (k + 1))
     return dict(p=max(pt, pp), p_time=pt, p_place=pp, k=k, best_wrong_time=float(t_null.max()), best_wrong_place=float(p_null.max()),

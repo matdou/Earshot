@@ -12,11 +12,20 @@ The command line (earshot/cli.py) turns it into a p-value by ranking it against 
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+import os
 import numpy as np
 
 from . import evidence as ev
 from .adsb import blade_pass_range
-from .kernel import brightness, brightness_shifts
+from .kernel import _m3, brightness, brightness_shifts
+from .numba_grid import (
+    numba_bright_curve,
+    numba_closest_point,
+    numba_flight_zs_single,
+    numba_min_horiz_dist,
+    numba_upsample_track,
+)
 from .score import predict_curve
 from .traffic import Segment
 
@@ -27,7 +36,7 @@ P_CHANCE = ev.P_CHANCE_PROP  # largest P(z > 4 | wrong place) of one test; by ra
 
 
 def trim(seg, O, half=400.0):
-    k = int(np.argmin(np.linalg.norm(seg.xyz - O, axis=1)))
+    k, _ = numba_closest_point(seg.xyz, float(O[0]), float(O[1]), float(O[2]))
     m = np.abs(seg.t - seg.t[k]) <= half
     return Segment(seg.hex, seg.type, seg.t[m], seg.xyz[m], seg.src, seg.source)
 
@@ -81,21 +90,31 @@ def flight_zs(sp, logpow, seg, O, start, base=None, shifts=None):
     """flight_z at each timing shift in `shifts` (default ev.SLACK_SHIFTS), against the ring of the predicted
     time, all shifts in one pass. Returns (z per shift, slant range, base)."""
     shifts = ev.SLACK_SHIFTS if shifts is None else np.asarray(shifts, float)
+    sp_dt = float(sp.t[1] - sp.t[0])
+    shifts_frames = np.round(shifts / sp_dt).astype(np.int64)
+    m3 = _m3(logpow)
+    te, S = numba_upsample_track(seg.t, seg.xyz, 0.5)
+    O_arr = np.asarray(O, dtype=np.float64)
+    sp_t0, sp_t_last, sp_nt = float(sp.t[0]), float(sp.t[-1]), len(sp.t)
+    f_first, df = float(sp.f[0]), float(sp.f[1] - sp.f[0])
+
     if base is None:
-        base = ring_base(sp, logpow, seg, O, start)
-    zs = np.full(len(shifts), np.nan)
-    t, lr, r = _curve(sp, seg, O, start)
-    if not np.isfinite(r).any():
-        return zs, np.inf, base
-    rmin = float(np.nanmin(r))
+        rng = blade_pass_range(seg.type)
+        f0 = np.arange(rng[0] * 0.85, rng[1] * 1.15, 0.5) if rng else np.arange(50.0, 300.0, 0.5)
+        zs, rmin, mean_r, sd_r = numba_flight_zs_single(
+            S, te, O_arr, float(start), sp_t0, sp_t_last, sp_dt, sp_nt,
+            m3, f0, f_first, df, shifts_frames, C, 1500.0, 2,
+        )
+        return zs, float(rmin), (float(mean_r), float(sd_r), f0)
+
+    b_O, rmin = numba_bright_curve(
+        S, te, O_arr, float(start), sp_t0, sp_t_last, sp_dt, sp_nt,
+        m3, np.asarray(base[2], dtype=np.float64), f_first, df, shifts_frames, C, 9000.0, 2,
+    )
     if not np.isfinite(base[0]):
-        return zs, rmin, base
-    m = np.isfinite(lr) & (r < min(9000.0, max(1500.0, 2.0 * rmin)))
-    if m.sum() < 20:
-        return zs, rmin, base
-    b = brightness_shifts(logpow, sp, t[m], lr[m], base[2], shifts)
-    zs = np.where(np.isfinite(b), (b - base[0]) / base[1], np.nan)
-    return zs, rmin, base
+        return np.full(len(shifts), np.nan), float(rmin), base
+    zs = np.where(np.isfinite(b_O), (b_O - base[0]) / base[1], np.nan)
+    return zs, float(rmin), base
 
 
 def p_heard(r):
@@ -154,16 +173,21 @@ def prop_tests(sp, logpow, props, O, start, bases=None):
     m, as scripts/real_flybys.py records it)."""
     bases = {} if bases is None else bases
     dur = float(sp.t[-1])
+    ox, oy, oz = float(O[0]), float(O[1]), float(O[2])
+    t_lo = start + EDGE_S - PROP_R / C
+    t_hi = start + dur - EDGE_S
     tested = []
     for seg in props:
         # flights the test can hardly hear (P(found) < PROP_P_MIN) are left out: their likelihood ratio is ~1
         # either way, and leaving a factor out (by geometry, not by what the audio shows) keeps the product an
         # honest likelihood ratio. Same for closest approaches heard outside the recording (EDGE_S).
-        d = np.linalg.norm(seg.xyz - O, axis=1)
-        k0 = int(np.argmin(d))
-        if d[k0] > PROP_R or not (EDGE_S <= seg.t[k0] + d[k0] / C - start <= dur - EDGE_S):
+        if seg.t[-1] < t_lo or seg.t[0] > t_hi:
             continue
-        tseg = trim(seg, O)
+        k0, dmin = numba_closest_point(seg.xyz, ox, oy, oz)
+        if dmin > PROP_R or not (EDGE_S <= seg.t[k0] + dmin / C - start <= dur - EDGE_S):
+            continue
+        m = np.abs(seg.t - seg.t[k0]) <= 400.0
+        tseg = Segment(seg.hex, seg.type, seg.t[m], seg.xyz[m], seg.src, seg.source)
         if len(tseg.t) < 3:
             continue
         key = (seg.hex, float(seg.t[0]))  # per track piece: pieces of one aircraft fly different paths
@@ -172,9 +196,8 @@ def prop_tests(sp, logpow, props, O, start, bases=None):
             continue
         zs = np.where(np.isfinite(zs), zs, -np.inf)
         z, d = float(zs.max()), float(ev.SLACK_SHIFTS[int(np.argmax(zs))])
-        k = int(np.argmin(np.linalg.norm(tseg.xyz - O, axis=1)))
-        tested.append((tseg.t[k] + r / C - start, z, r, f"{seg.type}:{seg.hex}@{r:.0f}m z{z:.1f}{d:+.0f}s",
-                       seg.source or seg.hex, zs, float(tseg.xyz[k, 2])))
+        tested.append((seg.t[k0] + r / C - start, z, r, f"{seg.type}:{seg.hex}@{r:.0f}m z{z:.1f}{d:+.0f}s",
+                       seg.source or seg.hex, zs, float(seg.xyz[k0, 2])))
     # One piece of evidence per aircraft: a circling aircraft (trainer in the pattern) is split into several
     # track pieces, which are not independent tests; only its best-matching piece is kept. Without this,
     # one trainer credited 4-6 times produced all three false "located" in the e5c batch. Aircraft flying in
@@ -208,23 +231,44 @@ def calibrate_chance(sp, logpow, props, t_from, t_to, seed=0):
     tests, found = np.zeros(nb), np.zeros(nb)
     zf = [[] for _ in range(nb)]
     pr = [s for s in props if len(s.t) > 30]
+    if not pr:
+        return dict(table=[float(v) for v in ev.chance_upper(tests, found)], tests=[int(v) for v in tests],
+                    found=[int(v) for v in found], n=0, z_found=[sorted(v) for v in zf])
+
+    _m3(logpow)  # pre-warm shared max3 buffer before multi-threading
+
+    def _eval_one(hyp):
+        O, start = hyp
+        return prop_tests(sp, logpow, near(props, O, PROP_R), O, start)[0]
+
     n = tries = 0
-    while pr and n < CAL_MAX_N and tries < 50 * CAL_MAX_N and (n < CAL_N or tests.min() < CAL_MIN_TESTS):
-        tries += 1
-        s = pr[rng.integers(len(pr))]
-        i = rng.integers(len(s.t))
-        rr, th = rng.uniform(200.0, 1500.0), rng.uniform(0.0, 2 * np.pi)
-        O = np.array([s.xyz[i, 0] + rr * np.cos(th), s.xyz[i, 1] + rr * np.sin(th), 1.5])
-        start = s.t[i] - rng.uniform(100.0, max(dur - 100.0, 101.0))
-        if not (t_from <= start <= t_to):
-            continue
-        n += 1
-        for e in prop_tests(sp, logpow, near(props, O, PROP_R), O, start)[0]:
-            b = int(ev.chance_bin(e[2]))
-            tests[b] += len(e[5])
-            found[b] += int((e[5] > Z_FOUND).sum())
-            if e[1] > Z_FOUND:
-                zf[b].append(float(e[1]))
+    max_workers = min(os.cpu_count() or 4, 8)
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        while n < CAL_MAX_N and tries < 50 * CAL_MAX_N and (n < CAL_N or tests.min() < CAL_MIN_TESTS):
+            target = (CAL_N - n) if n < CAL_N else min(64, CAL_MAX_N - n)
+            batch = []
+            while len(batch) < target and tries < 50 * CAL_MAX_N:
+                tries += 1
+                s = pr[rng.integers(len(pr))]
+                i = rng.integers(len(s.t))
+                rr, th = rng.uniform(200.0, 1500.0), rng.uniform(0.0, 2 * np.pi)
+                O = np.array([s.xyz[i, 0] + rr * np.cos(th), s.xyz[i, 1] + rr * np.sin(th), 1.5])
+                start = s.t[i] - rng.uniform(100.0, max(dur - 100.0, 101.0))
+                if not (t_from <= start <= t_to):
+                    continue
+                batch.append((O, start))
+            if not batch:
+                break
+            for tested in pool.map(_eval_one, batch):
+                n += 1
+                for e in tested:
+                    b = int(ev.chance_bin(e[2]))
+                    tests[b] += len(e[5])
+                    found[b] += int((e[5] > Z_FOUND).sum())
+                    if e[1] > Z_FOUND:
+                        zf[b].append(float(e[1]))
+                if n >= CAL_N and tests.min() >= CAL_MIN_TESTS:
+                    break
     return dict(table=[float(v) for v in ev.chance_upper(tests, found)], tests=[int(v) for v in tests],
                 found=[int(v) for v in found], n=n, z_found=[sorted(v) for v in zf])
 
@@ -250,22 +294,26 @@ def jet_score(ld, jets, O, start):
     """Point-process loudness evidence (earshot.evidence.jet_llr) for the jets within JET_R of O.
     Returns (llr, number of jets used, expected number of peaks they explain)."""
     dur = float(ld.t[-1])
+    ox, oy, oz = float(O[0]), float(O[1]), float(O[2])
+    t_lo = start - 5 * ev.TIME_B - ev.JET_R / C
+    t_hi = start + dur + 5 * ev.TIME_B
     h, p = [], []
     for seg in jets:
-        d = np.linalg.norm(seg.xyz - O, axis=1)
-        k = int(np.argmin(d))
-        if d[k] > ev.JET_R:
+        if seg.t[-1] < t_lo or seg.t[0] > t_hi:
             continue
-        hk = seg.t[k] + d[k] / C - start
+        k, dmin = numba_closest_point(seg.xyz, ox, oy, oz)
+        if dmin > ev.JET_R:
+            continue
+        hk = seg.t[k] + dmin / C - start
         if -5 * ev.TIME_B <= hk <= dur + 5 * ev.TIME_B:
             h.append(hk)
-            p.append(float(ev.p_jet(d[k])))
+            p.append(float(ev.p_jet(dmin)))
     llr, explained = ev.jet_llr(ld.peaks, dur, h, p)
     return llr, len(h), explained
 
 
 def near(segs, center, r):
     """Flights whose horizontal track comes within r of center (order kept)."""
-    c = np.asarray(center, float)[:2]
-    return [s for s in segs if np.linalg.norm(s.xyz[:, :2] - c, axis=1).min() <= r]
+    cx, cy = float(center[0]), float(center[1])
+    return [s for s in segs if numba_min_horiz_dist(s.xyz, cx, cy) <= r]
 

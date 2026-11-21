@@ -17,7 +17,7 @@ def max3(logpow):
     return np.ascontiguousarray(np.maximum(np.maximum(p[:-2], p[1:-1]), p[2:]).T)
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def scan(m3, ti, ratio, f0_grid, f_first, df, shifts, n_harm):
     """Best mean power along the curve over f0, for each shift (frames). m3 from max3; ti = frame of each curve
     point (may lie outside the recording once shifted); ratio = observed / emitted frequency at each point."""
@@ -57,16 +57,23 @@ def scan(m3, ti, ratio, f0_grid, f_first, df, shifts, n_harm):
     return best
 
 
+import threading
+
 _M3 = {}  # id(logpow) -> (logpow, max3(logpow)): one recording at a time
+_M3_LOCK = threading.Lock()
 _ZERO = np.zeros(1, np.int64)
 
 
 def _m3(logpow):
     hit = _M3.get(id(logpow))
-    if hit is None or hit[0] is not logpow:
-        _M3.clear()
-        hit = _M3[id(logpow)] = (logpow, max3(logpow))
-    return hit[1]
+    if hit is not None and hit[0] is logpow:
+        return hit[1]
+    with _M3_LOCK:
+        hit = _M3.get(id(logpow))
+        if hit is None or hit[0] is not logpow:
+            _M3.clear()
+            hit = _M3[id(logpow)] = (logpow, max3(logpow))
+        return hit[1]
 
 
 def brightness(logpow, sp, t_rec, lr, f0_grid, harmonics=(1, 2)):
