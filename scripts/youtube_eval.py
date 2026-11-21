@@ -446,6 +446,17 @@ def rank_at(S, cs, c, gap=GAP):
 CLOCK_W = 300.0  # the stated start is trusted to +-5 min (stream ingest latency); the clock is measured inside it
 
 
+def window_p(tot, cs, c0):
+    """Verify with the clock searched: best score within +-CLOCK_W of c0, ranked among the bests of the same search in
+    windows centred >= 2 x CLOCK_W from c0 (wrong times, search included). c0 = 0 gives clock_stats' p_window; c0 = +-2 h
+    is its null."""
+    win = lambda c: tot[np.abs(cs - c) <= CLOCK_W + 1e-6].max()
+    centres = [c for c in c0 + np.arange(-2 * SCAN_W, 2 * SCAN_W + 1, 2 * CLOCK_W)
+               if abs(c - c0) >= 2 * CLOCK_W - 1e-6 and cs[0] <= c - CLOCK_W + 1e-6 and c + CLOCK_W <= cs[-1] + 1e-6]
+    m0 = win(c0)
+    return float((1 + sum(win(c) >= m0 for c in centres)) / (len(centres) + 1))
+
+
 def clock_stats(S, cs):
     """Clock from the scan S (clocks x hours) at the estimate. Within +-CLOCK_W of the stated start the best clock is
     taken; it is tested against the same search in 2 x CLOCK_W windows centred >= 2 x CLOCK_W away (wrong times,
@@ -724,18 +735,23 @@ def rotor_one(vid):
     th_abs = np.array([r[4] for r in tab])
     cl = np.array([cls_of(r[0].type) for r in tab])
     low = np.array([r[2] <= LOW_M for r in tab])
-    # heard at the stated clock and at the +-2 h nulls (passes predicted at that clock)
-    for name, c in (("true", 0.0), ("null_m2h", -SHIFT), ("null_p2h", SHIFT)):
+    # heard at the stated clock and at the +-2 h nulls (passes predicted at that clock). Variant "searched": the clock
+    # in each +-5 min window (stated, -2 h, +2 h) is the best of the full-score clock scan (clock_scan.npy), so the
+    # stream's own start latency is absorbed and the nulls get the same search
+    cs = np.arange(-SCAN_W, SCAN_W + 1, STEP)
+    tot = np.load(WORK / vid / "clock_scan.npy").sum(1)
+    wbest = lambda c0: float(cs[np.abs(cs - c0) <= CLOCK_W + 1e-6][int(np.argmax(tot[np.abs(cs - c0) <= CLOCK_W + 1e-6]))])
+    for name, c, variant in [(n, c0, "stated") for n, c0 in (("true", 0.0), ("null_m2h", -SHIFT), ("null_p2h", SHIFT))] + \
+                            [(n, wbest(c0), "searched") for n, c0 in (("true", 0.0), ("null_m2h", -SHIFT), ("null_p2h", SHIFT))]:
         th = th_abs - c
         m = (th >= ROTOR_W) & (th < dur - ROTOR_W)
         hit, ex = _det(E, thr, th[m])
         for j, r in enumerate(np.array(tab, dtype=object)[m]):
             seg, h, alt, sl, t = r
-            rows.append(dict(id=vid, clock=name, cls=cls_of(seg.type), type=seg.type, kind=kind_of(seg.type), low=int(alt <= LOW_M),
+            rows.append(dict(id=vid, variant=variant, clock=name, clock_s=c, cls=cls_of(seg.type), type=seg.type, kind=kind_of(seg.type), low=int(alt <= LOW_M),
                              hour=int((t - c) // PIECE), cpa_m=round(h), alt_m=round(alt), slant_m=round(sl),
                              **{f"E_{d}": round(float(ex[d][j]), 2) for d in DETS}, **{f"hit_{d}": int(v[j]) for d, v in hit.items()}))
     # clock scan at the estimate: low props / rotors / other, and jets separately
-    cs = np.arange(-SCAN_W, SCAN_W + 1, STEP)
     scan = {}
     for grp, sel in (("low", (cl != "jet") & low), ("jet", cl == "jet")):
         for d in DETS + ("loud_or_mod",):
@@ -747,6 +763,7 @@ def rotor_one(vid):
                     hit = _det(E, thr, th)[0][d]
                     S[i] = LLR_HIT * hit.sum() + LLR_MISS * (~hit).sum()
             scan[f"{grp}_{d}"] = dict(verify_p_true=rank_at(S, cs, 0.0), verify_p_null=[rank_at(S, cs, -SHIFT), rank_at(S, cs, SHIFT)],
+                                      window_p_true=window_p(S, cs, 0.0), window_p_null=[window_p(S, cs, -SHIFT), window_p(S, cs, SHIFT)],
                                       best_s=float(cs[int(np.argmax(S))]), score_0=float(S[np.argmin(np.abs(cs))]))
     # locate in the +-R box: hourly score maps at the stated clock and at +2 h
     g = grid(R)
@@ -756,7 +773,7 @@ def rotor_one(vid):
     nh = n_hours(vid)
     for grp in ("low", "all"):
         for d in ("loud_mid", "mod", "loud_or_mod"):
-            for name, c in (("true", 0.0), ("null", SHIFT)):
+            for name, c in (("true", 0.0), ("null", SHIFT), ("strue", wbest(0.0)), ("snull", wbest(SHIFT))):
                 M = np.zeros((nh, len(g)))
                 for gi, tb in enumerate(tabs):
                     if grp == "low":
@@ -775,15 +792,15 @@ def rotor_one(vid):
     res = dict(id=vid, thr=thr, n_hours=nh, passes=rows, scan=scan, locate=loc)
     json.dump(res, open(f, "w"), default=float)
     d = pd.DataFrame(rows)
-    t = d[(d.clock == "true") & (d.cls != "jet") & (d.low == 1)] if len(d) else d
+    t = d[(d.clock == "true") & (d.variant == "stated") & (d.cls != "jet") & (d.low == 1)] if len(d) else d
     print(f"{vid}: {len(t)} low close passes; heard " + " ".join(f"{k}={int(t['hit_' + k].sum())}" for k in DETS + ("loud_or_mod",)) +
           "; verify p (low, loud_or_mod) " + f"{scan['low_loud_or_mod']['verify_p_true']:.3f}" +
-          f", jets loud_mid {scan['jet_loud_mid']['verify_p_true']:.3f}", flush=True)
+          f", jets loud_mid {scan['jet_loud_mid']['verify_p_true']:.3f}; searched clock {wbest(0.0):+.0f} s", flush=True)
     return res
 
 
 def cmd_rotor(a):
-    ids = [v for v in kept(a) if (WORK / v / "result.json").exists() or a.no_wait]
+    ids = [v for v in kept(a) if (WORK / v / "result.json").exists()]  # needs the run step's clock scan
     ids = [v for v in ids if all((hour_dir(v, k) / "rotor.npz").exists() for k in range(n_hours(v))) and all(f.exists() for f in adsb_files(v))]
     with mp.get_context("fork").Pool(a.procs) as pool:
         res = pool.map(rotor_one, ids, chunksize=1)
@@ -793,51 +810,61 @@ def cmd_rotor(a):
     D.to_csv(OUT / "rotor_passes.csv", index=False)
     summ = dict(rule=("heard = test above its chance threshold (95th percentile of the same statistic over all frames of the "
                       f"stream) within +-{ROTOR_W:.0f} s of the predicted heard closest approach; null = passes predicted at clock -2 h / +2 h. "
+                      "stated: clocks 0, -2 h, +2 h; searched: in each of these +-5 min windows the best clock of the full-score scan. "
                       f"low = <= {LOW_M:.0f} m above the camera; close = <= 3 km horizontal from the estimate."), streams=len(res))
-    hr = {}
-    for grp, m in (("low_prop", (D.cls == "prop") & (D.low == 1)), ("low_rotor", (D.cls == "rotor") & (D.low == 1)),
-                   ("low_other", (D.cls == "other") & (D.low == 1)), ("low_all", (D.cls != "jet") & (D.low == 1)),
-                   ("high_nonjet", (D.cls != "jet") & (D.low == 0)), ("jet", D.cls == "jet")):
-        x = {}
-        for d in DETS + ("loud_or_mod",):
-            t, n = D[m & (D.clock == "true")], D[m & (D.clock != "true")]
-            x[d] = dict(heard=f"{int(t['hit_' + d].sum())}/{len(t)}", null=f"{int(n['hit_' + d].sum())}/{len(n)}",
-                        rate=round(float(t["hit_" + d].mean()), 3) if len(t) else None,
-                        null_rate=round(float(n["hit_" + d].mean()), 3) if len(n) else None)
-        hr[grp] = x
-    summ["heard"] = hr
-    # threshold-free: does the excess at the stated clock exceed the excess at the +-2 h clocks? (AUC, one-sided
-    # Mann-Whitney p), and the heard share by slant range
+    groups = (("low_prop", (D.cls == "prop") & (D.low == 1)), ("low_rotor", (D.cls == "rotor") & (D.low == 1)),
+              ("low_other", (D.cls == "other") & (D.low == 1)), ("low_all", (D.cls != "jet") & (D.low == 1)),
+              ("high_nonjet", (D.cls != "jet") & (D.low == 0)), ("jet", D.cls == "jet"))
     from scipy.stats import mannwhitneyu
-    auc, by_r = {}, {}
-    for grp, m in (("low_prop", (D.cls == "prop") & (D.low == 1)), ("low_rotor", (D.cls == "rotor") & (D.low == 1)),
-                   ("low_all", (D.cls != "jet") & (D.low == 1)), ("jet", D.cls == "jet")):
-        x = {}
-        for d in DETS:
-            t, n = D[m & (D.clock == "true")]["E_" + d].dropna(), D[m & (D.clock != "true")]["E_" + d].dropna()
-            if len(t) and len(n):
-                u = mannwhitneyu(t, n, alternative="greater")
-                x[d] = dict(auc=round(float(u.statistic / len(t) / len(n)), 3), p=float(f"{u.pvalue:.2g}"),
-                            median_true=round(float(t.median()), 2), median_null=round(float(n.median()), 2))
-        auc[grp] = x
-        bands = pd.cut(D.slant_m, [0, 500, 1000, 1500, 2000, 3500])
-        by_r[grp] = {str(b): {d: f"{int(D[m & (D.clock == 'true') & (bands == b)]['hit_' + d].sum())}/{int((m & (D.clock == 'true') & (bands == b)).sum())}"
-                              f" (null {int(D[m & (D.clock != 'true') & (bands == b)]['hit_' + d].sum())}/{int((m & (D.clock != 'true') & (bands == b)).sum())})"
-                              for d in ("loud_mid", "mod", "loud_or_mod")} for b in bands.cat.categories}
-    summ["auc_true_vs_null"] = auc
-    summ["heard_by_slant"] = by_r
+    for variant in ("stated", "searched"):
+        V = D.variant == variant
+        hr = {}
+        for grp, m in groups:
+            x = {}
+            for d in DETS + ("loud_or_mod",):
+                t, n = D[V & m & (D.clock == "true")], D[V & m & (D.clock != "true")]
+                x[d] = dict(heard=f"{int(t['hit_' + d].sum())}/{len(t)}", null=f"{int(n['hit_' + d].sum())}/{len(n)}",
+                            rate=round(float(t["hit_" + d].mean()), 3) if len(t) else None,
+                            null_rate=round(float(n["hit_" + d].mean()), 3) if len(n) else None)
+            hr[grp] = x
+        summ[f"heard_{variant}"] = hr
+        # threshold-free: does the excess at the true clock exceed the excess at the +-2 h clocks? (AUC, one-sided
+        # Mann-Whitney p), and the heard share by slant range
+        auc, by_r = {}, {}
+        for grp, m in groups:
+            if grp in ("low_other", "high_nonjet"):
+                continue
+            x = {}
+            for d in DETS:
+                t, n = D[V & m & (D.clock == "true")]["E_" + d].dropna(), D[V & m & (D.clock != "true")]["E_" + d].dropna()
+                if len(t) and len(n):
+                    u = mannwhitneyu(t, n, alternative="greater")
+                    x[d] = dict(auc=round(float(u.statistic / len(t) / len(n)), 3), p=float(f"{u.pvalue:.2g}"),
+                                median_true=round(float(t.median()), 2), median_null=round(float(n.median()), 2))
+            auc[grp] = x
+            bands = pd.cut(D.slant_m, [0, 500, 1000, 1500, 2000, 3500])
+            tt, nn = V & m & (D.clock == "true"), V & m & (D.clock != "true")
+            by_r[grp] = {str(b): {d: f"{int(D[tt & (bands == b)]['hit_' + d].sum())}/{int((tt & (bands == b)).sum())}"
+                                  f" (null {int(D[nn & (bands == b)]['hit_' + d].sum())}/{int((nn & (bands == b)).sum())})"
+                                  for d in ("loud_mid", "mod", "loud_or_mod")} for b in bands.cat.categories}
+        summ[f"auc_true_vs_null_{variant}"] = auc
+        summ[f"heard_by_slant_{variant}"] = by_r
     ver, loc = {}, {}
     for key in res[0]["scan"] if res else []:
         ver[key] = dict(supported=int(sum(u["scan"][key]["verify_p_true"] <= 0.05 for u in res)),
                         null=f"{int(sum(sum(q <= 0.05 for q in u['scan'][key]['verify_p_null']) for u in res))}/{2 * len(res)}",
+                        window_supported=int(sum(u["scan"][key]["window_p_true"] <= 0.05 for u in res)),
+                        window_null=f"{int(sum(sum(q <= 0.05 for q in u['scan'][key]['window_p_null']) for u in res))}/{2 * len(res)}",
                         p=[round(u["scan"][key]["verify_p_true"], 3) for u in res])
     for key in sorted({k.rsplit("_", 1)[0] for k in res[0]["locate"]}) if res else []:
-        loc[key] = dict(placed=int(sum(u["locate"][key + "_true"]["placed"] for u in res)),
-                        placed_null=int(sum(u["locate"][key + "_null"]["placed"] for u in res)),
-                        hours=int(sum(u["locate"][key + "_true"]["hours_confirmed"] for u in res)),
-                        hours_null=int(sum(u["locate"][key + "_null"]["hours_confirmed"] for u in res)),
-                        n_hours=int(sum(u["n_hours"] for u in res)),
-                        offset_m_placed=[round(float(np.hypot(*u["locate"][key + "_true"]["best_offset_m"]))) for u in res if u["locate"][key + "_true"]["placed"]])
+        for v, (tn, nn) in (("stated", ("_true", "_null")), ("searched", ("_strue", "_snull"))):
+            loc[f"{key}_{v}"] = dict(placed=int(sum(u["locate"][key + tn]["placed"] for u in res)),
+                                     placed_null=int(sum(u["locate"][key + nn]["placed"] for u in res)),
+                                     hours=int(sum(u["locate"][key + tn]["hours_confirmed"] for u in res)),
+                                     hours_null=int(sum(u["locate"][key + nn]["hours_confirmed"] for u in res)),
+                                     n_hours=int(sum(u["n_hours"] for u in res)),
+                                     offset_m_placed=[round(float(np.hypot(*u["locate"][key + tn]["best_offset_m"]))) for u in res
+                                                      if u["locate"][key + tn]["placed"]])
     summ.update(verify=ver, locate=loc)
     json.dump(summ, open(OUT / "rotor_summary.json", "w"), indent=1, default=str)
     print(json.dumps(summ, indent=1, default=str))
@@ -870,6 +897,16 @@ def loud_clock(dts):
     return int(k.max()), float(np.median(d[np.abs(d - c) <= LOUD_HALF]))
 
 
+def window_verify(vid):
+    """Verify with the clock searched in +-5 min (window_p) at the stated start and at the +-2 h nulls, from the scan."""
+    f = WORK / vid / "clock_scan.npy"
+    if not f.exists():
+        return {}
+    tot, cs = np.load(f).sum(1), np.arange(-SCAN_W, SCAN_W + 1, STEP)
+    return dict(verify_window_p_true=round(window_p(tot, cs, 0.0), 4),
+                verify_window_p_null=" ".join(f"{window_p(tot, cs, c):.3f}" for c in (-SHIFT, SHIFT)))
+
+
 def cmd_report(a):
     ti = titles()
     rows, fly = [], []
@@ -894,6 +931,7 @@ def cmd_report(a):
                    props_in_box=u["n_props_box"], close_passes=len(est), close_per_hour=round(len(est) / n, 2),
                    heard_at_estimate=int(est.found.sum()) if len(est) else 0, heard_at_loo_place=int(lp.found.sum()) if len(lp) else 0,
                    verify_p_true=round(c["verify_p_true"], 4), verify_p_null=" ".join(f"{q:.3f}" for q in c["verify_p_null"]),
+                   **window_verify(vid),
                    verify_hours_true=int(sum(q <= 0.05 for q in c["verify_hours_true"])),
                    verify_hours_null=" ".join(str(int(sum(q <= 0.05 for q in h))) for h in c["verify_hours_null"]),
                    clock_best_s=round(c["best_s"]), clock_p_window=round(c["p_window"], 4), clock_best_global_s=round(c["best_global_s"]),
@@ -942,6 +980,8 @@ def cmd_report(a):
                     verify_supported_true=int((d.verify_p_true <= 0.05).sum()),
                     verify_supported_null=int(sum(sum(float(q) <= 0.05 for q in s.split()) for s in d.verify_p_null)),
                     verify_null_draws=2 * len(d),
+                    verify_window_supported_true=int((d.get("verify_window_p_true", pd.Series(dtype=float)) <= 0.05).sum()),
+                    verify_window_supported_null=int(sum(sum(float(q) <= 0.05 for q in str(s_).split()) for s_ in d.get("verify_window_p_null", pd.Series(dtype=str)).dropna())),
                     verify_hours_true=int(d.verify_hours_true.sum()),
                     verify_hours_null=int(sum(sum(int(q) for q in s.split()) for s in d.verify_hours_null)),
                     locate_hours_true=int(d.locate_hours_true.sum()), locate_hours_null=int(d.locate_hours_null.sum()),
@@ -975,7 +1015,7 @@ def cmd_report(a):
         rs = OUT / "rotor_summary.json"
         if rs.exists():
             summ["rotor_detectors"] = {g: {k: (v["heard"], v["null"]) for k, v in x.items()}
-                                       for g, x in json.load(open(rs))["heard"].items()}
+                                       for g, x in json.load(open(rs))["heard_stated"].items()}
     json.dump(summ, open(OUT / "summary.json", "w"), indent=1, default=str)
     print(json.dumps(summ, indent=1, default=str))
 
@@ -987,7 +1027,6 @@ def main():
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--batch", default="batch1", choices=["batch1", "nyc20"])
     ap.add_argument("--only-ready", action="store_true", help="prep: only streams whose ADS-B days are on disk")
-    ap.add_argument("--no-wait", action="store_true", help="rotor: do not wait for the run step (result.json)")
     ap.add_argument("--drop-spec", action="store_true", help="run: delete each stream's spectrograms once its result is saved")
     a = ap.parse_args()
     a.ids = [x for x in a.ids.split(",") if x]
