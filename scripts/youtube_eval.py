@@ -57,6 +57,7 @@ from earshot.adsb import _load_icao_table, engine_class, flights, load_box  # no
 from earshot.audio import Spectrogram, decode, spectrogram  # noqa: E402
 from earshot.config import AudioConfig  # noqa: E402
 from earshot.loudness import Loudness  # noqa: E402
+from earshot import rotor  # noqa: E402
 
 YT = ROOT / "data/youtube"
 AUDIO = YT / "batch1/data/youtube/audio"
@@ -65,6 +66,10 @@ CAMS = YT / "cams.json"
 ADSB = YT / "adsb"
 WORK = YT / "eval"
 OUT = ROOT / "results/youtube_eval"
+MAX_H = 4  # hours of audio analysed per stream
+BOX_DEG = 1.0  # half side (deg latitude) of the ADS-B box kept by fetch
+CAM_KEY = {}  # stream id -> key of its camera in cams.json (default: the id itself)
+BATCH = "batch1"
 PIECE, SHIFT, SCAN_W, STEP, GAP, CLOSE_M = 3600.0, 7200.0, 9000.0, 16.0, 300.0, 3000.0
 NGRID = 17
 P = {}
@@ -118,6 +123,32 @@ def rule_drop(title, t0):
     if datetime.fromtimestamp(t0, timezone.utc).year < 2023:
         return "before 2023: no adsb.lol globe_history"
     return "not a fixed single-camera daytime stream"
+
+
+def configure(batch):
+    """Point the module at a batch of streams. batch1: the EarthCam archives (KEEP / DROP above). nyc20: 20 finished
+    streams of one fixed camera (EIGHTYSGUY railcam, Spuyten Duyvil, New York; first <= 10 h of each), all kept;
+    ids and titles from data/youtube/channels/kept.csv (cam nyc_spuyten_duyvil), one camera entry in cams.json."""
+    global AUDIO, CANDS, WORK, OUT, MAX_H, BOX_DEG, BATCH
+    BATCH = batch
+    if batch == "batch1":
+        return
+    if batch != "nyc20":
+        raise SystemExit(f"unknown batch {batch}")
+    AUDIO, CANDS = YT / "nyc20/audio", YT / "channels/kept.csv"
+    WORK, OUT = YT / "eval_nyc20", ROOT / "results/youtube_nyc20"
+    MAX_H, BOX_DEG = 10, 0.3  # the score reads +-10.5 km (+6 km margin): +-0.3 deg is ample and keeps files small
+    KEEP.clear()
+    DROP.clear()
+    for vid in sorted(starts(), key=lambda i: starts()[i][0]):
+        KEEP[vid] = "EIGHTYSGUY Spuyten Duyvil railcam: fixed cam, ambient sound (ear-checked), first <= 10 h"
+        CAM_KEY[vid] = "nyc_spuyten_duyvil"
+    AUDIO_VERDICT.clear()
+    DEAD.clear()
+
+
+def cam_of(vid):
+    return cams()[CAM_KEY.get(vid, vid)]
 
 
 def starts():
@@ -177,7 +208,7 @@ def release_parts(day):
 def days_of(vid):
     """UTC days whose traffic the stream needs: its 4 h, the clock scan and the 2 h null on both sides."""
     t0, _ = starts()[vid]
-    dur = min(audio_seconds(vid), 4 * PIECE)
+    dur = min(audio_seconds(vid), MAX_H * PIECE)
     lo, hi = t0 - SCAN_W - 2400, t0 + dur + SCAN_W + 2400
     d = [datetime.fromtimestamp(t, timezone.utc).strftime("%Y.%m.%d") for t in np.arange(lo, hi + 1, 3600.0)]
     return sorted(set(d))
@@ -244,16 +275,17 @@ def stream_extract(urls, out, bbox, max_alt=15000):
 
 
 def adsb_files(vid):
-    return [ADSB / f"adsb_{d.replace('.', '')}_{vid}.parquet" for d in days_of(vid)]
+    # one file per (day, camera): streams of the same camera share their days
+    return [ADSB / f"adsb_{d.replace('.', '')}_{CAM_KEY.get(vid, vid)}.parquet" for d in days_of(vid)]
 
 
 def cmd_fetch(a):
     C = cams()
     ADSB.mkdir(parents=True, exist_ok=True)
     for vid in kept(a):
-        c = C[vid]
-        dlon = 1.0 / np.cos(np.radians(c["lat"]))
-        bbox = f"{c['lat'] - 1:.3f},{c['lat'] + 1:.3f},{c['lon'] - dlon:.3f},{c['lon'] + dlon:.3f}"
+        c = C[CAM_KEY.get(vid, vid)]
+        dlon = BOX_DEG / np.cos(np.radians(c["lat"]))
+        bbox = f"{c['lat'] - BOX_DEG:.3f},{c['lat'] + BOX_DEG:.3f},{c['lon'] - dlon:.3f},{c['lon'] + dlon:.3f}"
         for day, f in zip(days_of(vid), adsb_files(vid)):
             if f.exists():
                 continue
@@ -269,7 +301,7 @@ def hour_dir(vid, k):
 
 
 def n_hours(vid):
-    return int(min(audio_seconds(vid), 4 * PIECE + 1) // PIECE)
+    return int(min(audio_seconds(vid), MAX_H * PIECE + 1) // PIECE)
 
 
 def qc_picture(x8, path, title):
@@ -290,51 +322,52 @@ def qc_picture(x8, path, title):
     plt.close()
 
 
-def prep_one(vid):
-    rows = []
-    for k in range(n_hours(vid)):
-        d = hour_dir(vid, k)
-        if (d / "piece.json").exists():
-            rows.append(json.load(open(d / "piece.json"))["qc"])
-            continue
-        d.mkdir(parents=True, exist_ok=True)
-        cmd = ["ffmpeg", "-loglevel", "error", "-ss", str(k * PIECE), "-t", str(PIECE), "-i", str(AUDIO / f"{vid}.opus"),
-               "-ac", "1", "-ar", "8000", "-f", "f32le", "-"]
-        x8 = np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, np.float32).astype(np.float64)
-        from scipy.signal import resample_poly
-        cfg = AudioConfig()
-        x2 = resample_poly(x8, cfg.target_fs, 8000).astype(np.float32)
-        spectrogram(x2, cfg).save(str(d / "spec.npz"))
-        Loudness.from_audio(x8, 8000).save(str(d / "loudness.npz"))
-        fr = x8[: len(x8) // 8000 * 8000].reshape(-1, 8000)
-        rms = np.sqrt((fr ** 2).mean(1))
-        from scipy import signal
-        f, pxx = signal.welch(x8, 8000, nperseg=4096)
-        band = lambda lo, hi: 10 * np.log10(pxx[(f >= lo) & (f < hi)].mean() + 1e-20)
-        q = dict(hour=k, rms_db=round(float(20 * np.log10(np.sqrt((x8 ** 2).mean()) + 1e-12)), 1),
-                 silent_share=round(float((rms < 1e-4).mean()), 3),
-                 db_40_450=round(band(40, 450), 1), db_450_2k=round(band(450, 2000), 1), db_2k_4k=round(band(2000, 4000), 1),
-                 # music / speech make the level swing second to second; wind and traffic are steadier
-                 level_iqr_db=round(float(np.subtract(*np.percentile(20 * np.log10(rms + 1e-9), [75, 25]))), 1))
-        if k == 1:
-            qc_picture(x8, WORK / vid / "qc_spec.png", vid)
-        json.dump(dict(offset_s=k * PIECE, seconds=len(x8) / 8000, qc=q), open(d / "piece.json", "w"))
-        rows.append(q)
-        print(vid, "hour", k, q, flush=True)
-    return rows
+def prep_hour(vid, k):
+    d = hour_dir(vid, k)
+    if (d / "piece.json").exists():
+        return json.load(open(d / "piece.json"))["qc"]
+    d.mkdir(parents=True, exist_ok=True)
+    cmd = ["ffmpeg", "-loglevel", "error", "-ss", str(k * PIECE), "-t", str(PIECE), "-i", str(AUDIO / f"{vid}.opus"),
+           "-ac", "1", "-ar", "8000", "-f", "f32le", "-"]
+    x8 = np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, np.float32).astype(np.float64)
+    from scipy.signal import resample_poly
+    cfg = AudioConfig()
+    x2 = resample_poly(x8, cfg.target_fs, 8000).astype(np.float32)
+    spectrogram(x2, cfg).save(str(d / "spec.npz"))
+    Loudness.from_audio(x8, 8000).save(str(d / "loudness.npz"))
+    np.savez(d / "rotor.npz", **rotor.features(x8, 8000))
+    fr = x8[: len(x8) // 8000 * 8000].reshape(-1, 8000)
+    rms = np.sqrt((fr ** 2).mean(1))
+    from scipy import signal
+    f, pxx = signal.welch(x8, 8000, nperseg=4096)
+    band = lambda lo, hi: 10 * np.log10(pxx[(f >= lo) & (f < hi)].mean() + 1e-20)
+    q = dict(hour=k, rms_db=round(float(20 * np.log10(np.sqrt((x8 ** 2).mean()) + 1e-12)), 1),
+             silent_share=round(float((rms < 1e-4).mean()), 3),
+             db_40_450=round(band(40, 450), 1), db_450_2k=round(band(450, 2000), 1), db_2k_4k=round(band(2000, 4000), 1),
+             # music / speech make the level swing second to second; wind and traffic are steadier
+             level_iqr_db=round(float(np.subtract(*np.percentile(20 * np.log10(rms + 1e-9), [75, 25]))), 1))
+    if k == 1:
+        qc_picture(x8, WORK / vid / "qc_spec.png", vid)
+    json.dump(dict(offset_s=k * PIECE, seconds=len(x8) / 8000, qc=q), open(d / "piece.json", "w"))
+    print(vid, "hour", k, q, flush=True)
+    return q
 
 
 def cmd_prep(a):
     ids = [i for i in KEEP if not a.ids or i in a.ids]
+    if a.only_ready:  # low disk: spectrograms only for streams whose ADS-B days are on disk (run can use them at once)
+        ids = [i for i in ids if all(f.exists() for f in adsb_files(i))]
+    jobs = [(vid, k) for vid in ids for k in range(n_hours(vid))]
     with mp.get_context("fork").Pool(a.procs) as pool:
-        for vid, rows in zip(ids, pool.map(prep_one, ids)):
-            json.dump(rows, open(WORK / vid / "qc.json", "w"))
+        qs = pool.starmap(prep_hour, jobs, chunksize=1)
+    for vid in ids:
+        json.dump([q for (v, _), q in zip(jobs, qs) if v == vid], open(WORK / vid / "qc.json", "w"))
 
 
 # ---------------------------------------------------------------- run
-def load(vid):
+def load(vid, audio=True):
     from earshot.terrain import elevation
-    c, (t_start, _) = cams()[vid], starts()[vid]
+    c, (t_start, _) = cam_of(vid), starts()[vid]
     R = max(1000.0, 1000.0 * c["radius_km"])
     half = R / 1000.0 + 9.0
     try:
@@ -352,7 +385,7 @@ def load(vid):
     P.update(R=R, props=props, jets=jets, t_start=t_start, n=nh,
              ps=(np.array([x.t[0] for x in props]), np.array([x.t[-1] for x in props])),
              js=(np.array([x.t[0] for x in jets]), np.array([x.t[-1] for x in jets])))
-    for k in range(nh):
+    for k in range(nh if audio else 0):
         d = hour_dir(vid, k)
         sp = Spectrogram.load(str(d / "spec.npz"))
         P[k] = dict(sp=sp, logpow=np.log(np.maximum(sp.W, 1e-3)), ld=Loudness.load(str(d / "loudness.npz")),
@@ -546,6 +579,9 @@ def cmd_run(a):
     for vid in kept(a):
         if all(f.exists() for f in adsb_files(vid)) and (hour_dir(vid, 0) / "piece.json").exists():
             run_one(vid, a.procs)
+            if a.drop_spec:  # 44 MB per hour: the later steps (report, rotor) read result.json and the small caches
+                for k in range(n_hours(vid)):
+                    (hour_dir(vid, k) / "spec.npz").unlink(missing_ok=True)
         else:
             print(vid, "skipped: ADS-B or audio not ready", flush=True)
 
@@ -589,6 +625,202 @@ def cmd_inspect(a):
         plt.savefig(WORK / vid / "passes.png", dpi=60)
         plt.close()
         print(vid, "passes.png", flush=True)
+
+
+# ---------------------------------------------------------------- rotor (helicopter / broadband detectors)
+# The tonal test looks for a falling propeller tone in 40-450 Hz; helicopters are mostly broadband (blade slap, main
+# rotor thump) with an envelope modulated at the blade-passage rate. Three tests of a predicted pass, each reading the
+# features saved by prep (earshot.rotor, 0.5 s frames), at the predicted heard closest approach th (+-ROTOR_W):
+#   loud_<band>  rise of the band level over its local background (median 60-300 s away), bands 50-200 / 200-1000 /
+#                1000-3500 Hz
+#   mod          rise of the blade-passage modulation (envelope line at 9-32 Hz over the envelope spectrum)
+#   loud_or_mod  either of loud_mid and mod (each at its own threshold)
+# The threshold of each test is the 95th percentile of the same statistic at every frame of the stream (random times,
+# no ADS-B used): a test fires by chance about 5 % of the time. Heard = fires at the stated clock; the wrong-time
+# null is the same test of the passes predicted at clock -2 h and +2 h (other aircraft, same audio). Verify: the
+# score sum over passes of the log likelihood ratio (heard 0.5 against chance 0.05) at every clock of the +-2.5 h
+# scan; rank of the stated clock among clocks >= 5 min away, and the same rank at +-2 h (null). Locate: the same
+# score on the +-R grid, leave one hour out, null at clock +2 h.
+ROTOR_W, ROTOR_Q = 20.0, 95.0
+DETS = ("loud_lo", "loud_mid", "loud_hi", "mod")
+P1, P0 = 0.5, 0.05
+LLR_HIT, LLR_MISS = np.log(P1 / P0), np.log((1 - P1) / (1 - P0))
+LOW_M = 1500.0  # "low": height above the camera at closest approach
+
+
+def rotor_timeline(vid):
+    """Excess series E[d] (dB above the local background, max within +-ROTOR_W) on the 0.5 s grid of the whole
+    stream (hour k at k * 3600 s), and the chance threshold of each test."""
+    from scipy.ndimage import maximum_filter1d, median_filter, uniform_filter1d
+    n = n_hours(vid)
+    F = [np.load(hour_dir(vid, k) / "rotor.npz") for k in range(n)]
+    per = int(PIECE / rotor.HOP)
+    band = np.concatenate([f["band_db"][:, :per] for f in F], axis=1).astype(float)
+    mod = np.concatenate([f["mod_db"][:per] for f in F]).astype(float)
+    series = dict(loud_lo=band[0], loud_mid=band[1], loud_hi=band[2], mod=mod)
+    w = int(ROTOR_W / rotor.HOP)
+    ring = np.ones(int(2 * 300 / rotor.HOP) + 1, bool)
+    c = len(ring) // 2
+    ring[c - int(60 / rotor.HOP): c + int(60 / rotor.HOP) + 1] = False
+    E, thr = {}, {}
+    for d, x in series.items():
+        sm = uniform_filter1d(x, int(4 / rotor.HOP), mode="nearest")
+        # median of the ring on a 2 s sub-grid (the background moves slowly), then back to 0.5 s
+        sub = 4
+        base = median_filter(sm[::sub], footprint=ring[::sub], mode="nearest")
+        base = np.repeat(base, sub)[: len(sm)]
+        E[d] = maximum_filter1d(sm, 2 * w + 1, mode="nearest") - base
+        thr[d] = float(np.percentile(E[d], ROTOR_Q))
+    return E, thr
+
+
+def _cpa_table(segs, O, t_start):
+    """One row per aircraft (closest piece): horizontal closest approach from O, height, slant, heard time (s from the
+    stated start)."""
+    out = {}
+    for seg in segs:
+        xy = seg.xyz[:, :2] - np.asarray(O[:2])
+        h = np.hypot(*xy.T)
+        i = int(np.argmin(h))
+        if h[i] > CLOSE_M:
+            continue
+        sl = float(np.hypot(h[i], seg.xyz[i, 2] - 1.5))
+        th = float(seg.t[i] + sl / L.C - t_start)
+        key = (seg.hex, round(th / 600))  # an aircraft passing twice more than 10 min apart counts twice
+        if key not in out or h[i] < out[key][1]:
+            out[key] = (seg, float(h[i]), float(seg.xyz[i, 2]), sl, th)
+    return list(out.values())
+
+
+def cls_of(t):
+    k = kind_of(t)
+    if k[:1] in ("H", "G") or engine_class(t) == "rotor":
+        return "rotor"
+    if engine_class(t) == "jet" or k[-1:] == "J":
+        return "jet"
+    if k[:1] in ("L", "A") and k[-1:] in ("P", "T"):
+        return "prop"
+    return "other"
+
+
+def _det(E, thr, th):
+    i = np.clip((np.asarray(th) / rotor.HOP).astype(int), 0, len(E["mod"]) - 1)
+    hit = {d: E[d][i] >= thr[d] for d in DETS}
+    hit["loud_or_mod"] = hit["loud_mid"] | hit["mod"]
+    return hit, {d: E[d][i] for d in DETS}
+
+
+def rotor_one(vid):
+    f = WORK / vid / "rotor_result.json"
+    if f.exists():
+        return json.load(open(f))
+    load(vid, audio=False)
+    E, thr = rotor_timeline(vid)
+    dur = len(E["mod"]) * rotor.HOP
+    t_start, R = P["t_start"], P["R"]
+    segs = P["props"] + P["jets"]
+    rows = []
+    tab = _cpa_table(segs, (0.0, 0.0), t_start)
+    th_abs = np.array([r[4] for r in tab])
+    cl = np.array([cls_of(r[0].type) for r in tab])
+    low = np.array([r[2] <= LOW_M for r in tab])
+    # heard at the stated clock and at the +-2 h nulls (passes predicted at that clock)
+    for name, c in (("true", 0.0), ("null_m2h", -SHIFT), ("null_p2h", SHIFT)):
+        th = th_abs - c
+        m = (th >= ROTOR_W) & (th < dur - ROTOR_W)
+        hit, ex = _det(E, thr, th[m])
+        for j, r in enumerate(np.array(tab, dtype=object)[m]):
+            seg, h, alt, sl, t = r
+            rows.append(dict(id=vid, clock=name, cls=cls_of(seg.type), type=seg.type, kind=kind_of(seg.type), low=int(alt <= LOW_M),
+                             hour=int((t - c) // PIECE), cpa_m=round(h), alt_m=round(alt), slant_m=round(sl),
+                             **{f"E_{d}": round(float(ex[d][j]), 2) for d in DETS}, **{f"hit_{d}": int(v[j]) for d, v in hit.items()}))
+    # clock scan at the estimate: low props / rotors / other, and jets separately
+    cs = np.arange(-SCAN_W, SCAN_W + 1, STEP)
+    scan = {}
+    for grp, sel in (("low", (cl != "jet") & low), ("jet", cl == "jet")):
+        for d in DETS + ("loud_or_mod",):
+            S = np.zeros(len(cs))
+            for i, c in enumerate(cs):
+                th = th_abs[sel] - c
+                th = th[(th >= ROTOR_W) & (th < dur - ROTOR_W)]
+                if len(th):
+                    hit = _det(E, thr, th)[0][d]
+                    S[i] = LLR_HIT * hit.sum() + LLR_MISS * (~hit).sum()
+            scan[f"{grp}_{d}"] = dict(verify_p_true=rank_at(S, cs, 0.0), verify_p_null=[rank_at(S, cs, -SHIFT), rank_at(S, cs, SHIFT)],
+                                      best_s=float(cs[int(np.argmax(S))]), score_0=float(S[np.argmin(np.abs(cs))]))
+    # locate in the +-R box: hourly score maps at the stated clock and at +2 h
+    g = grid(R)
+    near = [s for s in segs if np.hypot(*s.xyz[:, :2].T).min() <= CLOSE_M + R * 1.5]
+    tabs = [_cpa_table(near, (x, y), t_start) for x, y in g]
+    loc = {}
+    nh = n_hours(vid)
+    for grp in ("low", "all"):
+        for d in ("loud_mid", "mod", "loud_or_mod"):
+            for name, c in (("true", 0.0), ("null", SHIFT)):
+                M = np.zeros((nh, len(g)))
+                for gi, tb in enumerate(tabs):
+                    if grp == "low":
+                        tb = [r for r in tb if r[2] <= LOW_M and cls_of(r[0].type) != "jet"]
+                    th = np.array([r[4] for r in tb]) - c
+                    th = th[(th >= ROTOR_W) & (th < dur - ROTOR_W)]
+                    if not len(th):
+                        continue
+                    hit = _det(E, thr, th)[0][d]
+                    k = np.minimum((th // PIECE).astype(int), nh - 1)
+                    np.add.at(M[:, gi], k, np.where(hit, LLR_HIT, LLR_MISS))
+                ps, best, places = loo(M, g)
+                conf = int(sum(q <= 0.05 for q in ps))
+                loc[f"{grp}_{d}_{name}"] = dict(ranks=ps, hours_confirmed=conf, placed=bool(conf >= 3 and conf >= 0.75 * nh),
+                                                best_offset_m=best, loo_offset_m=places)
+    res = dict(id=vid, thr=thr, n_hours=nh, passes=rows, scan=scan, locate=loc)
+    json.dump(res, open(f, "w"), default=float)
+    d = pd.DataFrame(rows)
+    t = d[(d.clock == "true") & (d.cls != "jet") & (d.low == 1)] if len(d) else d
+    print(f"{vid}: {len(t)} low close passes; heard " + " ".join(f"{k}={int(t['hit_' + k].sum())}" for k in DETS + ("loud_or_mod",)) +
+          "; verify p (low, loud_or_mod) " + f"{scan['low_loud_or_mod']['verify_p_true']:.3f}" +
+          f", jets loud_mid {scan['jet_loud_mid']['verify_p_true']:.3f}", flush=True)
+    return res
+
+
+def cmd_rotor(a):
+    ids = [v for v in kept(a) if (WORK / v / "result.json").exists() or a.no_wait]
+    ids = [v for v in ids if all((hour_dir(v, k) / "rotor.npz").exists() for k in range(n_hours(v))) and all(f.exists() for f in adsb_files(v))]
+    with mp.get_context("fork").Pool(a.procs) as pool:
+        res = pool.map(rotor_one, ids, chunksize=1)
+    rows = [r for u in res for r in u["passes"]]
+    OUT.mkdir(parents=True, exist_ok=True)
+    D = pd.DataFrame(rows)
+    D.to_csv(OUT / "rotor_passes.csv", index=False)
+    summ = dict(rule=("heard = test above its chance threshold (95th percentile of the same statistic over all frames of the "
+                      f"stream) within +-{ROTOR_W:.0f} s of the predicted heard closest approach; null = passes predicted at clock -2 h / +2 h. "
+                      f"low = <= {LOW_M:.0f} m above the camera; close = <= 3 km horizontal from the estimate."), streams=len(res))
+    hr = {}
+    for grp, m in (("low_prop", (D.cls == "prop") & (D.low == 1)), ("low_rotor", (D.cls == "rotor") & (D.low == 1)),
+                   ("low_other", (D.cls == "other") & (D.low == 1)), ("low_all", (D.cls != "jet") & (D.low == 1)),
+                   ("high_nonjet", (D.cls != "jet") & (D.low == 0)), ("jet", D.cls == "jet")):
+        x = {}
+        for d in DETS + ("loud_or_mod",):
+            t, n = D[m & (D.clock == "true")], D[m & (D.clock != "true")]
+            x[d] = dict(heard=f"{int(t['hit_' + d].sum())}/{len(t)}", null=f"{int(n['hit_' + d].sum())}/{len(n)}",
+                        rate=round(float(t["hit_" + d].mean()), 3) if len(t) else None,
+                        null_rate=round(float(n["hit_" + d].mean()), 3) if len(n) else None)
+        hr[grp] = x
+    summ["heard"] = hr
+    ver, loc = {}, {}
+    for key in res[0]["scan"] if res else []:
+        ver[key] = dict(supported=int(sum(u["scan"][key]["verify_p_true"] <= 0.05 for u in res)),
+                        null=f"{int(sum(sum(q <= 0.05 for q in u['scan'][key]['verify_p_null']) for u in res))}/{2 * len(res)}",
+                        p=[round(u["scan"][key]["verify_p_true"], 3) for u in res])
+    for key in sorted({k.rsplit("_", 1)[0] for k in res[0]["locate"]}) if res else []:
+        loc[key] = dict(placed=int(sum(u["locate"][key + "_true"]["placed"] for u in res)),
+                        placed_null=int(sum(u["locate"][key + "_null"]["placed"] for u in res)),
+                        hours=int(sum(u["locate"][key + "_true"]["hours_confirmed"] for u in res)),
+                        hours_null=int(sum(u["locate"][key + "_null"]["hours_confirmed"] for u in res)),
+                        n_hours=int(sum(u["n_hours"] for u in res)),
+                        offset_m_placed=[round(float(np.hypot(*u["locate"][key + "_true"]["best_offset_m"]))) for u in res if u["locate"][key + "_true"]["placed"]])
+    summ.update(verify=ver, locate=loc)
+    json.dump(summ, open(OUT / "rotor_summary.json", "w"), indent=1, default=str)
+    print(json.dumps(summ, indent=1, default=str))
 
 
 # ---------------------------------------------------------------- report
@@ -712,13 +944,18 @@ def cmd_report(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["select", "fetch", "prep", "run", "inspect", "report"])
+    ap.add_argument("cmd", choices=["select", "fetch", "prep", "run", "rotor", "inspect", "report"])
     ap.add_argument("--ids", default="")
     ap.add_argument("--procs", type=int, default=4)
+    ap.add_argument("--batch", default="batch1", choices=["batch1", "nyc20"])
+    ap.add_argument("--only-ready", action="store_true", help="prep: only streams whose ADS-B days are on disk")
+    ap.add_argument("--no-wait", action="store_true", help="rotor: do not wait for the run step (result.json)")
+    ap.add_argument("--drop-spec", action="store_true", help="run: delete each stream's spectrograms once its result is saved")
     a = ap.parse_args()
     a.ids = [x for x in a.ids.split(",") if x]
     os.chdir(ROOT)
-    dict(select=cmd_select, fetch=cmd_fetch, prep=cmd_prep, run=cmd_run, inspect=cmd_inspect, report=cmd_report)[a.cmd](a)
+    configure(a.batch)
+    dict(select=cmd_select, fetch=cmd_fetch, prep=cmd_prep, run=cmd_run, rotor=cmd_rotor, inspect=cmd_inspect, report=cmd_report)[a.cmd](a)
 
 
 if __name__ == "__main__":
