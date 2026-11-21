@@ -806,6 +806,26 @@ def cmd_rotor(a):
                         null_rate=round(float(n["hit_" + d].mean()), 3) if len(n) else None)
         hr[grp] = x
     summ["heard"] = hr
+    # threshold-free: does the excess at the stated clock exceed the excess at the +-2 h clocks? (AUC, one-sided
+    # Mann-Whitney p), and the heard share by slant range
+    from scipy.stats import mannwhitneyu
+    auc, by_r = {}, {}
+    for grp, m in (("low_prop", (D.cls == "prop") & (D.low == 1)), ("low_rotor", (D.cls == "rotor") & (D.low == 1)),
+                   ("low_all", (D.cls != "jet") & (D.low == 1)), ("jet", D.cls == "jet")):
+        x = {}
+        for d in DETS:
+            t, n = D[m & (D.clock == "true")]["E_" + d].dropna(), D[m & (D.clock != "true")]["E_" + d].dropna()
+            if len(t) and len(n):
+                u = mannwhitneyu(t, n, alternative="greater")
+                x[d] = dict(auc=round(float(u.statistic / len(t) / len(n)), 3), p=float(f"{u.pvalue:.2g}"),
+                            median_true=round(float(t.median()), 2), median_null=round(float(n.median()), 2))
+        auc[grp] = x
+        bands = pd.cut(D.slant_m, [0, 500, 1000, 1500, 2000, 3500])
+        by_r[grp] = {str(b): {d: f"{int(D[m & (D.clock == 'true') & (bands == b)]['hit_' + d].sum())}/{int((m & (D.clock == 'true') & (bands == b)).sum())}"
+                              f" (null {int(D[m & (D.clock != 'true') & (bands == b)]['hit_' + d].sum())}/{int((m & (D.clock != 'true') & (bands == b)).sum())})"
+                              for d in ("loud_mid", "mod", "loud_or_mod")} for b in bands.cat.categories}
+    summ["auc_true_vs_null"] = auc
+    summ["heard_by_slant"] = by_r
     ver, loc = {}, {}
     for key in res[0]["scan"] if res else []:
         ver[key] = dict(supported=int(sum(u["scan"][key]["verify_p_true"] <= 0.05 for u in res)),
@@ -938,6 +958,24 @@ def cmd_report(a):
             e = e.assign(band=pd.cut(e.cpa_from_estimate_m, bins))
             summ["heard_by_cpa_band_at_estimate"] = {str(k): f"{int(v.found.sum())}/{len(v)}" for k, v in e.groupby("band", observed=False)}
             summ["heard_helicopters_at_estimate"] = f"{int(e[e.kind.str.startswith('H')].found.sum())}/{int(e.kind.str.startswith('H').sum())}"
+        if len(F):
+            # close (<= 3 km) and low (<= LOW_M above the camera) passes by class; tonal test at the stated clock
+            # (heard) and at the +-2 h clocks (null: the passes predicted there, tested against the same audio)
+            G = F.assign(cls=[cls_of(t) for t in F.type], low=F.alt_m <= LOW_M)
+            by = {}
+            for c in ("prop", "rotor", "other", "all"):
+                g = G[G.low & ((G.cls == c) if c != "all" else True)]
+                t = g[g["where"] == "estimate"]
+                n = g[g["where"].str.startswith("estimate_null")]
+                by[c] = dict(passes=len(t), per_hour=round(len(t) / max(1, d.hours.sum()), 2), tonal_heard=int(t.found.sum()),
+                             tonal_null=f"{int(n.found.sum())}/{len(n)}",
+                             tonal_rate=round(float(t.found.mean()), 3) if len(t) else None,
+                             tonal_null_rate=round(float(n.found.mean()), 3) if len(n) else None)
+            summ["close_low_by_class"] = by
+        rs = OUT / "rotor_summary.json"
+        if rs.exists():
+            summ["rotor_detectors"] = {g: {k: (v["heard"], v["null"]) for k, v in x.items()}
+                                       for g, x in json.load(open(rs))["heard"].items()}
     json.dump(summ, open(OUT / "summary.json", "w"), indent=1, default=str)
     print(json.dumps(summ, indent=1, default=str))
 
