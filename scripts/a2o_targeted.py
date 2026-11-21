@@ -20,9 +20,11 @@ Steps (resumable; site positions, traffic tables and audio caches under data/a2o
   run      per planned site-day: fetch the 4 hours (a2o_locate.fetch_hour, data/a2o/audio/ layout), locate true and
            null (a2o_locate), verify clock scan, then the 45 MB spectrograms are deleted (--keep-spec keeps them)
            -> data/a2o/targeted/units/<site>_<day>.json
+  verify_random  the same verify on the 11 site-days of scripts/a2o_locate (cached spectrograms, deleted after)
+           -> data/a2o/targeted/random_verify/; report puts them in per_site.csv as set=random
   report   results/a2o_targeted/per_site.csv, summary.json (site ids, rates, ranks, offsets in metres only)
 
-Usage: python scripts/a2o_targeted.py sites|days|traffic|plan|run|report [--procs 4] [--top 14] [--max-units 22]
+Usage: python scripts/a2o_targeted.py sites|days|traffic|plan|run|verify_random|report [--procs 4] [--top 14] [--max-units 22]
        [--aw <AircraftWitness data folder>]  (report: optional check of the site ranking on that open benchmark)
 """
 import argparse

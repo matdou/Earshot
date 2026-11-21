@@ -160,7 +160,9 @@ and the aircraft it rests on; `python scripts/explain.py` draws what each aircra
 
 **More data, 2026-11-19.** With exact GPS clocks (Australian Acoustic Observatory), 3 of 11 site-days place
 and a wrong-time null places none, but Australian low-level traffic is thin: the clock is not the limit, the
-number of close passes is (`results/a2o_locate/`). On Eclipse, 4 of the 13 sites that never place come back
+number of close passes is (`results/a2o_locate/`). Ranking all 295 A2O sites by close low traffic on 14 days does not help:
+the busiest site averages 0.9 close passes per daytime hour, no sampled site-day reaches 3, and 22 targeted
+site-days place 5 times (null 2) and verify 11 times (null 2 of 21), no better than the first set (`results/a2o_targeted/`). On Eclipse, 4 of the 13 sites that never place come back
 with a clock 14 to 42 s off; the other 9 hear almost none of the aircraft the archive puts nearby
 (`results/site_failures/`). A first batch of finished EarthCam streams
 (7 usable of 59, 27 h) adds little: half the single cameras carry no audio, close prop traffic is thin, and
