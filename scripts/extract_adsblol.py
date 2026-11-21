@@ -38,18 +38,19 @@ def flush():
 
 def main():
     out = sys.argv[1]
-    n_files = n_keep = 0
+    n_files = n_keep = n_bad = 0
     with tarfile.open(fileobj=sys.stdin.buffer, mode="r|") as tf:
         for m in tf:
             if not m.isfile() or "trace_full" not in m.name:
                 continue
             n_files += 1
             raw = tf.extractfile(m).read()
-            if raw[:2] == b"\x1f\x8b":
-                raw = gzip.decompress(raw)
-            try:
+            try:  # a corrupt member (seen once in 2026-04-30) loses one aircraft, not the day
+                if raw[:2] == b"\x1f\x8b":
+                    raw = gzip.decompress(raw)
                 d = json.loads(raw)
             except Exception:
+                n_bad += 1
                 continue
             t0 = d.get("timestamp", 0)
             hx = d.get("icao", "")
@@ -81,7 +82,7 @@ def main():
     for k in ["hex", "type", "src"]:
         df[k] = df[k].astype("category")
     df.to_parquet(out)
-    print("files", n_files, "points", n_keep, "aircraft", df.hex.nunique())
+    print("files", n_files, "points", n_keep, "aircraft", df.hex.nunique(), "unreadable", n_bad)
 
 
 if __name__ == "__main__":
