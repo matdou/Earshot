@@ -16,7 +16,7 @@ def _archive(n=40):
     b = io.BytesIO()
     with tarfile.open(fileobj=b, mode="w", format=tarfile.USTAR_FORMAT) as tf:
         for i in range(n):
-            d = gzip.compress(json.dumps({"icao": f"{i:06x}", "trace": []}).encode() * (i + 1))
+            d = gzip.compress(json.dumps({"icao": f"{i:06x}", "trace": [], "pad": "x" * (97 * i)}).encode())
             ti = tarfile.TarInfo(f"traces/{i:02x}/trace_full_{i:06x}.json")
             ti.size = len(d)
             tf.addfile(ti, io.BytesIO(d))
