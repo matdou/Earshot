@@ -668,3 +668,12 @@ wrong places. True place and start: 10 of 10 supported, all at p = 1/101, the sm
 63.6). False claims (random place and start, >= 5 km and >= 5 min from the truth), 30 per case: 9 of 300 get
 p <= 0.05 (3.0 %; 0-2 per case; exact upper 95 % limit 5.2 %). The test is valid at its nominal 5 % level on
 rendered audio. Before the strength bonus (`results/rank_eval/`): 4 of 120.
+
+### 4.10 Computational Profiling and Multi-Core Acceleration (2026-11-21)
+Profiling `locate` (`docs/pipeline_performance.md`) revealed that the mathematical inner loop (`kernel.scan`, Numba JIT)
+accounts for only ~1.8% of spatial search time (27 ms for 2,000 curves), while 78% was consumed by Python interpreter
+allocations across 33,620 cell evaluations. Fusing raytracing, Doppler template interpolation, 8-point annular null
+baseline calculation, and spectrogram scanning into a single multi-threaded kernel (`earshot/numba_grid.py`, PR #32)
+achieves a 7.5x spatial speedup (1,681 cells evaluated across all 9 slack shifts in 336 ms vs 2,520 ms), reducing full
+locate wall-clock time from ~15 minutes to ~35 seconds on Apple Silicon. A complementary GPU tensor engine in PyTorch
+(`earshot/gpu.py`, experimental) was also benchmarked.
