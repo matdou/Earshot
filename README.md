@@ -168,7 +168,15 @@ with a clock 14 to 42 s off; the other 9 hear almost none of the aircraft the ar
 (7 usable of 59, 27 h) adds little: half the single cameras carry no audio, close prop traffic is thin, and
 only 2 of 70 close passes are heard by the current tonal test, which misses helicopter tail-rotor lines
 (`results/youtube_eval/`). A by-ear check of 10 finished SkylineWebcams streams found none with live
-sound, so YouTube webcams are dropped as a source. Related work: AircraftWitness (arXiv 2611.08791) measures how often this kind
+sound. One channel the user checked by ear does have clean ambient sound: 20 finished streams of a fixed railcam at
+Spuyten Duyvil, New York (186 h, 2023-12 to 2026-10; `python -I scripts/youtube_eval.py ... --batch nyc20`,
+`results/youtube_nyc20/`). It is busy: 1,186 close (<= 3 km) low (<= 1,500 m) passes, 6.4 per hour, 68 % helicopters
+(805; Hudson tours), 333 propeller aircraft. The tonal test hears 16.5 % of the props (null at -2 / +2 h: 1.3 %) but only
+5.6 % of the helicopters (null 3.4 %). A new broadband test (`earshot/rotor.py`: band-level rise at the predicted closest
+approach) hears 9.3 % of the helicopters (null 4.9 %; 65 % within 500 m slant, null 8 %); a blade-passage modulation test
+finds nothing (4.7 %, null 4.9 %). Verify supports the stated start in 14 of 20 streams (null 4 of 40), 10 of 20 with the
+clock searched in +-5 min (null 1 of 40); locate places 2 of 20 in the +-1.5 km box (null 0), both at the box edge in different directions: no credible position. Enough predicted passes for a
+labelled set, not enough heard ones: about 100 heard per 20 streams. Related work: AircraftWitness (arXiv 2611.08791) measures how often this kind
 of locating works; this project focuses on the decisions built on it.
 
 ## Limits

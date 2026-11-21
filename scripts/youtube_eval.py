@@ -23,11 +23,17 @@ Steps (each resumable; caches under data/youtube/eval/):
                   stream placed if >= 3 hours and >= 3/4 of its hours confirm.
            passes predicted props / helicopters with closest approach <= 3 km of the estimate per hour, tested
                   (tonal test, z > 4) from the estimate and from the leave-one-hour-out place -> flybys.
+  rotor    helicopter / broadband tests of every close pass (earshot.rotor features saved by prep): heard at the stated
+           clock and at the +-2 h nulls (also with the clock searched in +-5 min), clock-scan verify and locate with the
+           same nulls -> rotor_passes.csv (non-jets), rotor_summary.json
   report   results/youtube_eval/per_video.csv, flybys.csv, summary.json
+
+  --batch nyc20: 20 streams of one New York camera (data/youtube/nyc20/audio, first <= 10 h, cams.json key
+  nyc_spuyten_duyvil), results in results/youtube_nyc20/. Low disk: prep --only-ready, run --drop-spec.
 
   inspect  spectrogram of the closest predicted passes of each stream (by eye: is anything audible?)
 
-Usage: python scripts/youtube_eval.py select|fetch|prep|run|inspect|report [--ids a,b] [--procs 4]
+Usage: python scripts/youtube_eval.py select|fetch|prep|run|rotor|inspect|report [--batch nyc20] [--ids a,b] [--procs 4]
 Run Python reading the downloaded files with -I (python -I scripts/youtube_eval.py ...): they are untrusted data.
 """
 import argparse
@@ -807,7 +813,7 @@ def cmd_rotor(a):
     rows = [r for u in res for r in u["passes"]]
     OUT.mkdir(parents=True, exist_ok=True)
     D = pd.DataFrame(rows)
-    D.to_csv(OUT / "rotor_passes.csv", index=False)
+    D[D.cls != "jet"].to_csv(OUT / "rotor_passes.csv", index=False)  # jets (most rows) only in the summary: keeps the file small
     summ = dict(rule=("heard = test above its chance threshold (95th percentile of the same statistic over all frames of the "
                       f"stream) within +-{ROTOR_W:.0f} s of the predicted heard closest approach; null = passes predicted at clock -2 h / +2 h. "
                       "stated: clocks 0, -2 h, +2 h; searched: in each of these +-5 min windows the best clock of the full-score scan. "
@@ -956,7 +962,7 @@ def cmd_report(a):
     d.to_csv(OUT / "per_video.csv", index=False)
     F = pd.DataFrame(fly)
     if len(F):
-        F.drop(columns=["hex"]).to_csv(OUT / "flybys.csv", index=False)
+        F.drop(columns=["hex"]).round({"peak_dt_s": 1}).to_csv(OUT / "flybys.csv", index=False)
     summ = dict(rule="verify: rank of the stated time among clock offsets >= 5 min away (-2.5..+2.5 h, 16 s) at the estimated position, "
                      "p <= 0.05; null: the same rank at offsets -2 h and +2 h. locate: +-R box (R = position uncertainty), 17x17 grid, "
                      "leave one hour out, hour confirmed if rank <= 0.05, placed if >= 3 and >= 3/4 of hours; null = clock +2 h. "

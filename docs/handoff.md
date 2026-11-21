@@ -1,6 +1,6 @@
 # Handoff (for the next session)
 
-State on 2026-11-12. Everything is committed on branch `claude/keen-johnson-npwf7r`.
+State on 2026-11-21 (YouTube batch 2); earlier sections as of 2026-11-12. Everything is committed on branch `claude/keen-johnson-npwf7r`.
 
 ## Goal
 Given a recording and the time it started, say whether it was made at a claimed place (`verify`) or find the
@@ -175,6 +175,48 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    Loudness peaks match 7 of 20 Allegiant tours at +16.6 s (null 3-4 of 24); all tours fly south on one line, so this is
    a clock offset or an ~800 m position error along the route. Next: a rotor band (200-1500 Hz) or broadband test for
    helicopters, and download streams near GA airports with audio checked first.
+   **YouTube webcams, batch 2: one New York camera** (2026-11-21, `python -I scripts/youtube_eval.py
+   select|fetch|prep|run|rotor|report --batch nyc20 [--drop-spec --only-ready]`, `results/youtube_nyc20/`; driver
+   `data/youtube/logs/nyc_driver.sh`; caches `data/youtube/eval_nyc20/`, ADS-B `data/youtube/adsb/*_nyc_spuyten_duyvil`).
+   20 finished streams of the EIGHTYSGUY railcam (Spuyten Duyvil swing bridge, Hudson / Harlem; sound ear-checked), first
+   <= 10 h each, 186 h, 2023-12 to 2026-10. Camera estimate in `data/youtube/cams.json` (key nyc_spuyten_duyvil, from the
+   titles: Spuyten Duyvil / Marble Hill / north Inwood), radius 1.5 km. ADS-B: 40 adsb.lol days streamed (+-0.3 deg box,
+   ~10 MB per day); the 2026-04-30 archive has a corrupt stretch, so `extract_adsblol.py` now reads the tar stream itself
+   and resyncs (1 resync, 1 trace lost). Run: ~15 min per 10 h stream on 4 cores; spectrograms (44 MB/h) are deleted after
+   each stream (`--drop-spec`).
+   Traffic: 1,186 close (<= 3 km horizontal) low (<= 1,500 m above the camera) passes, 6.4 per hour (median 84 per stream,
+   1-147): 805 helicopters (68 %, mostly B407 / S76 tours at ~400 m, closest approach ~700-1,000 m from the estimate), 333
+   props, 44 untyped; plus ~4,800 LGA arrivals (jets at ~1 km) within 3 km.
+   Heard (null = passes predicted at clock -2 h / +2 h against the same audio):
+   | Detector | props | helicopters | all low | jets |
+   |---|---|---|---|---|
+   | tonal (z > 4, 40-450 Hz) | 55/333, 16.5 % (null 1.3 %) | 45/805, 5.6 % (3.4 %) | 104/1186, 8.8 % (3.0 %) | not tested |
+   | broadband 200-1000 Hz (`loud_mid`) | 24/376, 6.4 % (4.2 %) | 106/1134, 9.3 % (4.9 %) | 136/1559, 8.7 % (4.8 %) | 357/4808, 7.4 % (5.3 %) |
+   | broadband 50-200 Hz (`loud_lo`) | 6.6 % (4.4 %) | 6.7 % (4.2 %) | 6.6 % (4.4 %) | 5.8 % (5.0 %) |
+   | blade-passage modulation (`mod`) | 6.1 % (5.2 %) | 4.7 % (4.9 %) | 5.1 % (5.0 %) | 4.0 % (5.1 %) |
+   | `loud_mid` or `mod` | 11.2 % (8.8 %) | 12.8 % (9.1 %) | 12.6 % (9.2 %) | 10.8 % (9.7 %) |
+   Rotor-test counts come from `rotor_passes.csv` (an aircraft passing twice > 10 min apart counts twice, so the counts
+   differ from the tonal table). Thresholds: 95th percentile of the statistic at every frame of the stream (no ADS-B used),
+   i.e. 5 % chance at a random time. Helicopter `loud_mid` by slant: <= 500 m 34/52 (null 8/99), 500-1,000 m 40/547 (46/957),
+   1-1.5 km 18/335 (27/601), nothing above chance beyond 1.5 km. AUC of the excess, true against null clocks: helicopters loud_mid
+   0.61 (p 3e-24), loud_lo 0.60, loud_hi 0.56, mod 0.47. So helicopters are heard when they pass within ~500 m; the bulk of
+   the tours pass 700-1,000 m away and are lost in city noise (trains, traffic). The modulation test does not work on this
+   audio (no envelope line at the blade-passage rate is visible at real passes); the harmonic lines that are visible
+   (Doppler-shifted rotor combs at 100-450 Hz) are what the tonal test catches.
+   Verify (full score at the estimate, rank of the stated start among clocks >= 5 min away): 14/20 supported (null 4/40);
+   with the clock searched in +-5 min (window rank, `verify_window_*`): 10/20 (null 1/40). Measured clocks -10..0 s in 16
+   streams, +18 s in one (4x83QGldqrk; at the stated start its verify fails, p 0.85), -30 / -116 s in streams without a
+   clear peak. Rotor-only verify (low passes, loud_mid): 7/20 (null 2/40); window 1/20 (2/40). Locate (+-1.5 km, 17 x 17,
+   leave one hour out): placed 2/20 at the stated clock, both near the box edge and in different directions (4x83QGldqrk 9/10
+   hours at 2.0 km SE, but its clock is 18 s off and at the measured clock it confirms 5/10, as does its null;
+   dpeogq3Rifs 8/10 at 1.5 km NW, its null confirms 6/10), null 0/20 placed; hours 48/186 against 22/186 for the null.
+   Not a credible position. Rotor-score locate: nothing above its null (best:
+   mod 1 placed at the box corner, null 0-1). Verdict: yes as a source of >= 1,000 labelled close passes (1,186 predicted
+   in 20 streams, ADS-B type, distance and height known, camera fixed), no as a source of >= 1,000 heard ones: ~100 heard
+   per 20 streams by the tonal test (~68 above chance) and ~60 above chance by `loud_mid` (partly the same passes), so ~170-300 streams (8-15x
+   this batch; the channel lists 1,034) for 1,000 heard. Next: fix the camera position (the tours' closest approaches
+   suggest the camera sits nearer the river than the estimate), a tonal test in the rotor-harmonic band with type-specific
+   blade-pass combs, and the clock offset per stream as a known nuisance.
 2. Count and timing models in the course's notation, from the ADS-B days already on disk.
    **Count and timing models** (done 2026-11-13, rerun 2026-11-14 after the counting fix below; `scripts/count_models.py`,
    `scripts/timing_models.py`, results in `results/count_models/`, `results/timing_models/`). Data: close prop counts per
@@ -204,4 +246,5 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    the map itself would cut that (changes the statistic: refit and re-evaluate), then the bandit search.
 5. Accuracy against a surveyed position (the public test shows agreement with volunteer coordinates only).
 
-**YouTube dropped (2026-11-20).** A by-ear check of 10 finished SkylineWebcams streams (city and coast cams) found none with live sound; with half the EarthCam single cameras also silent, YouTube webcams are not pursued.
+**YouTube (2026-11-20, revised 2026-11-21).** Dropped as a general source, except channels checked by ear (batch 2
+above). A by-ear check of 10 finished SkylineWebcams streams (city and coast cams) found none with live sound; with half the EarthCam single cameras also silent, YouTube webcams are not pursued.
