@@ -57,10 +57,10 @@ Eq.~\eqref{eq:log_decoupling} demonstrates that the \emph{shape}, \emph{inflecti
 \begin{figure*}[t!]
 \centering
 \includegraphics[width=\textwidth]{doppler_architecture.pdf}
-\caption{\textbf{Physics-Guided Matched Filtering Architecture and Spatial Discrimination.} 
-\textbf{(a) Kinematic Flyby Geometry:} For candidate ground observer $\mathbf{O} = (0, 0)$, flight trajectory $\mathbf{S}(t)$ (cruising speed $\sim 135\,\text{kts}$) passes at minimum slant range $d_{\min} = 1.0\,\text{km}$. The annular null baseline consists of eight synthetic stations $\{\mathbf{O}_k\}_{k=1}^8$ distributed uniformly on a circle of radius $R_{\text{ring}} = 1.5\,\text{km}$.
-\textbf{(b) Matched Filter in Log-Spectrogram Space:} Synthetic acoustic spectrogram featuring ambient noise and Doppler sweeps for fundamental blade-pass $h=1$ ($f_0 = 82.5\,\text{Hz}$, corresponding to a Cessna 172 at $2475\,\text{RPM}$) and harmonic $h=2$ ($2f_0 = 165\,\text{Hz}$). The theoretical template $\ln \rho(t)$ is evaluated across the bounded prior $\mathcal{F}_0 \in [70, 95]\,\text{Hz}$ via profile likelihood maximization ($\max_{f_0}$).
-\textbf{(c) 2D Spatial Contrast Surface $z(x, y)$:} Standardized contrast score $z(\mathbf{O}) = (B(\mathbf{O}) - \mu_{\text{ring}}) / \sigma_{\text{ring}}$ over a $5 \times 4.4\,\text{km}$ spatial domain. The peak sharply exceeds the detection threshold ($z > 4.0$, dashed red contour) at the true coordinate while decaying to zero across the $1.5\,\text{km}$ baseline.}
+\caption{\textbf{Physics-Guided Matched Filtering with Real Empirical Verification Data.} 
+\textbf{(a) Kinematic Flyby Geometry:} For candidate ground observer $\mathbf{O} = (0, 0)$, flight trajectory $\mathbf{S}(t)$ ($v \approx 140\,\text{kts}$) passes cleanly outside the annular baseline at minimum slant range $d_{\min} = 2.2\,\text{km}$ (corresponding to the Denver Mooney M20P pass). The annular null baseline consists of eight synthetic stations $\{\mathbf{O}_k\}_{k=1}^8$ distributed uniformly on a circle of radius $R_{\text{ring}} = 1.5\,\text{km}$.
+\textbf{(b) Real Audio Spectrogram Matched Filter:} Real acoustic spectrogram slice (\texttt{case005\_denver}) showing the actual Doppler sweep of a Mooney M20P detected with high spatial contrast ($z = 11.8$). The theoretical kinematic template $\ln \rho(t)$ is overlaid for fundamental $h=1$ (solid cyan) and second harmonic $h=2$ (dashed yellow) within the BPF search band $[100, 145]\,\text{Hz}$.
+\textbf{(c) Real 2D Likelihood Surface (Eclipse Soundscapes ESID\_0912):} Full empirical log-likelihood ratio (LLR) map across a $6 \times 6\,\text{km}$ spatial box ($500\,\text{m}$ step). The surface exhibits a dramatic, localized peak ($\mathrm{LLR} = +19.1$, star) at the true station coordinate, surrounded by deep negative likelihood ($\mathrm{LLR} \le -20$) and the $1.5\,\text{km}$ null baseline.}
 \label{fig:doppler_architecture}
 \end{figure*}
 
