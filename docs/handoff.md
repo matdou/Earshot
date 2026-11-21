@@ -145,6 +145,15 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    median 0 close props per hour, 24.7 % of hours have >= 2. 11 site-days in 4 regions, ±5 km box, exact clock:
    3/11 placed (both Samford recorders on their public points; Townsville 137 on the box edge, not credible),
    14/44 hours; null 0/11 placed, 5/44 hours (11 %). An exact clock does not rescue thin traffic.
+   **A2O targeted by traffic** (2026-11-21, `scripts/a2o_targeted.py`, `results/a2o_targeted/`, caches
+   `data/a2o/targeted/`). All 295 public sites ranked by props / rotors / untyped <= 3 km and <= 1,500 m above the site,
+   local 07-19, on 14 adsb.lol days 2023-05 to 2026-04: median 0 per hour (q90 0.05, q95 0.36), top 10 0.62-0.89/h, all
+   in Samford (64), region 53 and region 86; 0 of 4,130 sampled site-days reach 3 per hour (229 of 49,560 hours do;
+   upper 95 % about 29 of ~39,700 A2O site-days since 2023-03). 22 site-days at 13 top sites, 4 busiest hours each:
+   locate 5/22 placed (4 off the box edge, 0-1.1 km from the public point), 27/88 hours; +2 h null 2/22, 14/88.
+   Verify (true clock among clocks >= 5 min away) 11/22, null 2/21. The random set, verified the same way: 5/11,
+   null 1/7; locate 3/11. No gain (Fisher p 0.77 placed, 0.55 verify): the random regions were already the busiest.
+   Townsville (35) never verifies (p 0.77-0.99). Targeting is not worth scaling on A2O; verify is the usable output.
    **Other sources probed** (2026-11-19). Raspberry Shake (FDSN "AM", 6,317 active, 696 with infrasound):
    some Doppler lines visible by eye at NYC passes, but the automatic detector fires as often on controls and
    positions are snapped to ~1 km; not a ground-truth source. Silent Cities (OSF h285u, 316 sites, 4.8 TB, CC-BY):

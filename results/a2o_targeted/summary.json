@@ -131,33 +131,35 @@
   "hours_of": 49560
  },
  "targeted": {
-  "site_days": 16,
-  "sites": 10,
-  "mean_day_passes_per_hour_3km": 1.255,
-  "close_passes_in_hours": 169,
-  "placed": 4,
+  "site_days": 22,
+  "sites": 13,
+  "mean_day_passes_per_hour_3km": 1.367,
+  "close_passes_in_hours": 233,
+  "placed": 5,
   "placed_not_on_edge": 4,
-  "hours": 22,
-  "hours_total": 64,
+  "hours": 27,
+  "hours_total": 88,
   "placed_null": 2,
-  "hours_null": 12,
-  "verified_site_days": 16,
+  "hours_null": 14,
+  "verified_site_days": 22,
   "verify_supported": 11,
   "verify_supported_null": 2,
-  "verify_null_draws": 16,
+  "verify_null_draws": 21,
   "verify_hours": 28,
-  "verify_hours_total": 64,
+  "verify_hours_total": 88,
   "placed_site_days": [
    "253 2023-10-10",
    "212 2025-05-25",
    "254 2025-05-25",
-   "210 2025-05-25"
+   "210 2025-05-25",
+   "137 2025-09-10"
   ],
   "placed_offset_m": [
    500,
    500,
    0,
-   1118
+   1118,
+   5099
   ],
   "verify_supported_site_days": [
    "253 2023-05-25",
@@ -222,8 +224,8 @@
   }
  },
  "targeted_vs_random": {
-  "fisher_p_placed": 0.7208,
-  "fisher_p_verify": 0.2085
+  "fisher_p_placed": 0.7667,
+  "fisher_p_verify": 0.5493
  },
  "aircraftwitness_check": {
   "sites": 30,
