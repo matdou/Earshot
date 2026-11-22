@@ -13,8 +13,8 @@ from .kernel import _m3, scan
 from .score import _upsampled
 
 
-C_SOUND = 346.0
-SD_FLOOR = 0.1
+# Physical constants (speed of sound, ring spread floor) are not defined here: they come from earshot.locate
+# (C, SD_FLOOR) and are passed into the kernels, so there is one source of truth.
 ANGLES_8 = np.array([
     0.0,
     0.7853981633974483,
@@ -102,7 +102,7 @@ def numba_bright_curve(
     f_first: float,
     df: float,
     shifts: np.ndarray,
-    c: float = C_SOUND,
+    c: float,
     r_max: float = 9000.0,
     n_harm: int = 2,
 ) -> tuple[np.ndarray, float]:
@@ -222,8 +222,9 @@ def numba_flight_zs_single(
     f_first: float,
     df: float,
     shifts: np.ndarray,
-    c: float = C_SOUND,
-    ring_radius: float = 1500.0,
+    c: float,
+    ring_radius: float,
+    sd_floor: float,
     n_harm: int = 2,
 ) -> tuple[np.ndarray, float, float, float]:
     """Compute spatial contrast z for one observer position O across shifts.
@@ -232,6 +233,13 @@ def numba_flight_zs_single(
         (zs, rmin, mean_ring, std_ring)
     """
     n_shifts = shifts.shape[0]
+
+    # 0. Candidate observer O across all shifts (also gives O's true closest range, returned even when the
+    #    ring has too few finite views)
+    b_O, rmin = numba_bright_curve(
+        S, te, O, start_utc, sp_t0, sp_t_last, sp_dt, sp_nt,
+        m3, f0_grid, f_first, df, shifts, c, 9000.0, n_harm,
+    )
 
     # 1. 8 Ring points evaluated at zero shift
     ring_vals = np.empty(8, dtype=np.float64)
@@ -244,7 +252,7 @@ def numba_flight_zs_single(
         ])
         b_ring, _ = numba_bright_curve(
             S, te, O_ring, start_utc, sp_t0, sp_t_last, sp_dt, sp_nt,
-            m3, f0_grid, f_first, df, ZERO_SHIFT, c=c, n_harm=n_harm,
+            m3, f0_grid, f_first, df, ZERO_SHIFT, c, 9000.0, n_harm,
         )
         val = b_ring[0]
         if np.isfinite(val):
@@ -252,7 +260,7 @@ def numba_flight_zs_single(
             n_finite += 1
 
     if n_finite < 6:
-        return np.full(n_shifts, np.nan), np.inf, np.nan, np.nan
+        return np.full(n_shifts, np.nan), rmin, np.nan, np.nan
 
     sum_r = 0.0
     for i in range(n_finite):
@@ -263,13 +271,7 @@ def numba_flight_zs_single(
     for i in range(n_finite):
         diff = ring_vals[i] - mean_ring
         var_r += diff * diff
-    std_ring = max(np.sqrt(var_r / n_finite), SD_FLOOR)
-
-    # 2. Candidate observer O evaluated across all shifts
-    b_O, rmin = numba_bright_curve(
-        S, te, O, start_utc, sp_t0, sp_t_last, sp_dt, sp_nt,
-        m3, f0_grid, f_first, df, shifts, c=c, n_harm=n_harm,
-    )
+    std_ring = max(np.sqrt(var_r / n_finite), sd_floor)
 
     zs = np.empty(n_shifts, dtype=np.float64)
     for s in range(n_shifts):
@@ -296,8 +298,9 @@ def numba_flight_zs_grid_parallel(
     f_first: float,
     df: float,
     shifts: np.ndarray,
-    c: float = C_SOUND,
-    ring_radius: float = 1500.0,
+    c: float,
+    ring_radius: float,
+    sd_floor: float,
     n_harm: int = 2,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Parallel evaluation of flight_zs across an entire M-cell spatial grid.
@@ -319,7 +322,7 @@ def numba_flight_zs_grid_parallel(
         O = np.array([grid[m, 0], grid[m, 1], grid[m, 2]])
         zs, rmin, _, _ = numba_flight_zs_single(
             S, te, O, start_utc, sp_t0, sp_t_last, sp_dt, sp_nt,
-            m3, f0_grid, f_first, df, shifts, c=c, ring_radius=ring_radius, n_harm=n_harm,
+            m3, f0_grid, f_first, df, shifts, c, ring_radius, sd_floor, n_harm,
         )
         rmins[m] = rmin
         for s in range(n_shifts):
@@ -336,7 +339,7 @@ def parallel_grid_flight_zs(
     start_utc: float,
     shifts_s: list[float] | np.ndarray | None = None,
     ring_radius: float = 1500.0,
-    c: float = C_SOUND,
+    c: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """High-level Python API: score one aircraft track across all grid points in parallel.
 
@@ -346,18 +349,22 @@ def parallel_grid_flight_zs(
         seg: Flight segment.
         grid_coords: (M, 2) or (M, 3) candidate observer positions in meters.
         start_utc: Unix timestamp of the recording start.
-        shifts_s: Slack timing shifts in seconds.
+        shifts_s: Slack timing shifts in seconds (default ev.SLACK_SHIFTS, as locate.flight_zs).
+        c: speed of sound (default earshot.locate.C).
 
     Returns:
         (zs, rmins):
             zs: (M, n_shifts) standardized contrast scores.
             rmins: (M,) closest approach slant range in meters.
     """
+    from . import evidence as ev
+    from . import locate as L
+    c = L.C if c is None else c
     m3 = _m3(logpow)
     te, S = _upsampled(seg)
 
     sp_dt = float(sp.t[1] - sp.t[0])
-    shifts_s = [0.0] if shifts_s is None else shifts_s
+    shifts_s = ev.SLACK_SHIFTS if shifts_s is None else shifts_s
     shifts_frames = np.round(np.asarray(shifts_s, float) / sp_dt).astype(np.int64)
 
     rng = blade_pass_range(seg.type)
@@ -367,6 +374,7 @@ def parallel_grid_flight_zs(
         else np.arange(50.0, 300.0, 0.5)
     )
 
+    grid_coords = np.atleast_2d(np.asarray(grid_coords, dtype=np.float64))
     M = len(grid_coords)
     if grid_coords.shape[1] == 2:
         grid_3d = np.column_stack([grid_coords, np.full(M, 1.5)])
@@ -389,6 +397,7 @@ def parallel_grid_flight_zs(
         shifts=shifts_frames,
         c=float(c),
         ring_radius=float(ring_radius),
+        sd_floor=float(L.SD_FLOOR),
         n_harm=2,
     )
     return zs, rmins
