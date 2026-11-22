@@ -2,7 +2,6 @@
 import csv
 from pathlib import Path
 
-import pytest
 
 from earshot.adsb import engine_class, engine_class_8643, _load_icao_table
 
@@ -17,7 +16,6 @@ def test_icao_table_structure_and_presence():
     table = _load_icao_table()
     assert len(table) >= 2700, f"Expected >= 2700 types, got {len(table)}"
 
-    # Check key designators
     for des in ("C172", "B738", "H60", "A139", "T38", "GLID"):
         assert des in table, f"Missing designator: {des}"
         et, ec, cls, src = table[des]

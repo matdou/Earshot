@@ -4,8 +4,8 @@
   3. StageCache key isolation in earshot/runtime.py
   4. mark_formations edge cases and transitive grouping in earshot/traffic.py
   5. prop_tests finite guarantee and contrast deduplication in earshot/locate.py
-  7. Automated AST audit proving zero mutable default arguments across the codebase
-  8. Dual piece semantics: separate baselines during contrast, single evidence in scoring
+  6. Automated AST audit proving zero mutable default arguments across the codebase
+  7. Dual piece semantics: separate baselines during contrast, single evidence in scoring
 """
 import ast
 from pathlib import Path
@@ -15,17 +15,14 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 
 
-# 1. _M3 cache safety
 def test_max3_id_cache_safety():
     from earshot.kernel import _M3 as _MAX3, _m3 as _max3
 
-    # Create first logpow
     logpow1 = np.ones((50, 100), dtype=float) * 2.0
     res1 = _max3(logpow1)
     assert id(logpow1) in _MAX3
     assert _MAX3[id(logpow1)][0] is logpow1
 
-    # Create second logpow with different values
     logpow2 = np.ones((50, 100), dtype=float) * 5.0
     res2 = _max3(logpow2)
     assert id(logpow2) in _MAX3
@@ -35,7 +32,6 @@ def test_max3_id_cache_safety():
     assert not np.array_equal(res1, res2)
 
 
-# 2. Spatial baseline cache keys
 def test_piece_baseline_key_isolation():
     from earshot.traffic import Segment
     from earshot.locate import prop_tests
@@ -71,7 +67,6 @@ def test_piece_baseline_key_isolation():
     assert key1 != key2
 
 
-# 3. StageCache key isolation
 def test_stage_cache_key_isolation(tmp_path):
     from earshot.runtime import StageCache, fingerprint
 
@@ -84,14 +79,12 @@ def test_stage_cache_key_isolation(tmp_path):
     assert fp1 != fp2
     assert fp1 != fp3
 
-    # Run cache
     v1 = sc.run("test_stage", lambda: 42, key=[1, 2])
     v2 = sc.run("test_stage", lambda: 99, key=[1, 3])
     assert v1 == 42
     assert v2 == 99
 
 
-# 4. mark_formations edge cases
 def test_mark_formations_edge_cases():
     from earshot.traffic import Segment, mark_formations
 
@@ -123,7 +116,6 @@ def test_mark_formations_edge_cases():
     assert len({s.source for s in res}) == 1  # All transitive members share one source
 
 
-# 5. prop_tests finite guarantee & contrast deduplication
 def test_prop_tests_finite_guarantee():
     from earshot.locate import prop_tests
     from earshot.traffic import Segment
@@ -149,7 +141,6 @@ def test_prop_tests_finite_guarantee():
         assert np.isfinite(z), f"prop_tests produced non-finite z: {z}"
 
 
-# 7. Automated AST audit proving zero mutable default arguments
 def test_no_mutable_defaults_ast():
     py_files = sorted(ROOT.glob("earshot/*.py")) + sorted(ROOT.glob("scripts/*.py"))
     violations = []
@@ -164,7 +155,6 @@ def test_no_mutable_defaults_ast():
     assert violations == [], f"Found mutable default arguments in: {violations}"
 
 
-# 8. Dual piece semantics: separate baselines, single evidence
 def test_dual_piece_semantics():
     from earshot.locate import full_score
     from earshot.traffic import Segment
