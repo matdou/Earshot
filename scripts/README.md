@@ -4,29 +4,30 @@ The method is in the package (`earshot/locate.py`, `earshot/evidence.py`, `earsh
 `python -m earshot verify | locate` (`earshot/cli.py`). The scripts here fetch its data, fit its numbers, evaluate
 it and explain its answers. `common.py` holds what several of them share (test regions, cached flight tracks).
 
-## Data
+## 1. Data fetching
 | Script | What it does |
 |---|---|
 | `fetch_adsblol_day.py` | fetch one day of ADS-B (adsb.lol) once, verify the download, cache the regional extraction |
 | `extract_adsblol.py` | stream an adsb.lol day tarball and keep the low-altitude CONUS trace points (called by the above); `BBOX` may hold several boxes separated by `;` |
 | `fetch_eclipse_audio.py` | first hour of each Eclipse Soundscapes pilot site's daytime recording, as spectrogram and loudness |
 | `youtube_sources.py` | finished YouTube live streams of fixed cameras: `channels` lists a channel's /streams tab (flat listing with approximate dates, so `--since-year` applies; `--preset ambient` = the channels ranked best on 2026-11-20), `download` streams the audio and the exact start (release_timestamp) on a home connection |
+| `record_streams.py` | record live open-microphone streams in hourly, timestamped Opus chunks |
 | `rank_live_cams.py` | close prop and rotor passes per hour at camera positions from one or more adsb.lol days (`--cams`, `--live`, `--out` for any camera list, anywhere in the world); a pass is one visit of one aircraft, so returning tour helicopters count again |
 
-## Rendered test recordings
+## 2. Rendered test recordings
 | Script | What it does |
 |---|---|
 | `synth_recording.py` | render a synthetic outdoor recording from real ADS-B traffic at a chosen place and time |
 | `render_e5_cases.py` | re-render the e5 case recordings (wav, spec.npz, loudness.npz) from their committed JSON |
 
-## Fit the probabilities
+## 3. Fit the probabilities
 | Script | What it measures |
 |---|---|
 | `fit_likelihoods.py` | the detection model of the likelihood ratios, at the true place and start of rendered cases |
 | `timing_error_law.py` | how far a heard flyby is from its ADS-B predicted time |
 | `chance_by_recording.py` | the chance rate of the tonal test, recording by recording |
 
-## Evaluate
+## 4. Evaluation (main pipeline: `rank_eval.py --grade`, `locate_eval.py`, `eclipse_joint.py`)
 | Script | What it does |
 |---|---|
 | `rank_eval.py` | the rank p-value of `python -m earshot verify` on the rendered cases: true and false claims |
@@ -36,18 +37,29 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `detection_models.py` | binary choice, model selection on the real flybys (`results/detection_models/`): rendered law, constant, logit ladder (log r, altitude, elevation, speed, type groups with Firth, interaction, extra columns), probit / cloglog / capped forms, chance mixture, site random intercept, beta site ceiling, 2 site classes; log-lik, AIC, BIC, LRT, leave-one-site-out log-lik and Brier, calibration, site bootstrap of the choice. Rerun when `flybys.csv` grows. `fit` is imported by `ab_detection_law.py` |
 | `triage_model.py` | which site-hours confirm, from ADS-B traffic: logit ladder with site-clustered SEs, leave-one-site-out log-loss and AUC, failure decomposition, decision curve (`results/triage/`) |
 | `youtube_eval.py` | finished YouTube webcam streams: keep/drop, ADS-B days streamed from adsb.lol, audio QC, clock scan + verify against ±2 h nulls, locate in the position's uncertainty box, close passes heard (tonal and loudness) (`results/youtube_eval/`); `--batch nyc20`: 20 streams of one New York camera, first 10 h each (`results/youtube_nyc20/`); `rotor`: helicopter / broadband tests (`earshot/rotor.py`: band-level rise and blade-passage modulation at the predicted closest approach, threshold = 5 % chance at random times) with heard and ±2 h null rates, clock scan and locate |
+| `ab_detection_law.py` | A/B test of the detection law (rendered vs refitted on real flybys) on Eclipse sites and rendered cases (`results/ab_law*/`) |
+| `site_failures.py` | why whole Eclipse sites fail: clock, box size, background (`results/site_failures/`) |
+| `a2o_locate.py` | Australian Acoustic Observatory sites with GPS clocks (`results/a2o_locate/`) |
+| `a2o_targeted.py` | A2O site-days picked by ADS-B traffic (`results/a2o_targeted/`) |
+| `youtube_heard.py` | nyc20 batch: more close passes heard, against ±2 h nulls (`results/youtube_nyc20/`) |
 | `locate_eval.py` | the `locate` command on the rendered cases: true start, and a wrong start that must give "no match" |
 
-## Explain
+## 5. Figures and explanations
 | Script | What it does |
 |---|---|
 | `explain.py` | why one (place, start) scores higher than another: per-flight breakdown and a picture |
 | `plot_explain.py` | draw (or redraw) an explain figure from its saved plot data, without recomputing anything |
 
-## Where it can work
+## 6. Where it can work (course models: count, timing)
 | Script | What it does |
 |---|---|
 | `exposure_map.py` | CONUS 10 km map of how often prop aircraft pass close, and that exposure on the e5 cases |
 | `flyby_dispersion.py` | counts distinct close prop flybys per 30 min on 200 sampled cells (`results/exposure/dispersion_counts.csv`, the data of the two below) and a first dispersion pass |
 | `count_models.py` | count models of those flybys: Poisson, Poisson regression, latent classes, NBD, zero-inflated, NBD regression, place-level mixtures (log-likelihood, AIC, BIC, LRT) |
 | `timing_models.py` | timing models of the wait to the 1st and 3rd flyby: exponential, Weibull, exponential-gamma, Weibull-gamma with censoring, against Kaplan-Meier |
+
+## Archive
+
+`scripts/archive/` is for retired one-off scripts. It is empty for now: every script above is still referenced by
+results or docs and imported by `tests/test_scripts_import.py` (add new scripts to its list). Older removed
+scripts (e.g. `eclipse_split.py`, the unknown-hour search) live in git history (commit `1735228`).
