@@ -1,0 +1,580 @@
+{
+ "rule": "More close passes heard on the nyc20 batch (scripts/youtube_eval.py --batch nyc20), always against the +-2 h nulls.\n\nThree changes, each measured on its own and together (before / after):\n  clock     each hour's clock is the best of the full-score clock scan (clock_scan.npy, at the old estimate) within\n            +-5 min of the stated start, summed over the OTHER hours of the stream (leave one hour out); the nulls get\n            the same search within +-5 min of -2 h and +2 h.\n  position  a 13 x 13 grid over +-2 km around the old estimate; every detector is run at every grid point. The point\n            is chosen on half of the streams (even / odd by start date) by the heard-above-chance count of\n            \"any detector\" (heard at the true clock minus passes x null rate) and evaluated on the other half.\n  detector  tonal_hi: the tonal test (earshot.locate.flight_zs, spatial contrast against a 1.5 km ring) on a\n            250-1900 Hz spectrogram (4 kHz, 1 Hz bins) with source frequencies 250-800 Hz (main-rotor harmonics,\n            tail-rotor and gearbox lines seen in the spectrograms of the helicopters passing within 500 m);\n            tonal_lo: the usual tonal test (40-450 Hz). Thresholds of both: the 95th percentile of z over the same\n            passes' curves placed at wrong moments (clock +-15..55 min), i.e. a 5 % false-alarm rate at a random\n            moment, per stream. loud_mid: the broadband test of youtube_eval rotor (200-1000 Hz rise, threshold at 5 %\n            of random frames). \"before\": tonal z > 4 and loud_mid at the stated clock and the old estimate.",
+ "streams": 6,
+ "hours": 25,
+ "thresholds": {
+  "tonal_lo_median": 3.36,
+  "tonal_hi_median": 3.18
+ },
+ "position_fit": {
+  "half0": {
+   "dx_m": 0,
+   "dy_m": -333,
+   "shift_m": 333
+  },
+  "half1": {
+   "dx_m": 0,
+   "dy_m": -333,
+   "shift_m": 333
+  },
+  "all": {
+   "dx_m": 0,
+   "dy_m": -333,
+   "shift_m": 333
+  }
+ },
+ "held_out": {
+  "before: stated clock, old estimate, tonal z>4 / loud_mid": {
+   "tonal_lo4": {
+    "props": {
+     "passes": 25,
+     "heard": 5,
+     "null": "1/42",
+     "rate": 0.2,
+     "null_rate": 0.024,
+     "above_chance": 4.4
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 5,
+     "null": "5/174",
+     "rate": 0.051,
+     "null_rate": 0.029,
+     "above_chance": 2.2
+    },
+    "all_low": {
+     "passes": 124,
+     "heard": 10,
+     "null": "6/219",
+     "rate": 0.081,
+     "null_rate": 0.027,
+     "above_chance": 6.6
+    }
+   },
+   "tonal_lo": {
+    "props": {
+     "passes": 25,
+     "heard": 5,
+     "null": "2/42",
+     "rate": 0.2,
+     "null_rate": 0.048,
+     "above_chance": 3.8
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 6,
+     "null": "14/174",
+     "rate": 0.061,
+     "null_rate": 0.08,
+     "above_chance": -1.9
+    },
+    "all_low": {
+     "passes": 124,
+     "heard": 11,
+     "null": "16/219",
+     "rate": 0.089,
+     "null_rate": 0.073,
+     "above_chance": 1.9
+    }
+   },
+   "tonal_hi": {
+    "props": {
+     "passes": 25,
+     "heard": 2,
+     "null": "1/42",
+     "rate": 0.08,
+     "null_rate": 0.024,
+     "above_chance": 1.4
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 11,
+     "null": "9/174",
+     "rate": 0.112,
+     "null_rate": 0.052,
+     "above_chance": 5.9
+    },
+    "all_low": {
+     "passes": 124,
+     "heard": 13,
+     "null": "10/219",
+     "rate": 0.105,
+     "null_rate": 0.046,
+     "above_chance": 7.3
+    }
+   },
+   "loud_mid": {
+    "props": {
+     "passes": 25,
+     "heard": 0,
+     "null": "2/42",
+     "rate": 0.0,
+     "null_rate": 0.048,
+     "above_chance": -1.2
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 8,
+     "null": "11/174",
+     "rate": 0.082,
+     "null_rate": 0.063,
+     "above_chance": 1.8
+    },
+    "all_low": {
+     "passes": 124,
+     "heard": 8,
+     "null": "13/219",
+     "rate": 0.065,
+     "null_rate": 0.059,
+     "above_chance": 0.6
+    }
+   },
+   "tonal_any": {
+    "props": {
+     "passes": 25,
+     "heard": 5,
+     "null": "2/42",
+     "rate": 0.2,
+     "null_rate": 0.048,
+     "above_chance": 3.8
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 17,
+     "null": "22/174",
+     "rate": 0.173,
+     "null_rate": 0.126,
+     "above_chance": 4.6
+    },
+    "all_low": {
+     "passes": 124,
+     "heard": 22,
+     "null": "24/219",
+     "rate": 0.177,
+     "null_rate": 0.11,
+     "above_chance": 8.4
+    }
+   },
+   "before_any": {
+    "props": {
+     "passes": 25,
+     "heard": 5,
+     "null": "3/42",
+     "rate": 0.2,
+     "null_rate": 0.071,
+     "above_chance": 3.2
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 12,
+     "null": "14/174",
+     "rate": 0.122,
+     "null_rate": 0.08,
+     "above_chance": 4.1
+    },
+    "all_low": {
+     "passes": 124,
+     "heard": 17,
+     "null": "17/219",
+     "rate": 0.137,
+     "null_rate": 0.078,
+     "above_chance": 7.4
+    }
+   },
+   "after_any": {
+    "props": {
+     "passes": 25,
+     "heard": 5,
+     "null": "4/42",
+     "rate": 0.2,
+     "null_rate": 0.095,
+     "above_chance": 2.6
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 23,
+     "null": "26/174",
+     "rate": 0.235,
+     "null_rate": 0.149,
+     "above_chance": 8.4
+    },
+    "all_low": {
+     "passes": 124,
+     "heard": 28,
+     "null": "30/219",
+     "rate": 0.226,
+     "null_rate": 0.137,
+     "above_chance": 11.0
+    }
+   }
+  },
+  "clock: leave-one-hour-out clock, old estimate": {
+   "tonal_lo4": {
+    "props": {
+     "passes": 27,
+     "heard": 5,
+     "null": "1/40",
+     "rate": 0.185,
+     "null_rate": 0.025,
+     "above_chance": 4.3
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 9,
+     "null": "7/173",
+     "rate": 0.092,
+     "null_rate": 0.04,
+     "above_chance": 5.0
+    },
+    "all_low": {
+     "passes": 126,
+     "heard": 14,
+     "null": "8/214",
+     "rate": 0.111,
+     "null_rate": 0.037,
+     "above_chance": 9.3
+    }
+   },
+   "tonal_lo": {
+    "props": {
+     "passes": 27,
+     "heard": 6,
+     "null": "1/40",
+     "rate": 0.222,
+     "null_rate": 0.025,
+     "above_chance": 5.3
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 14,
+     "null": "12/173",
+     "rate": 0.143,
+     "null_rate": 0.069,
+     "above_chance": 7.2
+    },
+    "all_low": {
+     "passes": 126,
+     "heard": 20,
+     "null": "13/214",
+     "rate": 0.159,
+     "null_rate": 0.061,
+     "above_chance": 12.3
+    }
+   },
+   "tonal_hi": {
+    "props": {
+     "passes": 27,
+     "heard": 2,
+     "null": "0/40",
+     "rate": 0.074,
+     "null_rate": 0.0,
+     "above_chance": 2.0
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 23,
+     "null": "8/173",
+     "rate": 0.235,
+     "null_rate": 0.046,
+     "above_chance": 18.5
+    },
+    "all_low": {
+     "passes": 126,
+     "heard": 25,
+     "null": "9/214",
+     "rate": 0.198,
+     "null_rate": 0.042,
+     "above_chance": 19.7
+    }
+   },
+   "loud_mid": {
+    "props": {
+     "passes": 27,
+     "heard": 0,
+     "null": "2/40",
+     "rate": 0.0,
+     "null_rate": 0.05,
+     "above_chance": -1.4
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 6,
+     "null": "14/173",
+     "rate": 0.061,
+     "null_rate": 0.081,
+     "above_chance": -1.9
+    },
+    "all_low": {
+     "passes": 126,
+     "heard": 6,
+     "null": "16/214",
+     "rate": 0.048,
+     "null_rate": 0.075,
+     "above_chance": -3.4
+    }
+   },
+   "tonal_any": {
+    "props": {
+     "passes": 27,
+     "heard": 6,
+     "null": "1/40",
+     "rate": 0.222,
+     "null_rate": 0.025,
+     "above_chance": 5.3
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 28,
+     "null": "18/173",
+     "rate": 0.286,
+     "null_rate": 0.104,
+     "above_chance": 17.8
+    },
+    "all_low": {
+     "passes": 126,
+     "heard": 34,
+     "null": "20/214",
+     "rate": 0.27,
+     "null_rate": 0.093,
+     "above_chance": 22.2
+    }
+   },
+   "before_any": {
+    "props": {
+     "passes": 27,
+     "heard": 5,
+     "null": "3/40",
+     "rate": 0.185,
+     "null_rate": 0.075,
+     "above_chance": 3.0
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 15,
+     "null": "20/173",
+     "rate": 0.153,
+     "null_rate": 0.116,
+     "above_chance": 3.7
+    },
+    "all_low": {
+     "passes": 126,
+     "heard": 20,
+     "null": "23/214",
+     "rate": 0.159,
+     "null_rate": 0.107,
+     "above_chance": 6.5
+    }
+   },
+   "after_any": {
+    "props": {
+     "passes": 27,
+     "heard": 6,
+     "null": "3/40",
+     "rate": 0.222,
+     "null_rate": 0.075,
+     "above_chance": 4.0
+    },
+    "helicopters": {
+     "passes": 98,
+     "heard": 32,
+     "null": "27/173",
+     "rate": 0.327,
+     "null_rate": 0.156,
+     "above_chance": 16.7
+    },
+    "all_low": {
+     "passes": 126,
+     "heard": 38,
+     "null": "31/214",
+     "rate": 0.302,
+     "null_rate": 0.145,
+     "above_chance": 19.7
+    }
+   }
+  },
+  "clock + position (fitted on the other half)": {
+   "tonal_lo4": {
+    "props": {
+     "passes": 27,
+     "heard": 5,
+     "null": "0/41",
+     "rate": 0.185,
+     "null_rate": 0.0,
+     "above_chance": 5.0
+    },
+    "helicopters": {
+     "passes": 99,
+     "heard": 13,
+     "null": "2/174",
+     "rate": 0.131,
+     "null_rate": 0.011,
+     "above_chance": 11.9
+    },
+    "all_low": {
+     "passes": 128,
+     "heard": 18,
+     "null": "2/218",
+     "rate": 0.141,
+     "null_rate": 0.009,
+     "above_chance": 16.8
+    }
+   },
+   "tonal_lo": {
+    "props": {
+     "passes": 27,
+     "heard": 7,
+     "null": "1/41",
+     "rate": 0.259,
+     "null_rate": 0.024,
+     "above_chance": 6.3
+    },
+    "helicopters": {
+     "passes": 99,
+     "heard": 15,
+     "null": "5/174",
+     "rate": 0.152,
+     "null_rate": 0.029,
+     "above_chance": 12.2
+    },
+    "all_low": {
+     "passes": 128,
+     "heard": 22,
+     "null": "6/218",
+     "rate": 0.172,
+     "null_rate": 0.028,
+     "above_chance": 18.5
+    }
+   },
+   "tonal_hi": {
+    "props": {
+     "passes": 27,
+     "heard": 3,
+     "null": "0/41",
+     "rate": 0.111,
+     "null_rate": 0.0,
+     "above_chance": 3.0
+    },
+    "helicopters": {
+     "passes": 99,
+     "heard": 25,
+     "null": "8/174",
+     "rate": 0.253,
+     "null_rate": 0.046,
+     "above_chance": 20.4
+    },
+    "all_low": {
+     "passes": 128,
+     "heard": 28,
+     "null": "9/218",
+     "rate": 0.219,
+     "null_rate": 0.041,
+     "above_chance": 22.7
+    }
+   },
+   "loud_mid": {
+    "props": {
+     "passes": 27,
+     "heard": 0,
+     "null": "2/41",
+     "rate": 0.0,
+     "null_rate": 0.049,
+     "above_chance": -1.3
+    },
+    "helicopters": {
+     "passes": 99,
+     "heard": 7,
+     "null": "15/174",
+     "rate": 0.071,
+     "null_rate": 0.086,
+     "above_chance": -1.5
+    },
+    "all_low": {
+     "passes": 128,
+     "heard": 7,
+     "null": "17/218",
+     "rate": 0.055,
+     "null_rate": 0.078,
+     "above_chance": -3.0
+    }
+   },
+   "tonal_any": {
+    "props": {
+     "passes": 27,
+     "heard": 7,
+     "null": "1/41",
+     "rate": 0.259,
+     "null_rate": 0.024,
+     "above_chance": 6.3
+    },
+    "helicopters": {
+     "passes": 99,
+     "heard": 31,
+     "null": "12/174",
+     "rate": 0.313,
+     "null_rate": 0.069,
+     "above_chance": 24.2
+    },
+    "all_low": {
+     "passes": 128,
+     "heard": 38,
+     "null": "14/218",
+     "rate": 0.297,
+     "null_rate": 0.064,
+     "above_chance": 29.8
+    }
+   },
+   "before_any": {
+    "props": {
+     "passes": 27,
+     "heard": 5,
+     "null": "2/41",
+     "rate": 0.185,
+     "null_rate": 0.049,
+     "above_chance": 3.7
+    },
+    "helicopters": {
+     "passes": 99,
+     "heard": 20,
+     "null": "17/174",
+     "rate": 0.202,
+     "null_rate": 0.098,
+     "above_chance": 10.3
+    },
+    "all_low": {
+     "passes": 128,
+     "heard": 25,
+     "null": "19/218",
+     "rate": 0.195,
+     "null_rate": 0.087,
+     "above_chance": 13.8
+    }
+   },
+   "after_any": {
+    "props": {
+     "passes": 27,
+     "heard": 7,
+     "null": "3/41",
+     "rate": 0.259,
+     "null_rate": 0.073,
+     "above_chance": 5.0
+    },
+    "helicopters": {
+     "passes": 99,
+     "heard": 38,
+     "null": "26/174",
+     "rate": 0.384,
+     "null_rate": 0.149,
+     "above_chance": 23.2
+    },
+    "all_low": {
+     "passes": 128,
+     "heard": 45,
+     "null": "30/218",
+     "rate": 0.352,
+     "null_rate": 0.138,
+     "above_chance": 27.4
+    }
+   }
+  }
+ }
+}
