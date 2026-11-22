@@ -508,13 +508,13 @@ T23 ran `verify` and `locate` at the reported coordinates of 8 Eclipse sites: 0 
 +-60 s, 2 of 8 with the clock offset applied, 0 of 8 located. T9 measured our detector at those coordinates: 46 %
 of props found under 2.5 km, 4 % beyond. **Both rest on coordinates that are not the microphone's position.**
 The Zenodo README says the coordinates were "provided by the data collector through an online form"; all 20 pilot
-sites have `shared_coords = 1`. Check at ESID 786 (`results/real_passes/figures/`): the recording holds a loud
+sites have `shared_coords = 1`. Check at ESID 786 (`results/archive/real_passes/figures/`): the recording holds a loud
 C152 flyby with four harmonics; from the reported coordinates ADS-B (GPS quality, 777 points) puts it at 1,969 m
 and predicts a slow sweep, the real one drops in ~10 s (a pass at a few hundred metres). From a point 2.2 km away
 (656 m from the track) the predicted curve follows all four harmonics. Same at ESID 175 (real sweep twice as
 steep as predicted). So T23 and T9 measure the method at wrong places and say little about it. T9 also adds the
 recorder offset where T23 subtracts it; the sign is not settled.
-Search within 5 km of the reported coordinates, start +-60 s (`results/real_passes/search_5km.csv`, 10 of 14
+Search within 5 km of the reported coordinates, start +-60 s (`results/archive/real_passes/search_5km.csv`, 10 of 14
 sites): one "located" (ESID 755, 1.85 km from the reported point, score 15.3, mostly 8 jet peaks), one ambiguous,
 the rest "no match" with 1-3 props found (z 5-8) at 0.6-7 km from the reported point. No exact truth to compare.
 What it shows about the method on real audio:
@@ -535,13 +535,13 @@ of the recording can be tested on another piece that played no part in choosing 
 ESID 912, propeller aircraft near a general-aviation airport). Not in git: `scripts/fetch_eclipse_audio.py`
 fetches the audio.
 
-**Test 1: half hour against half hour, 14 sites** (`scripts/eclipse_split.py`, `results/eclipse_split/ESID_*.json`).
+**Test 1: half hour against half hour, 14 sites** (`scripts/eclipse_split.py`, `results/archive/eclipse_split/ESID_*.json`).
 Each half is searched within 5 km of the reported coordinates, start +-60 s; the place and clock found are then
 verified on the other half (`python -m earshot verify`, rank p-value against 150 wrong times and 150 wrong
 places, `--pos-tol 100 --time-tol 2`). 23 verifications: 3 supported (755 both ways, p = 0.007; 912 one way,
 p = 0.033), 20 undetermined, 0 contradicted. Half an hour holds 0-2 heard aircraft at most sites: too few.
 
-**Test 2: hour against hour, 2 sites, 4 hours** (`results/eclipse_split/ESID_*_4h_4parts_from*.json`). Each hour
+**Test 2: hour against hour, 2 sites, 4 hours** (`results/archive/eclipse_split/ESID_*_4h_4parts_from*.json`). Each hour
 searched alone, its place and clock verified on each of the three other hours.
 
 | Site | Evidence | Verifications supported (p <= 0.05) | Places found by the single-hour searches |
@@ -628,7 +628,7 @@ On the whole four-hour file of 912 the score at the best place is 35.9 (10 props
 found) and -22 at a place 3.6 km away; the union bound for a blind search of 60 km and +-1 h asks for 20.1 (24.5
 strict).
 
-**Test 4: the command line as a user would run it** (`results/eclipse_locate/ESID_0912/locate.json`).
+**Test 4: the command line as a user would run it** (`results/archive/eclipse_locate/ESID_0912/locate.json`).
 `python -m earshot locate` on the four-hour file of 912 with the file's time as `--time`, a 6 x 6 km box centred
 1.5 km from the reported point (so that the answer is not a grid cell), 500 m grid, 19 wrong starts: **LOCATED**,
 best place 181 m from the reported point, start as the file says; score 41.8 at the stated time against 9.8 for

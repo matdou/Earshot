@@ -49,7 +49,7 @@ The empirical false-positive rate on random false claims is **0.18%** (11 out of
 
 Only **2 out of 40 cases** produced a "located" verdict with position error $> 1$ km. Both occurred in the dense jet approach airspace of Phoenix Sky Harbor Airport (KPHX):
 
-### Case 26 (`results/e5h/case026_phoenix`)
+### Case 26 (`results/archive/e5h/case026_phoenix`)
 * **Truth:** $(33.40384, -112.10766)$ at $t=1752603703$
 * **Winner:** $(33.42077, -112.12228)$ at $t=1752603709$
 * **Error:** **2,320 m**, start error $+5.9$ s, verdict `located` ($p = 2.98 \times 10^{-5}$)
@@ -58,9 +58,9 @@ Only **2 out of 40 cases** produced a "located" verdict with position error $> 1
   * 21 commercial jet aircraft were arriving in the runway approach corridor.
   * The point-process jet loudness likelihood scored **+21.58 LLR** (14.0/14 peaks explained) at the winner vs **+17.76 LLR** (12.7/14 peaks explained) at the truth.
   * **Root Cause:** In the absence of close tonal propeller passes, the multiple overlapping jet arrival peaks created a steep likelihood ridge along the runway centerline, pulling the maximum 2.3 km closer to the runway threshold.
-  * **Artifacts:** `results/e5h/case026_phoenix/explain.png`, `explain.json`, `explain_plot.npz`.
+  * **Artifacts:** `results/archive/e5h/case026_phoenix/explain.png`, `explain.json`, `explain_plot.npz`.
 
-### Case 46 (`results/e5h/case046_phoenix`)
+### Case 46 (`results/archive/e5h/case046_phoenix`)
 * **Truth:** $(33.46552, -112.11427)$ at $t=1752615305$
 * **Winner:** $(33.45540, -112.11743)$ at $t=1752615303$
 * **Error:** **1,163 m**, start error $-2.0$ s, verdict `located` ($p = 0.0286$)
@@ -68,7 +68,7 @@ Only **2 out of 40 cases** produced a "located" verdict with position error $> 1
   * One Beechcraft King Air (BE9L) was heard with high confidence at both positions: $z = 12.6$ (+4.66 LLR) at the truth (1,166 m range) and $z = 8.5$ (+5.30 LLR) at the winner (1,674 m range).
   * However, commercial jet traffic in the corridor scored slightly higher on jet loudness at the winner (+8.76 LLR vs +7.39 LLR at truth).
   * **Root Cause:** A slight spatial pull from background jet traffic displaced the peak by 1.16 km, just past the 1.0 km threshold.
-  * **Artifacts:** `results/e5h/case046_phoenix/explain.png`, `explain.json`, `explain_plot.npz`.
+  * **Artifacts:** `results/archive/e5h/case046_phoenix/explain.png`, `explain.json`, `explain_plot.npz`.
 
 ---
 

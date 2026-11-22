@@ -83,11 +83,11 @@ Not yet known: the project's own requirements (deliverable, length, deadline, wh
    |---|---|---|---|---|
    | rendered (-108.5; default) | 5 of 14 | 21 of 56 | 10 of 10 / 9 of 300 | 10 of 10 / 1 of 10 |
    | log r (-61.4; `results/ab_law/`) | 6 (921 added) | 24 (+4, -1; sign p 0.38) | 10 of 10 / 4 of 120 | 9 of 10 (ames_ia lost) / 1 of 10 |
-   | log r + log altitude (-52.8; `results/ab_law_alt/`) | 6 (921 added) | 23 (+3, -1; p 0.63; vs log r +2, -3) | 10 of 10 / 2 of 120 | 9 of 10 (ames_ia lost) / 1 of 10 |
+   | log r + log altitude (-52.8; `results/archive/ab_law_alt/`) | 6 (921 added) | 23 (+3, -1; p 0.63; vs log r +2, -3) | 10 of 10 / 2 of 120 | 9 of 10 (ames_ia lost) / 1 of 10 |
    Altitude law on all flybys: logit = 1.01 - 2.03 log r_km + 1.58 log(max(alt, 50 m) / 1 km), p_max 0.95
-   (`results/ab_law_alt/law_all.json`; c is 1.41-1.90 without each site); alt = height above the recorder at
+   (`results/archive/ab_law_alt/law_all.json`; c is 1.41-1.90 without each site); alt = height above the recorder at
    closest approach, passed by `locate.prop_tests` (7th field) to `evidence.p_prop(r, alt)`, used only when the
-   law has key c. Rendered results: `results/rank_eval_alt_law/`, `results/locate_eval_alt_law/` (chicago wrong
+   law has key c. Rendered results: `results/archive/rank_eval_alt_law/`, `results/archive/locate_eval_alt_law/` (chicago wrong
    start located as with every law; ames_ia: 5.1 at the true start against 5.9 at a wrong one). Not adopted:
    neither real law places more than 921 in addition, the hour gains are within chance, and both lose ames_ia.
    The altitude law fits the flybys best and is the most cautious on false claims, so if a real law is adopted

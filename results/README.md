@@ -1,0 +1,45 @@
+# Results index
+
+Only small text outputs (json, csv, md) are committed; arrays, plots, audio and logs stay local (see `.gitignore`).
+Recording-site coordinates are never committed: results give offsets (metres east/north of the reported point).
+
+## Current
+
+| Folder | What it is | Made by |
+|---|---|---|
+| `rank_eval_grade/` | **headline** verify on 10 rendered cases: true claims supported, false-claim rate (3 %) | `scripts/rank_eval.py --grade` |
+| `locate_eval/` | **headline** locate on 10 rendered cases: true start and wrong start | `scripts/locate_eval.py` |
+| `eclipse_joint/` | **headline** real Eclipse Soundscapes sites, 4 h each: do the hours agree on the place | `scripts/eclipse_joint.py` |
+| `eclipse_more/` | 20 more Eclipse sites ranked by ADS-B prop traffic, then placed | `scripts/eclipse_more.py` |
+| `eclipse_pilot/` | pilot site list (no coordinates), heard passes, recorder offsets | `scripts/fetch_eclipse_audio.py` and early notebooks |
+| `likelihood_fit/` | the fitted laws read by `earshot/evidence.py` at import (do not move) | `scripts/fit_likelihoods.py`, `timing_error_law.py`, `chance_by_recording.py` |
+| `real_flybys/` | every aircraft tested at placed sites: found or not (data of the detection model) | `scripts/real_flybys.py` |
+| `detection_models/` | model selection for "is an aircraft at distance r found" on real flybys | `scripts/detection_models.py` |
+| `ab_law/` | A/B test: rendered vs real-flyby detection law, 14 sites | `scripts/ab_detection_law.py` |
+| `ab_law_alt292/` | same A/B with the law refitted on 292 flybys, 34 sites (read by `triage_model.py`, `site_failures.py`) | `scripts/ab_detection_law.py` |
+| `triage/` | which site-hours confirm, from ADS-B traffic | `scripts/triage_model.py` |
+| `site_failures/` | why whole Eclipse sites fail (clock, box, background) | `scripts/site_failures.py` |
+| `a2o_locate/`, `a2o_targeted/` | Australian Acoustic Observatory (exact clocks), first and traffic-targeted site-days | `scripts/a2o_locate.py`, `scripts/a2o_targeted.py` |
+| `youtube_eval/` | first batch of finished EarthCam streams | `scripts/youtube_eval.py` |
+| `youtube_nyc20/` | 20 streams of one New York railcam, helicopter tests | `scripts/youtube_eval.py --batch nyc20`, `youtube_heard.py` |
+| `exposure/`, `benchmark_v2.json` | where and how often prop aircraft pass close (CONUS map, dispersion counts) | `scripts/exposure_map.py`, `flyby_dispersion.py` |
+| `count_models/` | count models of close flybys (Poisson, NBD, ...) | `scripts/count_models.py` |
+| `timing_models/` | waiting time to the 1st / 3rd flyby (exponential, Weibull, ...) | `scripts/timing_models.py` |
+| `e5c/`, `e5c_runs` | the 10 rendered evaluation cases (truth JSON; audio re-rendered locally) | `scripts/synth_recording.py`, `render_e5_cases.py` |
+| `e5fit/` | 20 rendered cases used to fit the detection laws | `scripts/render_e5_cases.py --first 100` |
+| `rank_eval/` | verify on rendered cases, non-graded run | `scripts/rank_eval.py` |
+| `explain/` | per-flight breakdowns of chosen (place, start) pairs | `scripts/explain.py` |
+| `icao_types/` | aircraft type table check (read by `tests/test_icao_types.py`) | — |
+| `user_rec/`, `negatives/` | local only, ignored / untracked (private recordings, scratch) | — |
+
+## Archive (`archive/`, superseded; kept because `docs/` cite them)
+
+| Folder | What it was | Made by |
+|---|---|---|
+| `ab_law_alt/` | A/B with log r + altitude law on 116 flybys; superseded by `ab_law_alt292/` | `scripts/ab_detection_law.py` |
+| `rank_eval_real_law/`, `rank_eval_alt_law/`, `rank_eval_alt292/` | verify on rendered cases under each real-flyby law (the score keeps the rendered law) | `scripts/rank_eval.py` / `ab_detection_law.py` |
+| `locate_eval_real_law/`, `locate_eval_alt_law/`, `locate_eval_alt292/` | locate on rendered cases under each real-flyby law | `scripts/locate_eval.py` / `ab_detection_law.py` |
+| `e5h/` | 40 extra rendered cases from an earlier score version | earlier pipeline |
+| `eclipse_split/` | half-hour vs half-hour test, before `eclipse_joint` | removed `scripts/eclipse_split.py` (git history) |
+| `eclipse_locate/` | one `locate` CLI run on site 912 | `python -m earshot locate` |
+| `real_passes/` | early pass list and 5 km search at site 786 | earlier pipeline |
