@@ -102,7 +102,7 @@ def judge_claim(score_at, pos_tol=0.0, time_tol=0.0):
     return dict(verdict=label, p_value=p, score=best[0], n_hypotheses=len(lat), offset=list(best[1]), details=best[2])
 
 
-def rank_pvalue(stat, claim_stat, half_s=1800.0, gap_s=120.0, r_lo=2000.0, r_hi=12000.0, k=150, seed=0):
+def rank_pvalue(stat, claim_stat, half_s=1800.0, gap_s=120.0, r_lo=2000.0, r_hi=12000.0, k=150, seed=0, workers=1):
     """Probability, measured on this recording, that a wrong time or a wrong place fits as well as the claim.
 
     `stat(dx, dy, dt)` is the claim's statistic (best score over its lattice) recomputed with the whole claim
@@ -111,12 +111,25 @@ def rank_pvalue(stat, claim_stat, half_s=1800.0, gap_s=120.0, r_lo=2000.0, r_hi=
     recording has nothing to do with the claimed place and time, the claim is one more draw from the same pool, so
         p = (1 + number of wrong ones scoring at least as high) / (k + 1)
     is an exact p-value for each pool (a permutation test: no model, no fitted constant). The claim must beat
-    both pools: the larger of the two p is returned, with both. Smallest possible value 1 / (k + 1)."""
+    both pools: the larger of the two p is returned, with both. Smallest possible value 1 / (k + 1).
+
+    All random draws (wrong times and places) come from `seed` before any `stat` call, and results are kept in
+    input order, so the p-value is deterministic as long as `stat` is. With `workers` > 1 the k + k calls run on
+    a thread pool: `stat` must then be thread-safe and must not draw from shared state (e.g. a shared RNG), or
+    the result depends on thread scheduling. The default (workers=1) runs them in order on this thread."""
+    from concurrent.futures import ThreadPoolExecutor
     rng = np.random.default_rng(seed)
     dts = rng.uniform(gap_s, half_s, k) * rng.choice([-1.0, 1.0], k)
     rr, th = rng.uniform(r_lo, r_hi, k), rng.uniform(0, 2 * np.pi, k)
-    t_null = np.array([stat(0.0, 0.0, d) for d in dts])
-    p_null = np.array([stat(r * np.cos(q), r * np.sin(q), 0.0) for r, q in zip(rr, th)])
+    t_args = [(0.0, 0.0, float(d)) for d in dts]
+    p_args = [(float(r * np.cos(q)), float(r * np.sin(q)), 0.0) for r, q in zip(rr, th)]
+    if workers <= 1:
+        all_res = [stat(*args) for args in t_args + p_args]
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            all_res = list(pool.map(lambda args: stat(*args), t_args + p_args))
+    t_null = np.array(all_res[:k])
+    p_null = np.array(all_res[k:])
     pt = float((1 + np.sum(t_null >= claim_stat)) / (k + 1))
     pp = float((1 + np.sum(p_null >= claim_stat)) / (k + 1))
     return dict(p=max(pt, pp), p_time=pt, p_place=pp, k=k, best_wrong_time=float(t_null.max()), best_wrong_place=float(p_null.max()),
@@ -159,7 +172,8 @@ def verify(a) -> dict:
     L.GRADE = [np.array(v) for v in cal["z_found"]]  # ranked statistic: strong finds count for more
     stat = lambda mx, my, md: max(score_at(mx + px, my + py, md + pd_)[0] for px, py, pd_ in lat_pts)
     claim_stat = stat(0.0, 0.0, 0.0)
-    rk = dict(rank_pvalue(stat, claim_stat, k=k), claim=float(claim_stat))
+    # stat is deterministic (no random draws) and full_score only reads shared arrays: safe on threads
+    rk = dict(rank_pvalue(stat, claim_stat, k=k, workers=min(os.cpu_count() or 4, 8)), claim=float(claim_stat))
     L.GRADE = None
     if label != "contradicted":
         label = "supported" if (rk["p"] <= SUPPORT_P or p <= SUPPORT_P) and score > 0 else "undetermined"
