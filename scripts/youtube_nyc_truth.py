@@ -43,7 +43,7 @@ from earshot.loudness import Loudness  # noqa: E402
 BOX, COARSE, FINE, REFINE = 1500.0, 200.0, 50.0, 150.0
 OUT = Y.ROOT / "results/youtube_nyc20"
 NAMES = ("old", "fit", "truth")
-REFINE_F = Y.WORK / "truth_refine.json"  # stage-2 centres (offsets only; chosen from stage-1 maxima, not from truth)
+REFINE_F = lambda: Y.WORK / "truth_refine.json"  # stage-2 centres (offsets only; chosen from stage-1 maxima, not from truth)
 
 
 def offset(key):
@@ -67,7 +67,7 @@ def stage_points(stage):
     the stage-1 maxima (REFINE_F), heard and full_score each around their own."""
     if stage == 1:
         return grid(COARSE), grid(COARSE)
-    R = json.load(open(REFINE_F))
+    R = json.load(open(REFINE_F()))
     u = lambda cs: np.unique(np.round(np.vstack([grid(FINE, REFINE, c) for c in cs]), 1), axis=0)
     return u(R["heard"]), u(R["full_score"])
 
@@ -231,7 +231,7 @@ def cmd_refine(a):
         R["heard"].append(P[int(np.argmax(v))].tolist())
         P, v = score_map(locs, vids, pts=C)
         R["full_score"].append(P[int(np.argmax(v))].tolist())
-    json.dump(R, open(REFINE_F, "w"))
+    json.dump(R, open(REFINE_F(), "w"))
     print(R)
 
 

@@ -186,7 +186,23 @@ on 250-800 Hz rotor lines, and tonal thresholds set at 5 % false alarm at random
 452 of 1,224 low passes (36.9 %, null 12.4 %; props 38.6 % vs 8.8 %, helicopters 36.7 % vs 13.7 %): 300 above chance,
 against 124 for the old detectors on the same passes (16.5 %, null 6.4 %). The rotor-line test alone hears 22 % of
 helicopters (null 3.5 %). So more heard passes per stream hour (about 1.6 above chance), which makes downloading
-more streams of this camera worthwhile for a labelled set. Related work: AircraftWitness (arXiv 2611.08791) measures how often this kind
+more streams of this camera worthwhile for a labelled set. True position (user-identified from the video and a map, ~20-30 m; exact value only in
+`data/youtube/cams.json`; first guess 334 m off, the 333 m acoustic fit 87 m off; `scripts/youtube_nyc_truth.py`,
+`results/youtube_nyc20/truth_*.json`). Heard at truth, leave-one-hour-out clock, any detector: 507 of 1,230 low passes
+(41 %, null 13 %, 347 above chance) against 434 (262 above) at the first guess and 499 (335) at the fit; helicopters 349 of
+850 (227 above, first guess 148), props 142 of 335 (110, first guess 106). By slant at truth: < 500 m 83 % (null 9 %),
+0.5-1 km 50 % (16 %), 1-1.5 km 44 % (12 %), 1.5-2 km 23 % (12 %), 2-3 km 19 % (13 %). Localisation against truth (box
++-1.5 km around the first guess, 200 m grid then 50 m around each maximum, truth not used): the heard-vs-null contrast
+lands 26 m (even streams) and 206 m (odd streams) from truth, 206 m on all 20; the repo full_score 139 m / 223 m, 81 m on
+all 20. The same fits with the clock moved +-2 h land 220-2,300 m off (a random point in the box: median 1,200 m). Per
+stream (200 m grid): median 308 m (contrast) and 499 m (full_score), 7 and 8 of 20 under 300 m; nulls 1,388 m and
+1,981 m. So 20 streams of this camera locate it to about 100-200 m; one stream does not. Clock: the GLEX jet pass
+(81zxtE82Eik hour 7) has its best curve shift at -3 s at truth, at the fit and -4 s at the first guess (f0 fitted per
+position, 723-755 Hz, z ~4): the offset is in the clock, not the position. A CRJ9 engine tone (~388 Hz) is heard
+on 61 low close passes (z > 4 and above both +-2 h nulls; `scripts/youtube_nyc_jets.py`,
+`results/youtube_nyc20/jet_residuals_summary.json`): residual median -2 s, median absolute deviation 1 s, at truth
+and at the fit alike. Per stream most streams sit at -2 to -4 s; three sit at +5, +11 and -16 s, i.e. their
+leave-one-hour-out clocks (16 s step) are off by that much. Related work: AircraftWitness (arXiv 2611.08791) measures how often this kind
 of locating works; this project focuses on the decisions built on it.
 
 ## Limits

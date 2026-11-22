@@ -1,0 +1,163 @@
+{
+ "truth_offset_from_old_m": 334,
+ "grid": "stage 1: 200 m over +-1500 m around the old guess; stage 2: 50 m over +-150 m around each stage-1 maximum (per statistic, half and all; truth not used). Fit = maximum (centroid of ties) over both stages; nulls and per-stream fits on the stage-1 grid only (stage 2 sits near the true-clock maxima)",
+ "even_streams": {
+  "heard": {
+   "dx_m": 100,
+   "dy_m": -300,
+   "error_m": 26,
+   "ties": 1
+  },
+  "heard_coarse": {
+   "dx_m": 100,
+   "dy_m": -300,
+   "error_m": 26,
+   "ties": 1
+  },
+  "heard_null_m2h": {
+   "dx_m": -500,
+   "dy_m": -900,
+   "error_m": 823,
+   "ties": 1
+  },
+  "heard_null_p2h": {
+   "dx_m": 100,
+   "dy_m": 1100,
+   "error_m": 1422,
+   "ties": 1
+  },
+  "full_score": {
+   "dx_m": -50,
+   "dy_m": -350,
+   "error_m": 139,
+   "ties": 1
+  },
+  "full_score_coarse": {
+   "dx_m": -100,
+   "dy_m": -300,
+   "error_m": 188,
+   "ties": 1
+  },
+  "full_score_null_p2h": {
+   "dx_m": -1500,
+   "dy_m": 1300,
+   "error_m": 2269,
+   "ties": 1
+  }
+ },
+ "odd_streams": {
+  "heard": {
+   "dx_m": 200,
+   "dy_m": -150,
+   "error_m": 206,
+   "ties": 1
+  },
+  "heard_coarse": {
+   "dx_m": 300,
+   "dy_m": -100,
+   "error_m": 308,
+   "ties": 1
+  },
+  "heard_null_m2h": {
+   "dx_m": -700,
+   "dy_m": 1300,
+   "error_m": 1803,
+   "ties": 1
+  },
+  "heard_null_p2h": {
+   "dx_m": 100,
+   "dy_m": -100,
+   "error_m": 223,
+   "ties": 1
+  },
+  "full_score": {
+   "dx_m": 100,
+   "dy_m": -100,
+   "error_m": 223,
+   "ties": 1
+  },
+  "full_score_coarse": {
+   "dx_m": 100,
+   "dy_m": -100,
+   "error_m": 223,
+   "ties": 1
+  },
+  "full_score_null_p2h": {
+   "dx_m": -1300,
+   "dy_m": 1500,
+   "error_m": 2290,
+   "ties": 1
+  }
+ },
+ "all": {
+  "heard": {
+   "dx_m": 200,
+   "dy_m": -150,
+   "error_m": 206,
+   "ties": 1
+  },
+  "heard_coarse": {
+   "dx_m": 100,
+   "dy_m": -300,
+   "error_m": 26,
+   "ties": 1
+  },
+  "heard_null_m2h": {
+   "dx_m": -700,
+   "dy_m": 1300,
+   "error_m": 1803,
+   "ties": 1
+  },
+  "heard_null_p2h": {
+   "dx_m": 100,
+   "dy_m": 300,
+   "error_m": 622,
+   "ties": 1
+  },
+  "full_score": {
+   "dx_m": 50,
+   "dy_m": -250,
+   "error_m": 81,
+   "ties": 1
+  },
+  "full_score_coarse": {
+   "dx_m": 100,
+   "dy_m": -100,
+   "error_m": 223,
+   "ties": 1
+  },
+  "full_score_null_p2h": {
+   "dx_m": -1300,
+   "dy_m": 1500,
+   "error_m": 2290,
+   "ties": 1
+  }
+ },
+ "per_stream_coarse": {
+  "heard_error_m": {
+   "median": 308.0,
+   "p25": 147.5,
+   "p75": 873.25,
+   "under_300m": 7
+  },
+  "heard_null_error_m": {
+   "median": 1388.0,
+   "p25": 779.75,
+   "p75": 1623.75,
+   "under_300m": 0
+  },
+  "full_score_error_m": {
+   "median": 499.0,
+   "p25": 188.0,
+   "p75": 1509.0,
+   "under_300m": 8
+  },
+  "full_score_null_error_m": {
+   "median": 1980.5,
+   "p25": 1668.75,
+   "p75": 2131.0,
+   "under_300m": 0
+  }
+ },
+ "random_point_median_error_m": 1200
+}
