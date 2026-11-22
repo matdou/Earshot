@@ -55,7 +55,6 @@ def site_covariates(site):
         return json.load(open(f))
     import eclipse_joint as J
     import real_flybys as RF
-    from earshot.adsb import engine_class
     clock = json.load(open(ROOT / f"results/eclipse_joint/ESID_{site:04d}.json"))["clock_s"]
     J.P.clear()
     J.load_pieces(site)

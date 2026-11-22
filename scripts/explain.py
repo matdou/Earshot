@@ -20,7 +20,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from earshot.locate import (C, EDGE_S, PROP_R, Z_FOUND, calibrate_chance, flight_zs, jet_score,  # noqa: E402
+from earshot.locate import (C, EDGE_S, PROP_R, calibrate_chance, flight_zs, jet_score,  # noqa: E402
                             prop_evidence, trim)
 from earshot import evidence as ev  # noqa: E402
 from earshot.adsb import engine_class, flights  # noqa: E402
