@@ -410,6 +410,8 @@ _SEL = {}
 
 
 def _sel(k, clock):
+    """Pieces overlapping hour k (+-10 min) at this clock. Segments are per stream here (P["props"], with their time
+    bounds in P["ps"]); p = P[k] only gives the hour's start and length (a2o_locate keeps segments per hour instead)."""
     key = (k, round(clock, 1))
     if key not in _SEL:
         if len(_SEL) > 2000:
