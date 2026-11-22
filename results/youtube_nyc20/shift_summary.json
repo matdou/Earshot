@@ -1,0 +1,71 @@
+{
+ "rule": "Heard count on the nyc20 batch at the TRUE camera position, before vs after a per-stream clock correction.\n\nCorrection (on top of the leave-one-hour-out clock, youtube_heard.loho_clocks): the median jet residual of the stream\n(results/youtube_nyc20/jet_residuals_truth.csv, kept passes: z > 4 and > both +-2 h nulls + 1) where it has >= 3\nkept passes, else -2 s. Positive residual = sound later than predicted, so start -> start - residual.\n\nPasses: low (alt <= Y.LOW_M) close (slant < 1.5 km) props / rotors (tonal_lo / tonal_hi, youtube_heard.ztest) and jets\n(youtube_nyc_jets ridge z at the fixed shift). Heard: max z > 4 (both nulls not used: quick pass).\nOutput: results/youtube_nyc20/shift_passes.csv (offsets-free rows), shift_summary.json. Audio decoded in memory only.\n\nUsage: NUMBA_NUM_THREADS=1 python -I scripts/youtube_nyc_shift.py [--procs 4]\n",
+ "shifts_s": {
+  "7e7nSJuHBOs": -2.0,
+  "YmNCtnoFoOw": -2.0,
+  "WXXWgqXGh80": -2.0,
+  "oViqSIo9R9I": 4.0,
+  "HT4K_o6nVmw": -3.0,
+  "8T09L-yeISc": -2.0,
+  "HYJZpGmovAg": -3.5,
+  "4gq9INIBzxY": -1.0,
+  "5kSErhrSFgw": -2.0,
+  "i5YOT6IThCA": -12.0,
+  "TymyfwcxH5o": -2.0,
+  "DL7GYms_1Cw": -3.0,
+  "81zxtE82Eik": -4.0,
+  "4x83QGldqrk": 5.0,
+  "499Q1uZbyag": -2.0,
+  "k-XQXPJuGhY": -3.5,
+  "dpeogq3Rifs": -3.0,
+  "BL8YNqKGkt0": -2.5,
+  "p7W_DvbgolA": -2.0,
+  "VX7DFuaVy4Q": -3.0
+ },
+ "heard": {
+  "before": {
+   "jet": {
+    "passes": 1859,
+    "heard": 215
+   },
+   "other": {
+    "passes": 27,
+    "heard": 1
+   },
+   "prop": {
+    "passes": 193,
+    "heard": 71
+   },
+   "rotor": {
+    "passes": 700,
+    "heard": 136
+   },
+   "all": {
+    "passes": 2779,
+    "heard": 423
+   }
+  },
+  "after": {
+   "jet": {
+    "passes": 1855,
+    "heard": 272
+   },
+   "other": {
+    "passes": 27,
+    "heard": 3
+   },
+   "prop": {
+    "passes": 193,
+    "heard": 73
+   },
+   "rotor": {
+    "passes": 700,
+    "heard": 136
+   },
+   "all": {
+    "passes": 2775,
+    "heard": 484
+   }
+  }
+ }
+}
