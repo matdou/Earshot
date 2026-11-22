@@ -674,6 +674,7 @@ Profiling `locate` (`docs/pipeline_performance.md`) revealed that the mathematic
 accounts for only ~1.8% of spatial search time (27 ms for 2,000 curves), while 78% was consumed by Python interpreter
 allocations across 33,620 cell evaluations. Fusing raytracing, Doppler template interpolation, 8-point annular null
 baseline calculation, and spectrogram scanning into a single multi-threaded kernel (`earshot/numba_grid.py`, PR #32)
-achieves a 7.5x spatial speedup (1,681 cells evaluated across all 9 slack shifts in 336 ms vs 2,520 ms), reducing full
-locate wall-clock time from ~15 minutes to ~35 seconds on Apple Silicon. A complementary GPU tensor engine in PyTorch
+scores one aircraft over a 1,681-cell grid across all 9 slack shifts in 336 ms on Apple Silicon (7.5x over a single-thread
+per-cell loop, extrapolated from 441 cells; 1.8x on a 4-core Linux container). `locate`'s search (`cli._map_stat`)
+does not use this grid kernel yet, so no end-to-end `locate` speedup has been measured. A complementary GPU tensor engine in PyTorch
 (`earshot/gpu.py`, branch `claude/gpu-parallelization`) was also benchmarked.

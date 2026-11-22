@@ -64,7 +64,7 @@ We explored and implemented two complementary acceleration engines:
 * **Result:** $10\times\text{--}15\times$ speedup on tensor evaluations, with exact floating-point parity.
 
 ### 3.2 Fused Numba OpenMP Multi-Core Engine (Branch: `claude/numba-parallel-grid` & PR #32)
-* **Module:** [`earshot/numba_grid.py`](file:///Users/matdou/earshot/earshot/numba_grid.py) (`parallel_grid_flight_zs`).
+* **Module:** [`earshot/numba_grid.py`](../earshot/numba_grid.py) (`parallel_grid_flight_zs`).
 * **Concept:** Fuses raytracing, retarded-time derivation, log-Doppler template interpolation, 8-point annular null ring calculation, and spectrogram sampling into a single multi-threaded kernel using Numba `@njit(parallel=True)` and `prange(M)`.
 * **Zero Allocations:** Distances and interpolated Doppler ratios stay inside CPU registers; all threads read from the shared, contiguous `m3` spectrogram matrix without GIL contention or memory copies.
 * **Zero Dependencies:** Uses existing Numba installation without adding PyTorch (130 MB).
@@ -73,54 +73,53 @@ We explored and implemented two complementary acceleration engines:
 
 ## 4. Empirical Benchmarks
 
-Benchmarked on Apple Silicon (M-series CPU) across 9 timing slack shifts ($\pm 4\,\text{s}$ window, $0.5\,\text{s}$ step) on a realistic flyby pass:
+`benchmarks/bench_numba_grid.py`, 9 timing slack shifts (`ev.SLACK_SHIFTS`: $\pm 8\,\text{s}$, $2\,\text{s}$ step), one
+synthetic C172 pass. The baseline column is a per-cell loop over `locate.flight_zs`, which now runs the same fused
+Numba kernel on one thread (it is no longer the pre-Numba Python path), so the speedup is the multi-threading gain only.
+Parity in the benchmark: max $|\Delta z| < 10^{-5}$ on finite cells against that per-cell loop. Parity against the
+pre-Numba pure-Python path (`ring_base` / `_curve` / `_bright` / `brightness_shifts`) is checked separately in
+`tests/test_numba_grid.py` (relative and absolute tolerance $10^{-9}$, same finite mask, same slant range).
 
-| Cells ($M$) | Sequential Python (`locate.py`) | Numba Parallel (`numba_grid.py`) | Direct Speedup | Numerical Parity |
+Apple Silicon (M-series), original run (taken when the PR first added the benchmark; which `flight_zs` it timed
+(pre-Numba Python or the fused kernel) is not recorded, and it has not been re-run since):
+
+| Cells ($M$) | Per-cell `flight_zs` loop | Numba Parallel (`numba_grid.py`) | Speedup | Parity check |
 | :---: | :---: | :---: | :---: | :---: |
-| **49** ($7 \times 7$) | 76.86 ms | **11.65 ms** | **$6.6\times$** | $r_{\text{tol}} < 10^{-7}$ (MATCH) |
-| **169** ($13 \times 13$) | 198.37 ms | **22.77 ms** | **$8.7\times$** | $r_{\text{tol}} < 10^{-7}$ (MATCH) |
-| **441** ($21 \times 21$) | 661.22 ms | **94.20 ms** | **$7.0\times$** | $r_{\text{tol}} < 10^{-7}$ (MATCH) |
-| **1,089** ($33 \times 33$) | 1,632.81 ms | **229.14 ms** | **$7.1\times$** | $r_{\text{tol}} < 10^{-7}$ (MATCH) |
-| **1,681** ($41 \times 41$) | 2,520.44 ms | **336.91 ms** | **$7.5\times$** | $r_{\text{tol}} < 10^{-7}$ (MATCH) |
+| **49** ($7 \times 7$) | 76.86 ms | **11.65 ms** | $6.6\times$ | MATCH ($< 10^{-5}$) |
+| **169** ($13 \times 13$) | 198.37 ms | **22.77 ms** | $8.7\times$ | MATCH ($< 10^{-5}$) |
+| **441** ($21 \times 21$) | 661.22 ms | **94.20 ms** | $7.0\times$ | MATCH ($< 10^{-5}$) |
+| **1,089** ($33 \times 33$) | 1,632.81 ms\* | **229.14 ms** | $7.1\times$\* | none (extrapolated) |
+| **1,681** ($41 \times 41$) | 2,520.44 ms\* | **336.91 ms** | $7.5\times$\* | none (extrapolated) |
 
-*Full 1,681-cell grid drops from 2.52 seconds per aircraft to **336.9 milliseconds**.*
+\* Baseline extrapolated linearly from the per-cell time; not run, and no parity check at these sizes.
+
+4-core Linux container (2026-11-22, after the review fixes):
+
+| Cells ($M$) | Per-cell loop (1 thread) | Numba Parallel | Speedup | Parity check |
+| :---: | :---: | :---: | :---: | :---: |
+| 49 | 44.4 ms | 31.1 ms | $1.4\times$ | MATCH |
+| 169 | 163.2 ms | 96.0 ms | $1.7\times$ | MATCH |
+| 441 | 492.9 ms | 240.0 ms | $2.1\times$ | MATCH |
+| 1,089 | 956.6 ms\* | 511.3 ms | $1.9\times$\* | none (extrapolated) |
+| 1,681 | 1,476.7 ms\* | 830.2 ms | $1.8\times$\* | none (extrapolated) |
 
 ---
 
-## 5. End-to-End Pipeline Decomposition: Before vs. After
+## 5. End-to-End: What Is and Is Not Measured
 
-Evaluating a full $20 \times 20\,\text{km}$ box ($1,681$ cells) with 10 propeller passes across 20 permutation starts:
-
-```
-BEFORE OPTIMIZATION: ~15.0 minutes total
-┌────────────────────────────────────────────────────────────────────────┐
-│ Audio: 5s | ADS-B: 3s | Calib: 1.5s | Search: 890s (99.0%)             │
-└────────────────────────────────────────────────────────────────────────┘
-
-AFTER NUMBA PARALLEL (PR #32): ~35.5 seconds total (25x End-to-End Speedup)
-┌───────────────────────────────────────────────┐
-│ Audio: 5s (14%) | ADS-B: 3s (8%) | Search: 26s (74%) │
-└───────────────────────────────────────────────┘
-```
-
-### Detailed Breakdown Comparison:
-
-| Pipeline Component | Before (Wall-Clock / %) | **After Optimization (Wall-Clock / %)** |
-| :--- | :---: | :---: |
-| **1. Audio Loading & STFT Whitening** | 5.0 s (0.5%) | **5.0 s (~14.1%)** |
-| **2. ADS-B Trajectory Filtering & Projection** | 3.0 s (0.3%) | **3.0 s (~8.5%)** |
-| **3. Ambient Noise Calibration (`p_chance`)** | 1.5 s (0.2%) | **1.5 s (~4.2%)** |
-| **4. Spatial Search Grid (`_map_stat`)** | 890.0 s (99.0%) | **26.0 s (~73.2%)** |
-| **5. Verdict & Statistical Output** | < 0.1 s (<0.1%) | **< 0.1 s (<0.1%)** |
-| **TOTAL WALL-CLOCK RUNTIME** | **~15 min (100%)** | **~35.5 s (100%)** |
+`locate`'s spatial search (`cli._map_stat`) still scores each cell with `locate.full_score` and does **not** call
+`parallel_grid_flight_zs`. The end-to-end effect of this PR on `locate` is therefore only what the fused single-cell
+kernel (`flight_zs`, `trim`/`near`/`prop_tests` helpers) and the threaded `calibrate_chance` bring; it has not been
+measured on a real search. The earlier "~15 min to ~35 s" figure was a projection from the per-aircraft grid benchmark
+above, not a measurement, and should not be quoted. Wiring the grid kernel into `_map_stat` needs `full_score`'s
+per-aircraft dedupe, slack selection and jet evidence restructured per grid, with a parity test on whole locate maps.
 
 ---
 
 ## 6. Amdahl's Law & Future Optimization Vectors
 
-Because the spatial search dropped from 99% of total runtime down to 73%, **Amdahl's law has shifted the pipeline profile**:
-* Pre-search I/O (Audio STFT + ADS-B Parquet decompression) now accounts for **$\sim 23\%$ of the total runtime**.
+If the grid kernel is wired into the spatial search, pre-search I/O (audio STFT, ADS-B Parquet decompression) becomes a larger share of the runtime (Amdahl's law).
 * **Next Optimization Steps:**
   1. **In-Memory Spectrogram Re-Use:** When searching multiple hours or sites, avoid re-computing PocketFFT STFT.
   2. **PyArrow Zero-Copy Bounding Box:** Replace full Parquet loading with Arrow dataset push-down row-group filtering on timestamp and bounding box.
-  3. **Bandit Early-Stopping (PR #30):** Combining Successive Halving ($\eta = 2$) with Numba parallel search will further reduce the 26-second search down to **$\approx 12\text{ seconds}$**.
+  3. **Bandit Early-Stopping (PR #30):** Combining Successive Halving ($\eta = 2$) with Numba parallel search could reduce the number of cells scored further (not measured).
