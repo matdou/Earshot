@@ -103,7 +103,7 @@ def flight_zs(sp, logpow, seg, O, start, base=None, shifts=None):
         f0 = np.arange(rng[0] * 0.85, rng[1] * 1.15, 0.5) if rng else np.arange(50.0, 300.0, 0.5)
         zs, rmin, mean_r, sd_r = numba_flight_zs_single(
             S, te, O_arr, float(start), sp_t0, sp_t_last, sp_dt, sp_nt,
-            m3, f0, f_first, df, shifts_frames, C, 1500.0, 2,
+            m3, f0, f_first, df, shifts_frames, C, 1500.0, SD_FLOOR, 2,
         )
         return zs, float(rmin), (float(mean_r), float(sd_r), f0)
 
