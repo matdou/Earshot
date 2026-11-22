@@ -1,6 +1,6 @@
 # Eclipse Soundscapes Ground-Truth Pilot Summary (T4)
 
-## 1. Site Selection & Recording Characteristics (`results/eclipse_pilot/sites.csv`)
+## 1. Site Selection & Recording Characteristics (`data/eclipse_pilot/sites.csv`, local only: volunteer coordinates are not published)
 
 We selected **20 sites** across **8 US states** (`IL`, `MA`, `ME`, `MO`, `NY`, `OH`, `TX`, `VA`) from the NASA Eclipse Soundscapes 2024 dataset (`eclipsesoundscapes` Zenodo community), all satisfying:
 - `upload_issue` empty

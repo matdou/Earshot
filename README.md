@@ -26,7 +26,7 @@ aircraft sound) and, with hours of audio rather than minutes, on real public rec
 ## The two questions
 
 ```bash
-python -m earshot verify recording.m4a day.parquet --lat 32.72799 --lon -96.72247 --time 2025-07-15T21:13:59Z
+python -m earshot verify recording.m4a day.parquet --lat 32.73 --lon -96.72 --time 2025-07-15T21:13:59Z
 python -m earshot locate recording.m4a day.parquet --near 32.78 -96.80 --radius-km 5 --time 2025-07-15T21:13:59Z
 ```
 

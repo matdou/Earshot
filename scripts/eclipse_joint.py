@@ -40,7 +40,7 @@ from earshot.loudness import Loudness  # noqa: E402
 from earshot.terrain import elevation  # noqa: E402
 
 P = {}  # the pieces (set before the pool forks)
-PILOT_SITES = "results/eclipse_pilot/sites.csv"
+PILOT_SITES = "data/eclipse_pilot/sites.csv"  # volunteer coordinates: local only, not in git
 MORE_SITES = "data/eclipse_more/sites.csv"  # sites added by scripts/eclipse_more.py (coordinates: not in git)
 
 

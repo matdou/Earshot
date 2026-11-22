@@ -146,7 +146,7 @@ def main():
     ap.add_argument("--tag", default="1h", help="suffix of the files written (use e.g. 4h with --seconds 14400)")
     ap.add_argument("--out", default="data/eclipse_pilot")
     a = ap.parse_args()
-    sites = pd.read_csv("results/eclipse_pilot/sites.csv")
+    sites = pd.read_csv("data/eclipse_pilot/sites.csv")  # coordinates: local only
     want = ({int(x) for x in a.sites.split(",")} if a.sites else
             {int(s.split("_")[1]) for s in pd.read_csv("results/eclipse_pilot/passes.csv").site.unique()})
     os.makedirs(a.out, exist_ok=True)
