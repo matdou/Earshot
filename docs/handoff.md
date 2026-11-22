@@ -30,7 +30,7 @@ probability models (ORCS E4200: count, timing and choice models, A/B tests and b
   located (chicago, p = 0.05, score 7.3 against 7.2; expected rate 1 in 20). 1-10 min per search on 4 cores.
 - Real public recordings (Eclipse Soundscapes, 14 sites, 4 h each): 5 placed, 4 of them within 500 m of the
   volunteers' coordinates; 921 two hours of four; 8 not placed and nothing claimed (`docs/data_science.md` 4.8).
-- Speed: one place and start scored in 0.14 s on one core (0.42 s before the kernel; same values). Fused Numba parallel grid search (`earshot/numba_grid.py`, PR #32) evaluates the full 1,681-cell grid across all slack shifts in 336 ms (7.5x speedup), bringing full locate wall-clock time from ~15 min down to ~35 s (`docs/pipeline_performance.md`).
+- Speed: one place and start scored in 0.14 s on one core (0.42 s before the kernel; same values). Fused Numba parallel grid search (`earshot/numba_grid.py`, PR #32) scores one aircraft over a 1,681-cell grid across all slack shifts in 336 ms on Apple Silicon (7.5x over one thread, extrapolated); `locate` does not use it yet, so no end-to-end speedup is measured (`docs/pipeline_performance.md`).
 
 ## Course fit (ORCS E4200): one decision question per topic
 | Topic | Question here | Models to compare | Data | State |
