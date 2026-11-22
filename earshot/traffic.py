@@ -7,7 +7,6 @@ import numpy as np
 import pandas as pd
 
 FT = 0.3048
-KT = 0.514444
 R_EARTH = 6371000.0
 
 

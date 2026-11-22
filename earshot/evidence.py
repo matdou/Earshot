@@ -61,7 +61,6 @@ TIME_B = _timing_law()
 TIME_SLACK = 2.0 * TIME_B
 SLACK_STEP = 2.0
 SLACK_SHIFTS = np.arange(-np.floor(TIME_SLACK / SLACK_STEP), np.floor(TIME_SLACK / SLACK_STEP) + 1) * SLACK_STEP
-SIGMA_T = TIME_B  # kept for callers: the jet kernel scale (Laplace b)
 
 
 def _shift_weights(shifts=SLACK_SHIFTS, b=TIME_B, step=SLACK_STEP):
@@ -227,8 +226,3 @@ def prop_llr_each(found, r, p_chance=None, alt=None):
     lr_s = np.where(f, ph / pc, (1 - ph) / (1 - pc))
     llr = np.log((lr_s * SHIFT_W[None, :]).sum(1) + SHIFT_W_OUT)
     return np.where(ph[:, 0] > pc[:, 0], llr, 0.0)
-
-
-def prop_llr_marginal(found, r, p_chance=None):
-    """Sum over aircraft of prop_llr_each."""
-    return float(prop_llr_each(found, r, p_chance).sum())

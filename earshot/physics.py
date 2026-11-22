@@ -81,11 +81,3 @@ def straight_track(v: float, h: float, offset: float, duration: float, dt: float
     y = y - offset * np.sin(h0)
     z = h + climb * te
     return te, np.stack([x, y, z], 1)
-
-
-def enu_from_latlon(lat, lon, alt_m, lat0, lon0):
-    """Small-area equirectangular projection, adequate within ~300 km for this purpose."""
-    R = 6371000.0
-    x = np.deg2rad(lon - lon0) * R * np.cos(np.deg2rad(lat0))
-    y = np.deg2rad(lat - lat0) * R
-    return np.stack([x, y, alt_m], -1)

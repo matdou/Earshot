@@ -6,7 +6,6 @@ Note: this is a terrain model (not a surface model), so buildings and trees are 
 """
 from __future__ import annotations
 
-import io
 import os
 import urllib.request
 
