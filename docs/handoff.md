@@ -1,5 +1,12 @@
 # Handoff (for the next session)
 
+## Start here (new team members)
+1. `../README.md`: what Earshot is, install, tests, the two commands, headline results.
+2. `README.md` in this folder: which doc is which. `../results/README.md` and `../scripts/README.md`: what each folder and script is.
+3. Below: the detailed state and history. "Numbers" and "Running things" are the most useful sections;
+   "Next steps" is a long chronological log (newest updates at the end).
+4. Rules: no audio, ADS-B data or site coordinates in git; `python -m pytest -q` before pushing (`../CONTRIBUTING.md`).
+
 State on 2026-11-21 (YouTube batch 2); earlier sections as of 2026-11-12. Everything is committed on branch `claude/keen-johnson-npwf7r`.
 
 ## Goal

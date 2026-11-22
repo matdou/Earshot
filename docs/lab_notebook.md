@@ -1,0 +1,210 @@
+# Earshot: detailed results (former README)
+
+This was the project README until 2026-11-22. It is kept as the detailed, chronological account of the
+method and results; the short newcomer README is now `../README.md`. Paths are relative to the repo root.
+
+Find out where an outdoor recording was made, from the aircraft you can hear in it.
+
+Aircraft broadcast their position every second (ADS-B), and the archives are public. A propeller plane or a
+helicopter passing by leaves a falling tone in a recording (Doppler); a jet leaves a bump in loudness. For any
+candidate place and start time, the archived flight tracks say which tones and bumps the recording should contain,
+and when. Earshot scores how well the recording fits, and counts on the recording itself how often a wrong place
+or a wrong time would fit as well.
+
+## Goal
+
+**Given a recording and the time it started, say whether it was made at a claimed place, or find the place inside
+a box of a few kilometres, with a p-value measured on that recording, from public data only.**
+
+| The pipeline must be | Meaning | Where it stands |
+|---|---|---|
+| honest | a false claim is supported at most 5 % of the time | 3 % (9 of 300 false claims, rendered recordings) |
+| performant | true claims are supported, places are found | rendered: 10 of 10 true claims supported, 10 of 10 places found (median error 152 m); real: 5 of 14 public sites placed with four hours of audio |
+| quick | minutes on a laptop | a 10 x 10 km search with its p-value takes 1 to 10 minutes on 4 cores (median 2.5); one place and start is scored in 0.14 s |
+| data based | every number in the score is a distribution fitted on data, with its sample and its script | the five below |
+
+Status: research prototype. It works on rendered recordings (real traffic, real background noise, simulated
+aircraft sound) and, with hours of audio rather than minutes, on real public recordings.
+
+## The two questions
+
+```bash
+python -m earshot verify recording.m4a day.parquet --lat 32.73 --lon -96.72 --time 2025-07-15T21:13:59Z
+python -m earshot locate recording.m4a day.parquet --near 32.78 -96.80 --radius-km 5 --time 2025-07-15T21:13:59Z
+```
+
+- **verify**: the claimed place and time are scored, then 150 wrong times at that place and 150 wrong places at
+  that time. p is the share that fit at least as well. Answers `SUPPORTED`, `CONTRADICTED` or `UNDETERMINED`.
+- **locate**: every place of a grid over the box is scored and the best one refined; the same search is then run
+  at 19 wrong start times. p is the share of wrong starts whose best place fits at least as well. Answers
+  `LOCATED` or `NO MATCH`.
+
+If the recording had nothing to do with the place and time, the claim would be one more draw from the pool of
+wrong ones, so p is exact: a permutation test, with no fitted constant and no count of hypotheses. The smallest
+p is 1 / (number of wrong ones + 1).
+
+## The model: five distributions
+
+The score of a place and start is a sum of log likelihood ratios, one per aircraft that the tracks put in range
+(`earshot/locate.py` `full_score`, `earshot/evidence.py`). Each ratio is built from measured distributions:
+
+| What | Law | Fitted on | Script |
+|---|---|---|---|
+| Is a propeller aircraft at distance r found? | logistic in log r: 0.92 up to 2 km, 0.47 at 4 km, 0.04 at 6 km | 110 rendered flybys | `scripts/fit_likelihoods.py` |
+| Does a jet at distance r make a loudness peak? | logistic in log r: 0.83 up to 1 km, 0.45 at 2 km, 0.07 at 5 km | 272 rendered flybys | `scripts/fit_likelihoods.py` |
+| How far is a heard flyby from its track time? | Laplace, scale 5.0 s (beats normal and Student t by AIC) | 29 real flybys | `scripts/timing_error_law.py` |
+| How often does the test fire on a wrong flight? | binomial rate per distance band, exact 95 % upper limit, measured on the recording being scored (it varies by a factor 0.2 to 9 between recordings) | 600+ wrong hypotheses per recording | `earshot.locate.calibrate_chance`, `scripts/chance_by_recording.py` |
+| How well does a wrong time or place fit? | empirical, by permutation on the recording | 19 to 300 wrong hypotheses per question | `earshot/cli.py` |
+
+Two more describe where the method can work at all: how many propeller aircraft pass within 2.5 km of a place
+per half hour (about 4 % of the US has at least one; `scripts/exposure_map.py`), and whether those counts are
+Poisson (`scripts/flyby_dispersion.py`).
+
+## Results
+
+**Rendered recordings** (10 US regions, 30 minutes each, truth known).
+
+- verify (`scripts/rank_eval.py --grade`, `results/rank_eval_grade/`): 10 of 10 true claims supported, each at
+  the smallest p the test can give; 9 of 300 false claims supported (3 %; allowed 5 %).
+- locate (`scripts/locate_eval.py`, `results/locate_eval/`): 10 of 10 located at the true start, 71 to 711 m
+  from the truth (median 152 m, 9 of 10 within 350 m); at a wrong start, 9 of 10 answer `NO MATCH` and 1 is
+  falsely located (p = 0.05, the rate the test allows). A search takes 1 to 10 minutes on 4 cores (median 2.5).
+
+**Real public recordings** (Eclipse Soundscapes, AudioMoth recorders, 2024-04-08; `docs/data_science.md` 4.8).
+Their coordinates are typed in by volunteers and can be kilometres off, so the test is internal: a recorder does
+not move, and a place chosen from three hours must fit the fourth, which hears other flybys. All 14 sites of the
+pilot, four hours each, a 10 x 10 km box around the reported coordinates. A site counts as placed when that holds
+for at least three of its four hours (by luck: about 1 site in 2,000):
+
+| Site | Heard | Best place of the four hours | The place chosen without an hour, ranked by that hour among 1,681 places |
+|---|---|---|---|
+| 912 | propeller aircraft | 100 m from the reported coordinates | best 0.1-0.6 %, three hours of four (four of four with the grid centred 1.5 km away) |
+| 756 | propeller aircraft, jets | on the reported coordinates (to 250 m) | best 0.5-0.7 %, three hours of four |
+| 917 | propeller aircraft | on the reported coordinates (to 250 m) | best 0.3-0.8 %, three hours of four |
+| 910 | propeller aircraft, a helicopter | 500 m from the reported coordinates | best 0.1-0.3 %, three hours of four |
+| 755 | jets | 2.25 km from the reported coordinates; the four leave-one-out places within 354 m | best 0.4-2.6 %, four hours of four |
+| 921 | propeller aircraft, most of them missed | 250 m from the reported coordinates; not counted as placed | best 0.2 %, two hours of four |
+| 8 others | little or nothing | not placed, and nothing claimed | hours do not confirm one another |
+
+**More sites** (`scripts/eclipse_more.py`, `results/eclipse_more/`). The 98 other sites of the dataset were ranked
+by propeller traffic within 3 km, from ADS-B alone, and the 20 busiest run the same way: 7 more placed. With
+them, 292 real flybys at 13 sites (70 found) feed the search for the detection model
+(`scripts/detection_models.py`, leave-one-site-out likelihood): distance and altitude carry it; aircraft type,
+speed, background level and site effects add nothing measurable yet.
+
+**A/B test of the detection law** (`scripts/ab_detection_law.py`, `results/ab_law/`). On 116 real flybys at six
+of these sites the law fitted on rendered audio has log-likelihood -108.5; a logit in log r fitted on them has
+-61.4 (0.62 at 1 km, 0.39 at 2 km, 0.12 at 6 km), and adding altitude -52.8 (`scripts/detection_models.py`).
+Rerunning the 14 sites with the real law, each time fitted without the site under test: 6 sites placed against 5
+(921 becomes the sixth), 24 hours of 56 confirmed against 21 (4 hours gained, 1 lost; sign test p = 0.38, so not
+yet a proven gain). With altitude added (fitted the same way): the same 6 sites, 23 hours (3 gained, 1 lost), and
+on rendered cases 2 of 120 false claims supported (4 with log r) but ames_ia lost by both real laws. The score
+keeps the rendered law: neither real law is yet a clear gain.
+Refitted on the 292 flybys and rerun on all 34 sites (`results/ab_law_alt292/`): 12 placed either way (3
+gained: 921, 835, 861; 3 lost: 918, 53, 146; sign test p = 1), 51 hours against 53. Rendered cases: 10 of 10 true
+hours supported, 2 of 120 false; locate 9 of 10 (ames_ia lost again, median error 90 m), 9 of 10 wrong starts
+rejected. A far better likelihood on flybys does not place more sites: the rendered law stays.
+
+**Triage: which hours are worth the search?** (`scripts/triage_model.py`, `results/triage/`). Logit of "hour
+confirmed" (place chosen without the hour in its best 5 %, rendered law) on ADS-B traffic at the reported point, 136
+hours at 34 sites, SEs clustered by site, leave-one-site-out CV. Nothing beats the constant (P = 0.39, CV log-loss
+0.686): best is log(1 + props within 2 km) + log(1 + jets within 2 km), 0.662 (diff 0.024, SE 0.037), coefficients
+0.47 (se 0.38) and 1.41 (0.56), CV AUC 0.54; closest approach, background level, expected finds under the real law
+and the other hours' traffic add nothing. Keeping 90 % of confirmations means analysing 96 % of hours (P >= 0.26).
+Failures are not mainly missing traffic: hours with < 1 expected find confirm 37 % (22 of 59), the others 40 % (31
+of 77). Where flybys were tested, unconfirmed hours found 9 of 11.4 expected, confirmed ones 61 of 58.7: detection
+matches the law. The outcome belongs to the site: 13 sites confirm 0 hours of 4 and 4 confirm 4 of 4 (4.7 and 0.8
+if hours were independent), and site traffic does not rank placed sites (AUC 0.38). Sites were chosen for traffic,
+so the range of traffic is narrow; 136 hours is small.
+
+**Why whole sites fail** (`scripts/site_failures.py`, `results/site_failures/`; 13 sites with 0 of 4 hours, 4 with
+4 of 4; every search also run with the clock centred 2 h off as a null). H1, clock: choosing the clock on the other
+three hours only (reported point, 16 s scan, 2 s refinement; maps ±5 km at 500 m) places 4 of the 13 already within
+±90 s (367, 783, 836, 903; clocks -14 to -42 s: arm A's ±30 s scan sat at a place chosen at the wrong clock), null
+0 of 13; ±10 min places the same 4, ±60 min 3 (null 0 of 13 and 0 of 4 controls, null hour rate 1.5 %). No clock
+beyond ±90 s rescues anything. Controls under the same search: 2 of 4 placed (755, 115; 53 and 146 lost), and 755
+is placed by the null at ±90 s too (null hour rate 7.4 %). H2, box ±15 km (750 m): 0 of 13 placed, 3 of 4 controls,
+null hour rate 11.8 % and 836 placed by the null: a wider box only adds false matches. H3: background no different
+(median -0.21 against -0.17 at placed sites, site Mann-Whitney p 0.98), but at the reported point and arm A clock
+the 0-of-4 sites find 1 of 44.3 expected props within 2 km (placed sites 12 of 45.2; closest flyby found 2 of 43
+hours against 8 of 36). So about a third of the all-fail sites are a fragile clock/place search, not the site; the
+rest hear almost nothing where and when the traffic says they should (shielding, noise outside the band, or wrong
+coordinates beyond 15 km), and confirmation at a site is sensitive to the search details (17 sites, one null shift).
+
+**5 of 14 sites placed**, four of them within 500 m of the coordinates the volunteers gave. The command line on
+the four-hour file of 912, search box centred 1.5 km from the reported point:
+
+```
+LOCATED
+  best place LAT, LON   start 2024-04-08 15:06:03 UTC
+  measured on this recording: the same search at 19 wrong start times found a place fitting as well 0 times (p = 0.05; best place at the stated time 41.8, best at a wrong time 9.8)
+  propeller aircraft and helicopters heard where predicted: 9 (C72R at 2.2 km, P28A at 1.0 km, ...); predicted but not heard: 13
+```
+
+That place is 181 m from the reported coordinates.
+
+## Quick start
+
+Needs Python 3.10+ and `ffmpeg` on the path; use a virtual environment.
+
+```bash
+pip install numpy scipy pandas pyarrow matplotlib soundfile pillow scikit-learn numba pytest
+```
+
+One day of ADS-B traffic for a region (adsb.lol archive, any day since 2023; a few GB of download):
+
+```bash
+python scripts/fetch_adsblol_day.py 2025.07.15 24,50,-125,-66 data/adsb_20250715_conus_low.parquet 15000
+```
+
+Then `verify` or `locate` as above. `--time` is the time of the first sample (a phone's file timestamp is
+enough); `--pos-tol 250 --time-tol 5` tell `verify` how precise the claim is. Each answer comes with its p-value
+and the aircraft it rests on; `python scripts/explain.py` draws what each aircraft contributes at a given place.
+
+**More data, 2026-11-19.** With exact GPS clocks (Australian Acoustic Observatory), 3 of 11 site-days place
+and a wrong-time null places none, but Australian low-level traffic is thin: the clock is not the limit, the
+number of close passes is (`results/a2o_locate/`). Ranking all 295 A2O sites by close low traffic on 14 days does not help:
+the busiest site averages 0.9 close passes per daytime hour, no sampled site-day reaches 3, and 22 targeted
+site-days place 5 times (null 2) and verify 11 times (null 2 of 21), no better than the first set (`results/a2o_targeted/`). On Eclipse, 4 of the 13 sites that never place come back
+with a clock 14 to 42 s off; the other 9 hear almost none of the aircraft the archive puts nearby
+(`results/site_failures/`). A first batch of finished EarthCam streams
+(7 usable of 59, 27 h) adds little: half the single cameras carry no audio, close prop traffic is thin, and
+only 2 of 70 close passes are heard by the current tonal test, which misses helicopter tail-rotor lines
+(`results/youtube_eval/`). A by-ear check of 10 finished SkylineWebcams streams found none with live
+sound. One channel the user checked by ear does have clean ambient sound: 20 finished streams of a fixed railcam at
+Spuyten Duyvil, New York (186 h, 2023-12 to 2026-10; `python -I scripts/youtube_eval.py ... --batch nyc20`,
+`results/youtube_nyc20/`). It is busy: 1,186 close (<= 3 km) low (<= 1,500 m) passes, 6.4 per hour, 68 % helicopters
+(805; Hudson tours), 333 propeller aircraft. The tonal test hears 16.5 % of the props (null at -2 / +2 h: 1.3 %) but only
+5.6 % of the helicopters (null 3.4 %). A new broadband test (`earshot/rotor.py`: band-level rise at the predicted closest
+approach) hears 9.3 % of the helicopters (null 4.9 %; 65 % within 500 m slant, null 8 %); a blade-passage modulation test
+finds nothing (4.7 %, null 4.9 %). Verify supports the stated start in 14 of 20 streams (null 4 of 40), 10 of 20 with the
+clock searched in +-5 min (null 1 of 40); locate places 2 of 20 in the +-1.5 km box (null 0), both at the box edge in different directions: no credible position. Enough predicted passes for a
+labelled set, not enough heard ones: about 100 heard per 20 streams. Related work: AircraftWitness (arXiv 2611.08791) measures how often this kind
+of locating works; this project focuses on the decisions built on it.
+
+## Limits
+
+- Needs aircraft with ADS-B passing within a few kilometres. Cities near general-aviation airports and under
+  arrival routes work; the open countryside mostly does not.
+- A single aircraft gives a line of possible places, not a point: enough to verify, not to locate.
+- The two detection laws come from rendered audio. Real flybys are fainter (z 4-8 against 10-40), so real
+  recordings need hours where rendered ones need 30 minutes, and aircraft predicted but not heard are punished
+  too hard (site 921). Refitting them on real flybys is the next step.
+- The start time must be known to a few seconds. The earlier search over an unknown hour was removed (slow, and
+  it never worked on real audio); it is in git history at commit `1735228`.
+
+## Where things are
+
+| | |
+|---|---|
+| `earshot/locate.py`, `evidence.py` | the score and its likelihood ratios |
+| `earshot/kernel.py` | the compiled inner loop: brightness of the spectrogram along a Doppler curve |
+| `earshot/cli.py` | `verify`, `locate` and the permutation p-values |
+| `earshot/audio.py`, `loudness.py`, `adsb.py`, `traffic.py`, `physics.py`, `terrain.py` | spectrogram, loudness peaks, flight tracks, Doppler geometry, ground elevation |
+| `scripts/` | data, fits, evaluations, figures; `scripts/README.md` says which is which |
+| `docs/data_science.md` | the lab notebook: every measurement, with sample sizes |
+| `docs/handoff.md` | current state and next steps |
+| `tests/` | `python -m pytest -q tests` (8 seconds) |
+
+Privacy: never commit audio, ADS-B data, or anyone's recording results or coordinates (`results/user_rec/` is
+ignored by git).
