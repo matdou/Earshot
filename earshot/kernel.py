@@ -59,20 +59,26 @@ def scan(m3, ti, ratio, f0_grid, f_first, df, shifts, n_harm):
 
 import threading
 
-_M3 = {}  # id(logpow) -> (logpow, max3(logpow)): one recording at a time
+_M3 = {}  # id(logpow) -> (logpow, max3(logpow)), most recent last; several recordings (run_one alternates hours)
+_M3_MAX = 12  # a stream is <= 10 hours; ~30 MB each for a 40-450 Hz hour
 _M3_LOCK = threading.Lock()
 _ZERO = np.zeros(1, np.int64)
 
 
 def _m3(logpow):
+    """max3(logpow), cached per spectrogram (identity checked, so a reused id never returns a stale array); keeps
+    the _M3_MAX most recently used."""
     hit = _M3.get(id(logpow))
     if hit is not None and hit[0] is logpow:
         return hit[1]
     with _M3_LOCK:
         hit = _M3.get(id(logpow))
         if hit is None or hit[0] is not logpow:
-            _M3.clear()
-            hit = _M3[id(logpow)] = (logpow, max3(logpow))
+            hit = (logpow, max3(logpow))
+            _M3.pop(id(logpow), None)
+            while len(_M3) >= _M3_MAX:
+                _M3.pop(next(iter(_M3)))
+            _M3[id(logpow)] = hit
         return hit[1]
 
 

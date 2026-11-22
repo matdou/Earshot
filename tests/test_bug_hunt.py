@@ -27,8 +27,9 @@ def test_max3_id_cache_safety():
     res2 = _max3(logpow2)
     assert id(logpow2) in _MAX3
     assert _MAX3[id(logpow2)][0] is logpow2
-    # Verify cache cleared old entry and contains only the current one
-    assert len(_MAX3) == 1
+    # both recordings stay cached (one entry each, bounded), each with its own max3
+    from earshot.kernel import _M3_MAX
+    assert len(_MAX3) <= _M3_MAX and _MAX3[id(logpow1)][0] is logpow1
     assert not np.array_equal(res1, res2)
 
 

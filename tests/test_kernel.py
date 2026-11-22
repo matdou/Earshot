@@ -112,3 +112,17 @@ def test_brightness_clips_frames_shifts_do_not():
     lr, f0 = np.zeros(15), np.array([50.0])  # both harmonics in band
     assert np.isfinite(kernel.brightness(logpow, sp, t_rec, lr, f0))  # clipped onto the last frame
     assert kernel.brightness_shifts(logpow, sp, t_rec, lr, f0, [0.0])[0] == -np.inf  # 5 points inside
+
+
+def test_m3_cache_per_spectrogram():
+    """_m3 keeps one max3 per spectrogram: alternating between recordings computes each once."""
+    rng = np.random.default_rng(1)
+    a, b = rng.normal(size=(20, 30)), rng.normal(size=(25, 30))
+    kernel._M3.clear()
+    ma, mb = kernel._m3(a), kernel._m3(b)
+    assert kernel._m3(a) is ma and kernel._m3(b) is mb
+    np.testing.assert_array_equal(ma, kernel.max3(a))
+    np.testing.assert_array_equal(mb, kernel.max3(b))
+    for i in range(kernel._M3_MAX + 2):
+        kernel._m3(np.zeros((3, 4)) + i)
+    assert len(kernel._M3) <= kernel._M3_MAX
