@@ -179,7 +179,14 @@ Spuyten Duyvil, New York (186 h, 2023-12 to 2026-10; `python -I scripts/youtube_
 approach) hears 9.3 % of the helicopters (null 4.9 %; 65 % within 500 m slant, null 8 %); a blade-passage modulation test
 finds nothing (4.7 %, null 4.9 %). Verify supports the stated start in 14 of 20 streams (null 4 of 40), 10 of 20 with the
 clock searched in +-5 min (null 1 of 40); locate places 2 of 20 in the +-1.5 km box (null 0), both at the box edge in different directions: no credible position. Enough predicted passes for a
-labelled set, not enough heard ones: about 100 heard per 20 streams. Related work: AircraftWitness (arXiv 2611.08791) measures how often this kind
+labelled set, not enough heard ones: about 100 heard per 20 streams. Follow-up (`scripts/youtube_heard.py`, `results/youtube_nyc20/heard_before_after.json`): each hour's clock taken
+from the other hours of its stream (leave one hour out), the camera position re-fitted on a 333 m grid by heard-vs-null
+contrast, cross-validated (fit on half the streams, scored on the other half; both halves move 333 m), a tonal test
+on 250-800 Hz rotor lines, and tonal thresholds set at 5 % false alarm at random moments. Held out, any detector hears
+452 of 1,224 low passes (36.9 %, null 12.4 %; props 38.6 % vs 8.8 %, helicopters 36.7 % vs 13.7 %): 300 above chance,
+against 124 for the old detectors on the same passes (16.5 %, null 6.4 %). The rotor-line test alone hears 22 % of
+helicopters (null 3.5 %). So more heard passes per stream hour (about 1.6 above chance), which makes downloading
+more streams of this camera worthwhile for a labelled set. Related work: AircraftWitness (arXiv 2611.08791) measures how often this kind
 of locating works; this project focuses on the decisions built on it.
 
 ## Limits

@@ -59,7 +59,7 @@ python -m earshot locate recording.m4a data/adsb_20250715_conus_low.parquet --ne
 | detection law refitted on 292 real flybys (A/B) | far better likelihood, but places no more sites: rendered law kept | [`results/ab_law/`](results/ab_law/), [`results/detection_models/`](results/detection_models/) |
 | why sites fail | ~1/3 a fragile clock search; the rest hear almost nothing the archive predicts | [`results/site_failures/`](results/site_failures/), [`results/triage/`](results/triage/) |
 | Australian Acoustic Observatory (GPS clocks) | 3 of 11 site-days placed; traffic too thin | [`results/a2o_locate/`](results/a2o_locate/), [`results/a2o_targeted/`](results/a2o_targeted/) |
-| YouTube webcams, NYC railcam (20 streams, 186 h) | verify 14 of 20 (null 4 of 40); no credible locate; helicopters rarely heard | [`results/youtube_nyc20/`](results/youtube_nyc20/) |
+| YouTube webcams, NYC railcam (20 streams, 186 h) | verify 14 of 20 (null 4 of 40); no credible locate; heard above chance 124 -> 300 of 1,224 low passes (held-out clock, position, rotor-line test) | [`results/youtube_nyc20/`](results/youtube_nyc20/) |
 | course models: counts, waiting times | NBD / Weibull fits of close flybys | [`results/count_models/`](results/count_models/), [`results/timing_models/`](results/timing_models/) |
 
 Details, numbers and caveats: `docs/lab_notebook.md` (results narrative), `docs/data_science.md` (every
