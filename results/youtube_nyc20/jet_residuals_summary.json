@@ -1,0 +1,123 @@
+{
+ "rule": "scripts/youtube_nyc_jets.py: low close jets (slant<1.5 km, alt<1.5 km), tonal ridge kept if z>4 and z > both +-2 h nulls + 1; residual = best curve shift (s) at the leave-one-hour-out clock; CRJ9 = passes with a CRJ9 type and f0 375-400 Hz (one engine tone seen on 61 passes)",
+ "truth": {
+  "tested": 1859,
+  "kept": {
+   "n": 264,
+   "median_s": -3.0,
+   "mad_s": 7.0
+  },
+  "crj9": {
+   "n": 61,
+   "median_s": -2.0,
+   "mad_s": 1.0
+  },
+  "crj9_per_stream": {
+   "81zxtE82Eik": {
+    "n": 6,
+    "median_s": -3.5,
+    "loho_clock_s": -8.0
+   },
+   "DL7GYms_1Cw": {
+    "n": 8,
+    "median_s": -2.5,
+    "loho_clock_s": -8.0
+   },
+   "HT4K_o6nVmw": {
+    "n": 4,
+    "median_s": 5.0,
+    "loho_clock_s": -8.0
+   },
+   "VX7DFuaVy4Q": {
+    "n": 10,
+    "median_s": -3.0,
+    "loho_clock_s": -8.0
+   },
+   "dpeogq3Rifs": {
+    "n": 9,
+    "median_s": -2.0,
+    "loho_clock_s": -8.0
+   },
+   "i5YOT6IThCA": {
+    "n": 7,
+    "median_s": -2.0,
+    "loho_clock_s": -8.0
+   },
+   "k-XQXPJuGhY": {
+    "n": 1,
+    "median_s": 0.0,
+    "loho_clock_s": -8.0
+   },
+   "oViqSIo9R9I": {
+    "n": 8,
+    "median_s": 11.5,
+    "loho_clock_s": -24.0
+   },
+   "p7W_DvbgolA": {
+    "n": 8,
+    "median_s": -2.0,
+    "loho_clock_s": -8.0
+   }
+  }
+ },
+ "fit": {
+  "tested": 1831,
+  "kept": {
+   "n": 261,
+   "median_s": -2.0,
+   "mad_s": 7.0
+  },
+  "crj9": {
+   "n": 61,
+   "median_s": -2.0,
+   "mad_s": 0.0
+  },
+  "crj9_per_stream": {
+   "81zxtE82Eik": {
+    "n": 6,
+    "median_s": -3.0,
+    "loho_clock_s": -8.0
+   },
+   "DL7GYms_1Cw": {
+    "n": 8,
+    "median_s": -2.0,
+    "loho_clock_s": -8.0
+   },
+   "HT4K_o6nVmw": {
+    "n": 4,
+    "median_s": 5.0,
+    "loho_clock_s": -8.0
+   },
+   "VX7DFuaVy4Q": {
+    "n": 10,
+    "median_s": -2.0,
+    "loho_clock_s": -8.0
+   },
+   "dpeogq3Rifs": {
+    "n": 10,
+    "median_s": -2.0,
+    "loho_clock_s": -8.0
+   },
+   "i5YOT6IThCA": {
+    "n": 8,
+    "median_s": -2.0,
+    "loho_clock_s": -8.0
+   },
+   "k-XQXPJuGhY": {
+    "n": 1,
+    "median_s": 1.0,
+    "loho_clock_s": -8.0
+   },
+   "oViqSIo9R9I": {
+    "n": 6,
+    "median_s": 11.5,
+    "loho_clock_s": -24.0
+   },
+   "p7W_DvbgolA": {
+    "n": 8,
+    "median_s": -1.0,
+    "loho_clock_s": -8.0
+   }
+  }
+ }
+}
