@@ -8,8 +8,8 @@ Three changes, each measured on its own and together (before / after):
             is chosen on half of the streams (even / odd by start date) by the heard-above-chance count of
             "any detector" (heard at the true clock minus passes x null rate) and evaluated on the other half.
   detector  tonal_hi: the tonal test (earshot.locate.flight_zs, spatial contrast against a 1.5 km ring) on a
-            250-1900 Hz spectrogram (4 kHz, 1 Hz bins) with source frequencies 250-800 Hz (main-rotor harmonics,
-            tail-rotor and gearbox lines seen in the spectrograms of the helicopters passing within 500 m);
+            50-1900 Hz spectrogram (4 kHz, 1 Hz bins) with source frequencies 60-800 Hz (was 250-800 Hz; main-rotor
+            harmonics, tail-rotor and gearbox lines, and the 80-250 Hz Doppler lines seen in the spectrograms of the helicopters passing within 500 m);
             tonal_lo: the usual tonal test (40-450 Hz). Thresholds of both: the 95th percentile of z over the same
             passes' curves placed at wrong moments (clock +-15..55 min), i.e. a 5 % false-alarm rate at a random
             moment, per stream. loud_mid: the broadband test of youtube_eval rotor (200-1000 Hz rise, threshold at 5 %
@@ -46,8 +46,12 @@ from earshot.config import AudioConfig  # noqa: E402
 HALF, NG = 2000.0, 13
 GRID = np.array([(x, y) for y in np.linspace(-HALF, HALF, NG) for x in np.linspace(-HALF, HALF, NG)])
 CENTRE = int(np.argmin(np.hypot(*GRID.T)))
-CFG_HI = AudioConfig(target_fs=4000, win_s=1.024, hop_s=0.5, fmin=250.0, fmax=1900.0)
-F0_HI = np.arange(250.0, 800.0, 1.0)
+CFG_HI = AudioConfig(target_fs=4000, win_s=1.024, hop_s=0.5, fmin=50.0, fmax=1900.0)
+# 60-800 Hz: close helicopters' Doppler lines also sit at 80-250 Hz (S76, A139, B429, R44, H60 on the nyc20 streams)
+F0_HI = np.arange(60.0, 800.0, 1.0)
+# the earlier band (250-800 Hz on a 250-1900 Hz spectrogram), kept for before / after comparisons
+CFG_HI_OLD = AudioConfig(target_fs=4000, win_s=1.024, hop_s=0.5, fmin=250.0, fmax=1900.0)
+F0_HI_OLD = np.arange(250.0, 800.0, 1.0)
 CAL = (-3300.0, -2400.0, -1500.0, -900.0, 900.0, 1500.0, 2400.0, 3300.0)
 EDGE = 10.0
 OUT = Y.ROOT / "results/youtube_nyc20"
@@ -66,11 +70,12 @@ def loho_clocks(vid, k):
     return out
 
 
-def base_hi(sp, lp, seg, O, start, ring=1500.0):
-    vals = [L._bright(sp, lp, seg, O + [ring * np.cos(a), ring * np.sin(a), 0.0], start, F0_HI)[0]
+def base_hi(sp, lp, seg, O, start, ring=1500.0, f0=None):
+    f0 = F0_HI if f0 is None else f0
+    vals = [L._bright(sp, lp, seg, O + [ring * np.cos(a), ring * np.sin(a), 0.0], start, f0)[0]
             for a in np.linspace(0, 2 * np.pi, 8, endpoint=False)]
     vals = [v for v in vals if np.isfinite(v)]
-    return (np.mean(vals), max(np.std(vals), L.SD_FLOOR), F0_HI) if len(vals) >= 6 else (np.nan, np.nan, F0_HI)
+    return (np.mean(vals), max(np.std(vals), L.SD_FLOOR), f0) if len(vals) >= 6 else (np.nan, np.nan, f0)
 
 
 def candidates(segs, t0, dur, clock):
@@ -95,11 +100,11 @@ def passes_at(segs, O, start, dur):
     return list(best.values())
 
 
-def ztest(sp, lp, seg, O, start, hi):
+def ztest(sp, lp, seg, O, start, hi, f0=None):
     tseg = L.trim(seg, O)
     if len(tseg.t) < 3:
         return np.nan
-    base = base_hi(sp, lp, tseg, O, start) if hi else None
+    base = base_hi(sp, lp, tseg, O, start, f0=f0) if hi else None
     zs = L.flight_zs(sp, lp, tseg, O, start, base)[0]
     return float(np.nanmax(zs)) if np.isfinite(zs).any() else np.nan
 

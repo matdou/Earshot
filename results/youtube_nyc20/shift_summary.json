@@ -1,5 +1,5 @@
 {
- "rule": "Heard count on the nyc20 batch at the TRUE camera position, before vs after a per-stream clock correction.\n\nCorrection (on top of the leave-one-hour-out clock, youtube_heard.loho_clocks): the median jet residual of the stream\n(results/youtube_nyc20/jet_residuals_truth.csv, kept passes: z > 4 and > both +-2 h nulls + 1) where it has >= 3\nkept passes, else -2 s. Positive residual = sound later than predicted, so start -> start - residual.\n\nPasses: low (alt <= Y.LOW_M) close (slant < 1.5 km) props / rotors (tonal_lo / tonal_hi, youtube_heard.ztest) and jets\n(youtube_nyc_jets ridge z at the fixed shift). Heard: max z > 4 (both nulls not used: quick pass).\nOutput: results/youtube_nyc20/shift_passes.csv (offsets-free rows), shift_summary.json. Audio decoded in memory only.\n\nUsage: NUMBA_NUM_THREADS=1 python -I scripts/youtube_nyc_shift.py [--procs 4]\n",
+ "rule": "Heard count on the nyc20 batch at the TRUE camera position, before vs after a per-stream clock correction.\n\nCorrection (on top of the leave-one-hour-out clock, youtube_heard.loho_clocks): the median jet residual of the stream\n(results/youtube_nyc20/jet_residuals_truth.csv, kept passes: z > 4 and > both +-2 h nulls + 1) where it has >= 3\nkept passes, else -2 s. Positive residual = sound later than predicted, so start -> start - residual.\n\nPasses: low (alt <= Y.LOW_M) close (slant < 1.5 km) props / rotors (tonal_lo / tonal_hi, youtube_heard.ztest) and jets\n(youtube_nyc_jets ridge z at the fixed shift). Heard (props / rotors): tonal_lo, tonal_hi (60-800 Hz; 250-800 Hz kept as\n\"old\") above the per-stream 95th percentile of z at 8 wrong moments (5 % false alarm), or loud_mid (youtube_heard);\njets: z > 4. Counts above chance use the +-2 h nulls (passes x null rate), at the corrected clock.\nOutput: results/youtube_nyc20/shift_passes.csv (offsets-free rows), shift_summary.json. Audio decoded in memory only.\n\nUsage: NUMBA_NUM_THREADS=1 python -I scripts/youtube_nyc_shift.py [--procs 4]\n",
  "shifts_s": {
   "7e7nSJuHBOs": -2.0,
   "YmNCtnoFoOw": -2.0,
@@ -22,50 +22,128 @@
   "p7W_DvbgolA": -2.0,
   "VX7DFuaVy4Q": -3.0
  },
+ "thresholds_median": {
+  "lo": 2.88,
+  "hi": 2.54,
+  "hi_old": 2.93
+ },
  "heard": {
-  "before": {
-   "jet": {
-    "passes": 1859,
-    "heard": 215
-   },
-   "other": {
-    "passes": 27,
-    "heard": 1
-   },
-   "prop": {
-    "passes": 193,
-    "heard": 71
-   },
-   "rotor": {
-    "passes": 700,
-    "heard": 136
-   },
-   "all": {
-    "passes": 2779,
-    "heard": 423
-   }
-  },
-  "after": {
+  "old: z>4, rotor band 250-800 Hz, no loud_mid": {
    "jet": {
     "passes": 1855,
-    "heard": 272
+    "heard": 272,
+    "null": "351/3651",
+    "null_rate": 0.096,
+    "above_chance": 93.7
    },
    "other": {
     "passes": 27,
-    "heard": 3
+    "heard": 3,
+    "null": "4/46",
+    "null_rate": 0.087,
+    "above_chance": 0.7
    },
    "prop": {
     "passes": 193,
-    "heard": 73
+    "heard": 73,
+    "null": "4/366",
+    "null_rate": 0.011,
+    "above_chance": 70.9
    },
    "rotor": {
     "passes": 700,
-    "heard": 136
+    "heard": 136,
+    "null": "42/1255",
+    "null_rate": 0.033,
+    "above_chance": 112.6
    },
    "all": {
     "passes": 2775,
-    "heard": 484
+    "heard": 484,
+    "null": "401/5318",
+    "null_rate": 0.075,
+    "above_chance": 274.8
+   }
+  },
+  "thresholded tonal (5 % FA) + loud_mid, rotor band 250-800 Hz": {
+   "jet": {
+    "passes": 1855,
+    "heard": 272,
+    "null": "351/3651",
+    "null_rate": 0.096,
+    "above_chance": 93.7
+   },
+   "other": {
+    "passes": 27,
+    "heard": 10,
+    "null": "7/46",
+    "null_rate": 0.152,
+    "above_chance": 5.9
+   },
+   "prop": {
+    "passes": 193,
+    "heard": 118,
+    "null": "41/366",
+    "null_rate": 0.112,
+    "above_chance": 96.4
+   },
+   "rotor": {
+    "passes": 700,
+    "heard": 330,
+    "null": "182/1255",
+    "null_rate": 0.145,
+    "above_chance": 228.5
+   },
+   "all": {
+    "passes": 2775,
+    "heard": 730,
+    "null": "581/5318",
+    "null_rate": 0.109,
+    "above_chance": 426.8
+   }
+  },
+  "new: thresholded tonal (5 % FA) + loud_mid, rotor band 60-800 Hz": {
+   "jet": {
+    "passes": 1855,
+    "heard": 272,
+    "null": "351/3651",
+    "null_rate": 0.096,
+    "above_chance": 93.7
+   },
+   "other": {
+    "passes": 27,
+    "heard": 10,
+    "null": "7/46",
+    "null_rate": 0.152,
+    "above_chance": 5.9
+   },
+   "prop": {
+    "passes": 193,
+    "heard": 116,
+    "null": "36/366",
+    "null_rate": 0.098,
+    "above_chance": 97.0
+   },
+   "rotor": {
+    "passes": 700,
+    "heard": 316,
+    "null": "181/1255",
+    "null_rate": 0.144,
+    "above_chance": 215.0
+   },
+   "all": {
+    "passes": 2775,
+    "heard": 714,
+    "null": "575/5318",
+    "null_rate": 0.108,
+    "above_chance": 414.0
    }
   }
+ },
+ "heard_before_clock_z4_raw": {
+  "jet": 215,
+  "other": 1,
+  "prop": 71,
+  "rotor": 136
  }
 }

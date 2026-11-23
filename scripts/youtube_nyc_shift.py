@@ -5,7 +5,9 @@ Correction (on top of the leave-one-hour-out clock, youtube_heard.loho_clocks): 
 kept passes, else -2 s. Positive residual = sound later than predicted, so start -> start - residual.
 
 Passes: low (alt <= Y.LOW_M) close (slant < 1.5 km) props / rotors (tonal_lo / tonal_hi, youtube_heard.ztest) and jets
-(youtube_nyc_jets ridge z at the fixed shift). Heard: max z > 4 (both nulls not used: quick pass).
+(youtube_nyc_jets ridge z at the fixed shift). Heard (props / rotors): tonal_lo, tonal_hi (60-800 Hz; 250-800 Hz kept as
+"old") above the per-stream 95th percentile of z at 8 wrong moments (5 % false alarm), or loud_mid (youtube_heard);
+jets: z > 4. Counts above chance use the +-2 h nulls (passes x null rate), at the corrected clock.
 Output: results/youtube_nyc20/shift_passes.csv (offsets-free rows), shift_summary.json. Audio decoded in memory only.
 
 Usage: NUMBA_NUM_THREADS=1 python -I scripts/youtube_nyc_shift.py [--procs 4]
@@ -60,50 +62,88 @@ def jet_z(x, seg, O, start, th):
     return float((b[j] - np.nanmedian(b)) / np.nanstd(b)), float(J.F0[j])
 
 
+CAL = H.CAL  # wrong-moment offsets (s) for the tonal thresholds
+
+
 def stream(job):
     vid, sh = job
     from scipy.signal import resample_poly
+    from earshot import rotor
     from earshot.audio import spectrogram
     from earshot.config import AudioConfig
     Y.configure("nyc20")
     Y.load(vid, audio=False)
+    E, _ = Y.rotor_timeline(vid)
+    thr_mid = json.load(open(Y.WORK / vid / "rotor_result.json"))["thr"]["loud_mid"]
     off = J.pos_offset("truth")
     O = np.array([off[0], off[1], 1.5])
     segs = Y.P["props"] + Y.P["jets"]
     rows = []
     for k in range(Y.n_hours(vid)):
-        c = H.loho_clocks(vid, k)["true"]
+        c = H.loho_clocks(vid, k)
         t0 = Y.P["t_start"] + k * Y.PIECE
         sel = {}
-        for name, cc in (("before", c), ("after", c - sh)):
+        clocks = [("before", "true", c["true"]), ("after", "true", c["true"] - sh),
+                  ("after", "m2h", c["m2h"] - sh), ("after", "p2h", c["p2h"] - sh)]
+        clocks += [("after", f"cal{int(r)}", c["true"] - sh + r) for r in CAL]
+        for name, tag, cc in clocks:
             for seg, h, alt, sl, th in H.passes_at(H.candidates(segs, t0, Y.PIECE, cc), O, t0 + cc, Y.PIECE):
-                if sl < SLANT and alt <= Y.LOW_M:
-                    sel.setdefault(seg.hex, {})[name] = (seg, alt, sl, th, t0 + cc)
+                if sl < SLANT and alt <= Y.LOW_M and not (tag.startswith("cal") and Y.cls_of(seg.type) == "jet"):
+                    sel[(seg.hex, name, tag)] = (seg, alt, sl, th, t0 + cc)
         if not sel:
             continue
         x8 = N.decode(vid, k * Y.PIECE, (k + 1) * Y.PIECE, 8000)
         sps = {}
-        for b_, cfg in (("lo", AudioConfig()), ("hi", H.CFG_HI)):
+        for b_, cfg in (("lo", AudioConfig()), ("hi", H.CFG_HI), ("hi_old", H.CFG_HI_OLD)):
             sp = spectrogram(resample_poly(x8, cfg.target_fs, 8000).astype(np.float32), cfg)
             sps[b_] = (sp, np.log(np.maximum(sp.W, 1e-3)))
         x4 = resample_poly(x8, 1, 2)
-        for hx, d in sel.items():
-            for name, (seg, alt, sl, th, start) in d.items():
-                cls = Y.cls_of(seg.type)
-                r = dict(id=vid, hour=k, hex=hx, type=seg.type, cls=cls, which=name, shift_s=sh, slant_m=round(sl), alt_m=round(alt),
-                         th_s=round(th, 1), t_video_s=round(k * Y.PIECE + th, 1))
-                if cls == "jet":
-                    a = int((th - J.HALF_W) * J.FS)
-                    w = x4[max(0, a):a + int(2 * J.HALF_W * J.FS)]
-                    r["z"], r["f0_hz"] = jet_z(w, seg, O, start, th) if a >= 0 and len(w) == int(2 * J.HALF_W * J.FS) else (np.nan, np.nan)
-                else:
-                    zl = H.ztest(*sps["lo"], seg, O, start, False)
-                    zh = H.ztest(*sps["hi"], seg, O, start, True)
-                    r["z_lo"], r["z_hi"] = zl, zh
-                    r["z"] = np.nanmax([zl, zh, -99])
-                rows.append(r)
+        for (hx, name, tag), (seg, alt, sl, th, start) in sel.items():
+            cls = Y.cls_of(seg.type)
+            r = dict(id=vid, hour=k, hex=hx, type=seg.type, cls=cls, which=name, tag=tag, shift_s=sh, slant_m=round(sl),
+                     alt_m=round(alt), th_s=round(th, 1), t_video_s=round(k * Y.PIECE + th, 1))
+            if cls == "jet":
+                a = int((th - J.HALF_W) * J.FS)
+                w = x4[max(0, a):a + int(2 * J.HALF_W * J.FS)]
+                r["z"], r["f0_hz"] = jet_z(w, seg, O, start, th) if a >= 0 and len(w) == int(2 * J.HALF_W * J.FS) else (np.nan, np.nan)
+            else:
+                r["z_lo"] = H.ztest(*sps["lo"], seg, O, start, False)
+                r["z_hi"] = H.ztest(*sps["hi"], seg, O, start, True)
+                r["z_hi_old"] = H.ztest(*sps["hi_old"], seg, O, start, True, f0=H.F0_HI_OLD)
+                r["z_old"] = np.nanmax([r["z_lo"], r["z_hi_old"], -99])
+                r["z"] = np.nanmax([r["z_lo"], r["z_hi"], -99])
+                i = int(np.clip((k * Y.PIECE + th) / rotor.HOP, 0, len(E["loud_mid"]) - 1))
+                r["loud_mid"] = bool(E["loud_mid"][i] >= thr_mid)
+            rows.append(r)
     print(vid, sh, len(rows), flush=True)
     return rows
+
+
+def detectors(D):
+    """Per-stream 95th-percentile thresholds (wrong moments, props + rotors; pooled if < 30) and the heard flags."""
+    cal = D[D.tag.str.startswith("cal")]
+    for b in ("lo", "hi", "hi_old"):
+        pooled = float(np.nanpercentile(cal[f"z_{b}"], 95))
+        thr = {v: (float(np.nanpercentile(g[f"z_{b}"], 95)) if g[f"z_{b}"].notna().sum() >= 30 else pooled) for v, g in cal.groupby("id")}
+        D[f"thr_{b}"] = D.id.map(thr).fillna(pooled)
+    jet = D.cls == "jet"
+    lm = D.loud_mid.fillna(False).astype(bool)
+    D["heard_z4"] = D.z > ZH  # the earlier rule (tonal z > 4 with the 250-800 Hz band for "old")
+    D["heard_old"] = np.where(jet, D.z > ZH, (D.z_old > ZH))
+    D["heard_new"] = np.where(jet, D.z > ZH, (D.z_lo > D.thr_lo) | (D.z_hi > D.thr_hi) | lm)
+    D["heard_oldband_thr"] = np.where(jet, D.z > ZH, (D.z_lo > D.thr_lo) | (D.z_hi_old > D.thr_hi_old) | lm)
+    return D
+
+
+def counts(D, which, det):
+    out = {}
+    for c in sorted(D.cls.unique()) + ["all"]:
+        q = D[(D.which == which) & ((D.cls == c) if c != "all" else True)]
+        t, n = q[q.tag == "true"], q[q.tag.isin(["m2h", "p2h"])]
+        nr = float(n[det].mean()) if len(n) else np.nan
+        out[c] = dict(passes=len(t), heard=int(t[det].sum()), null=f"{int(n[det].sum())}/{len(n)}", null_rate=round(nr, 3),
+                      above_chance=round(float(t[det].sum() - len(t) * nr), 1))
+    return out
 
 
 def main():
@@ -114,16 +154,19 @@ def main():
     S = stream_shifts()
     with mp.get_context("fork").Pool(a.procs) as pool:
         rows = sum(pool.map(stream, list(S.items())), [])
-    D = pd.DataFrame(rows)
-    D.to_csv(H.OUT / "shift_passes.csv", index=False)
-    D["heard"] = D.z > ZH
-    res = dict(rule=__doc__, shifts_s=S, heard={})
-    for w in ("before", "after"):
-        q = D[D.which == w]
-        res["heard"][w] = {c: dict(passes=int((q.cls == c).sum()), heard=int(q[q.cls == c].heard.sum())) for c in sorted(q.cls.unique())}
-        res["heard"][w]["all"] = dict(passes=len(q), heard=int(q.heard.sum()))
-    json.dump(res, open(H.OUT / "shift_summary.json", "w"), indent=1)
-    print(json.dumps(res["heard"], indent=1), json.dumps(S))
+    D = detectors(pd.DataFrame(rows))
+    D[~D.tag.str.startswith("cal")].to_csv(H.OUT / "shift_passes.csv", index=False)
+    res = dict(rule=__doc__, shifts_s=S, thresholds_median={b: round(float(D.groupby("id")[f"thr_{b}"].first().median()), 2)
+                                                           for b in ("lo", "hi", "hi_old")}, heard={})
+    # nulls (+-2 h) exist only at the corrected clock ("after"); "before" clock rows give raw counts only
+    for det, lab in (("heard_old", "old: z>4, rotor band 250-800 Hz, no loud_mid"),
+                     ("heard_oldband_thr", "thresholded tonal (5 % FA) + loud_mid, rotor band 250-800 Hz"),
+                     ("heard_new", "new: thresholded tonal (5 % FA) + loud_mid, rotor band 60-800 Hz")):
+        res["heard"][lab] = counts(D, "after", det)
+    res["heard_before_clock_z4_raw"] = {c: int(D[(D.which == "before") & (D.tag == "true") & (D.cls == c)].heard_old.sum())
+                                        for c in sorted(D.cls.unique())}
+    json.dump(res, open(H.OUT / "shift_summary.json", "w"), indent=1, default=float)
+    print(json.dumps(res["heard"], indent=1), json.dumps(res["thresholds_median"]))
 
 
 if __name__ == "__main__":
