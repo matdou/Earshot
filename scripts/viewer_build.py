@@ -2,7 +2,7 @@
 
 Usage: python -I scripts/viewer_build.py 81zxtE82Eik --hours 6,7 --out /path/to/outdir [--batch nyc20]
        (--hours all builds every hour of the stream; ~2 MB of PNG per hour.)
-Output (never commit it): index.html (copied from scripts/viewer/index.html), data.json, tiles/{lin,log}_<t0>.png.
+Output (never commit it): index.html (copied from scripts/viewer/index.html), data.json, tiles/{lin,log}_<t0>.png, audio/<t0>.m4a (--audio, default on).
 
 data.json fields:
   vid, t_start (UTC of video second 0), hours [..], tile_s, tile_cols_per_s, f_max, f_min_log, tiles [{t0, lin, log}]
@@ -54,10 +54,24 @@ def tiles(vid, a, b, out):
     return res
 
 
+def audio_chunks(vid, a, b, out, kbps=48):
+    """AAC mono chunks audio/<t0>.m4a, same -ss origin as the spectrogram tiles (N.decode), so t0 = video second."""
+    import subprocess
+    (out / "audio").mkdir(exist_ok=True); res = []
+    for t0 in range(int(a), int(b), TILE):
+        f = out / "audio" / f"{t0}.m4a"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(t0), "-t", str(TILE), "-i", str(Y.AUDIO / f"{vid}.opus"),
+                        "-vn", "-ac", "1", "-ar", "24000", "-c:a", "aac", "-b:a", f"{kbps}k", "-movflags", "+faststart", str(f)], check=True)
+        assert f.stat().st_size < 15e6, f
+        res.append(dict(t0=t0, src=f"audio/{t0}.m4a")); print("audio", t0, f.stat().st_size, flush=True)
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("vid"); ap.add_argument("--hours", default="6,7"); ap.add_argument("--out", required=True)
     ap.add_argument("--batch", default="nyc20"); ap.add_argument("--no-tiles", action="store_true")
+    ap.add_argument("--audio", action=argparse.BooleanOptionalAction, default=True, help="write audio/<t0>.m4a chunks")
     a = ap.parse_args()
     Y.configure(a.batch); vid = a.vid
     Y.load(vid, audio=False)
@@ -111,8 +125,9 @@ def main():
         print("hour", k, "flights", sum(f["hour"] == k for f in flights), flush=True)
     a0, b0 = min(hours) * Y.PIECE, (max(hours) + 1) * Y.PIECE
     tl = [] if a.no_tiles else tiles(vid, a0, b0, out)
+    au = audio_chunks(vid, a0, b0, out) if a.audio else []
     data = dict(vid=vid, t_start=ts, hours=hours, t_min=a0, t_max=b0, tile_s=TILE, tile_cols_per_s=CPS, f_max=FMAX,
-                f_min_log=FMIN_LOG, tiles=tl, flights=flights)
+                f_min_log=FMIN_LOG, tiles=tl, audio=au, flights=flights)
     (out / "data.json").write_text(json.dumps(data, separators=(",", ":")))
     # also embed as data.js so index.html works from file:// without a server
     (out / "data.js").write_text("window.VIEWER_DATA=" + json.dumps(data, separators=(",", ":")) + ";")

@@ -20,6 +20,8 @@ a{color:#7cf}
  <span id="clock"></span>
  <label><input type="checkbox" id="logf"> log freq</label>
  <label><input type="checkbox" id="yt"> YouTube</label>
+ <span id="aubox"><button id="mute">Unmute</button> <input id="vol" type="range" min="0" max="1" step="0.05" style="width:80px"> <span id="austat"></span></span>
+ <audio id="au" preload="auto"></audio>
 </div>
 <div id="main">
  <canvas id="spec" width="760" height="460"></canvas>
@@ -52,6 +54,8 @@ const CONFIG = {
   defaultF0: { rotor: 400, prop: 100, jet: 1000, unknown: 300 },
   harmonics: { rotor: 1, prop: 6, jet: 1, unknown: 1 },   // number of harmonics drawn
   curveMaxDist: 3000,                  // only draw curves of aircraft within this distance at any time in window
+  // synced audio (audio/<t0>.m4a chunks); plays only at speeds <= maxRate (playbackRate = speed), else paused
+  audio: { enabled: true, defaultMuted: true, volume: 0.8, maxRate: 4, resyncS: 0.3 },
   ytUrl: (vid, s) => `https://www.youtube.com/watch?v=${vid}&t=${Math.floor(s)}s`,
   // text of the info box / tooltip
   infoText: (f, p, vid) => [
@@ -80,10 +84,33 @@ function posAt(f, x) { const T = f.track; if (x < T.t[0] || x > T.t[T.t.length -
 
 // ---- controls
 CONFIG.speeds.forEach(s => { const o = new Option(s + 'x', s); if (s === speed) o.selected = true; $('speed').add(o); });
-$('speed').onchange = e => speed = +e.target.value;
+$('speed').onchange = e => { speed = +e.target.value; syncAudio(true); };
 $('slider').min = D.t_min; $('slider').max = D.t_max; $('slider').value = t;
-$('slider').oninput = e => { t = +e.target.value; syncYT(true); draw(); };
-$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; syncYT(true); };
+$('slider').oninput = e => { t = +e.target.value; syncYT(true); syncAudio(true); draw(); };
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; syncYT(true); syncAudio(true); };
+
+// ---- audio: chunk t0 is a video second, same origin as spectrogram tiles, so expected currentTime = t - t0
+const AU = $('au'), AC = CONFIG.audio, chunks = (D.audio || []).slice().sort((x, y) => x.t0 - y.t0);
+let muted = AC.defaultMuted, auChunk = null;
+if (!AC.enabled || !chunks.length) $('aubox').style.display = 'none';
+AU.muted = muted; AU.volume = AC.volume; $('vol').value = AC.volume;
+$('mute').textContent = muted ? 'Unmute' : 'Mute';
+$('mute').onclick = () => { muted = !muted; AU.muted = muted; $('mute').textContent = muted ? 'Unmute' : 'Mute'; syncAudio(true); };
+$('vol').oninput = e => { AU.volume = +e.target.value; };
+function chunkAt(x) { let c = null; for (const k of chunks) if (k.t0 <= x && x < k.t0 + D.tile_s) c = k; return c; }
+function syncAudio(force) {
+  if (!AC.enabled || !chunks.length) return;
+  const c = chunkAt(t), want = playing && !muted && c && speed <= AC.maxRate;
+  if (c !== auChunk) { auChunk = c; if (c) { AU.src = c.src; force = true; } else { AU.removeAttribute('src'); AU.load(); } }
+  if (!c) { $('austat').textContent = ''; return; }
+  if (!want) { if (!AU.paused) AU.pause(); $('austat').textContent = muted ? '' : (speed > AC.maxRate ? 'audio off >' + AC.maxRate + 'x' : ''); return; }
+  if (AU.playbackRate !== speed) AU.playbackRate = speed;
+  const exp = t - c.t0;
+  if (force || Math.abs(AU.currentTime - exp) > AC.resyncS) { try { AU.currentTime = exp; } catch (e) {} }
+  if (AU.paused) AU.play().catch(() => {});
+  $('austat').textContent = '';
+}
+window.__audioState = () => ({ src: AU.currentSrc, ct: AU.currentTime, expected: auChunk ? t - auChunk.t0 : null, paused: AU.paused, rate: AU.playbackRate, ready: AU.readyState });
 $('logf').checked = logf; $('logf').onchange = e => { logf = e.target.checked; draw(); };
 let ytOn = false;
 $('yt').onchange = e => { ytOn = e.target.checked; $('ytbox').innerHTML = ytOn ?
@@ -163,6 +190,7 @@ for (const [cv, hits] of [[S, () => curveHits], [M, () => dotHits]]) {
 let last = performance.now();
 function loop(now) { const dt = (now - last) / 1000; last = now;
   if (playing) { t = Math.min(D.t_max, t + dt * speed); $('slider').value = t; draw(); }
+  syncAudio(false);
   requestAnimationFrame(loop); }
 const q = new URLSearchParams(location.search); if (q.get('t')) t = +q.get('t');
 $('slider').value = t; draw(); requestAnimationFrame(loop);
