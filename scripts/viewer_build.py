@@ -2,17 +2,19 @@
 
 Usage: python -I scripts/viewer_build.py 81zxtE82Eik --hours 6,7 --out /path/to/outdir [--batch nyc20]
        (--hours all builds every hour of the stream; ~2 MB of PNG per hour.)
-Output (never commit it): index.html (copied from scripts/viewer/index.html), data.json, tiles/{lin,log}_<t0>.png, audio/<t0>.m4a (--audio, default on).
+Output (never commit it): index.html (copied from scripts/viewer/index.html), data.json, tiles/{lin,log}_<t0>.png, audio/<t0>.mp4 (AAC in an mp4 container; --audio, default on).
 
 data.json fields:
   vid, t_start (UTC of video second 0), hours [..], tile_s, tile_cols_per_s, f_max, f_min_log, tiles [{t0, lin, log}]
   flights: list, one per (hex, hour) piece:
     hex, type, cls (rotor/prop/jet/unknown), callsign (null: not in the ADS-B parquet), hour,
     clock_s (stream clock used: video t -> UTC = t_start + t + clock_s), shift_s (per-pass shift from shift_passes.csv),
-    z, slant_m, alt_m, th_video_s (predicted CPA heard time, video s), f0_hz (fitted fundamental, null if none),
-    heard (z > 4), in_csv (pass evaluated in shift_passes.csv),
+    z (z_contrast of contrast_passes.csv, scripts/youtube_nyc_contrast.py), thr (its per-stream/class threshold),
+    slant_m, alt_m, th_video_s (predicted CPA heard time, video s), f0_hz (contrast best f0, null if none),
+    best_shift_s (contrast best clock slack, s; the curve is already drawn shifted by it),
+    heard (z_contrast > thr or loud_mid), in_csv (pass evaluated in contrast_passes.csv),
     track: {t: video s (heard-time, i.e. emission + range/c), x, y: m east/north of camera, alt: m above camera, gs: m/s}
-    curve: {t: video s (1 s step), r: Doppler ratio f_received/f_emitted (3 decimals)} -- only within 4 km
+    curve: {t: video s (1 s step, incl. best_shift_s), r: Doppler ratio f_received/f_emitted (3 decimals)} -- only within 4 km
 """
 import argparse, json, shutil, sys
 from pathlib import Path
@@ -55,15 +57,15 @@ def tiles(vid, a, b, out):
 
 
 def audio_chunks(vid, a, b, out, kbps=48):
-    """AAC mono chunks audio/<t0>.m4a, same -ss origin as the spectrogram tiles (N.decode), so t0 = video second."""
+    """AAC mono chunks audio/<t0>.mp4 (mp4 container), same -ss origin as the spectrogram tiles (N.decode), so t0 = video second."""
     import subprocess
     (out / "audio").mkdir(exist_ok=True); res = []
     for t0 in range(int(a), int(b), TILE):
-        f = out / "audio" / f"{t0}.m4a"
+        f = out / "audio" / f"{t0}.mp4"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(t0), "-t", str(TILE), "-i", str(Y.AUDIO / f"{vid}.opus"),
-                        "-vn", "-ac", "1", "-ar", "24000", "-c:a", "aac", "-b:a", f"{kbps}k", "-movflags", "+faststart", str(f)], check=True)
+                        "-vn", "-ac", "1", "-ar", "24000", "-c:a", "aac", "-b:a", f"{kbps}k", "-movflags", "+faststart", "-f", "mp4", str(f)], check=True)
         assert f.stat().st_size < 15e6, f
-        res.append(dict(t0=t0, src=f"audio/{t0}.m4a")); print("audio", t0, f.stat().st_size, flush=True)
+        res.append(dict(t0=t0, src=f"audio/{t0}.mp4")); print("audio", t0, f.stat().st_size, flush=True)
     return res
 
 
@@ -71,14 +73,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("vid"); ap.add_argument("--hours", default="6,7"); ap.add_argument("--out", required=True)
     ap.add_argument("--batch", default="nyc20"); ap.add_argument("--no-tiles", action="store_true")
-    ap.add_argument("--audio", action=argparse.BooleanOptionalAction, default=True, help="write audio/<t0>.m4a chunks")
+    ap.add_argument("--audio", action=argparse.BooleanOptionalAction, default=True, help="write audio/<t0>.mp4 chunks")
     a = ap.parse_args()
     Y.configure(a.batch); vid = a.vid
     Y.load(vid, audio=False)
     hours = list(range(Y.n_hours(vid))) if a.hours == "all" else [int(h) for h in a.hours.split(",")]
     out = Path(a.out); (out / "tiles").mkdir(parents=True, exist_ok=True)
     off = J.pos_offset("truth"); O = np.array([off[0], off[1], 1.5])
-    D = pd.read_csv(H.OUT / "shift_passes.csv"); D = D[(D.id == vid) & (D.which == "after")].set_index(["hour", "hex"])
+    D = pd.read_csv(H.OUT / "contrast_passes.csv"); D = D[(D.id == vid) & (D.tag == "true")].set_index(["hour", "hex"])
     segs = list(Y.P["props"] + Y.P["jets"]); jets = {id(s) for s in Y.P["jets"]}
     ts = Y.P["t_start"]; flights = []
     for k in hours:
@@ -110,18 +112,20 @@ def main():
             tq = np.arange(max(lo, tt[0]), min(hi, tt[-1]), 1.0) - k * Y.PIECE
             ratio, r = predict_curve(s, O, start, tq, c=L.C) if len(tq) else (np.array([]), np.array([]))
             ratio = np.exp(ratio); ok = np.isfinite(ratio) & (r <= CURVE_M)
+            bs = float(row.shift_contrast) if row is not None and np.isfinite(row.shift_contrast) else 0.0
             cls = row.cls if row is not None else ("jet" if id(s) in jets else engine_class_8643(s.type))
             i = int(np.argmin(rng)); sl = float(rng[i])
             fl = lambda v: None if v is None or not np.isfinite(v) else round(float(v), 2)  # noqa: E731
             flights.append(dict(
                 hex=s.hex, type=s.type, cls=cls, callsign=None, hour=k, clock_s=round(c, 2), shift_s=shift,
-                z=fl(row.z) if row is not None else None, slant_m=round(sl), alt_m=round(float(rel[i, 2])),
-                th_video_s=round(float(tv[i]), 1), f0_hz=fl(row.f0_hz) if row is not None else None,
-                heard=bool(row is not None and row.z > 4), in_csv=row is not None,
+                z=fl(row.z_contrast) if row is not None else None, thr=fl(row.thr_contrast) if row is not None else None,
+                best_shift_s=bs, slant_m=round(sl), alt_m=round(float(rel[i, 2])),
+                th_video_s=round(float(tv[i]), 1), f0_hz=fl(row.f0_contrast) if row is not None else None,
+                heard=bool(row is not None and row.heard_contrast), in_csv=row is not None,
                 track=dict(t=np.round(tt, 1).tolist(), x=np.round(rr[:, 0]).astype(int).tolist(),
                            y=np.round(rr[:, 1]).astype(int).tolist(), alt=np.round(rr[:, 2]).astype(int).tolist(),
                            gs=np.round(gs, 1).tolist()),
-                curve=dict(t=(tq[ok] + k * Y.PIECE).tolist(), r=np.round(ratio[ok], 4).tolist())))
+                curve=dict(t=np.round(tq[ok] + k * Y.PIECE + bs, 2).tolist(), r=np.round(ratio[ok], 4).tolist())))
         print("hour", k, "flights", sum(f["hour"] == k for f in flights), flush=True)
     a0, b0 = min(hours) * Y.PIECE, (max(hours) + 1) * Y.PIECE
     tl = [] if a.no_tiles else tiles(vid, a0, b0, out)

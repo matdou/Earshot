@@ -1,32 +1,39 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Earshot Stream Viewer</title>
+<title>Earshot Stream Viewer</title><link rel="icon" href="data:,">
 <style>
 :root{--bg:#111;--fg:#ddd;--mut:#888;--panel:#1b1b1b}
-body{margin:0;background:var(--bg);color:var(--fg);font:13px system-ui,sans-serif}
-#bar{display:flex;gap:8px;align-items:center;padding:8px 12px;flex-wrap:wrap;background:var(--panel)}
-#slider{flex:1;min-width:200px}
-#main{display:flex;gap:8px;padding:8px;flex-wrap:wrap}
-canvas{background:#000;max-width:100%}
-#side{display:flex;flex-direction:column;gap:8px}
-#info{white-space:pre-wrap;font:12px ui-monospace,monospace;background:var(--panel);padding:8px;min-height:120px;width:420px;max-width:100%}
-#tip{position:fixed;pointer-events:none;background:#000c;border:1px solid #555;padding:4px 6px;font:11px ui-monospace,monospace;display:none;white-space:pre}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font:13px system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh}
+#bar{flex:none;display:flex;gap:6px;align-items:center;padding:4px 8px;flex-wrap:wrap;background:var(--panel)}
+#bar button,#bar select{font-size:12px}
+#slider{flex:1;min-width:120px}
+#main{flex:1;min-height:0;display:flex;gap:6px;padding:6px;box-sizing:border-box}
+.pane{position:relative;min-width:0;min-height:0}
+#specpane{flex:1.6}
+#mappane{flex:1}
+.pane canvas{position:absolute;inset:0;width:100%;height:100%;background:#000;display:block}
+#info{position:absolute;left:6px;bottom:6px;max-width:calc(100% - 12px);max-height:45%;overflow:auto;box-sizing:border-box;
+  white-space:pre-wrap;font:11px ui-monospace,monospace;background:#1b1b1bd9;padding:6px;border-radius:4px}
+#ytbox{position:absolute;right:6px;top:6px;z-index:2}
+#ytbox iframe{width:min(320px,40vw);aspect-ratio:16/9;height:auto;border:0}
+#tip{position:fixed;pointer-events:none;background:#000c;border:1px solid #555;padding:4px 6px;font:11px ui-monospace,monospace;display:none;white-space:pre;z-index:5}
 a{color:#7cf}
+@media (orientation:portrait),(max-width:700px){#main{flex-direction:column}#specpane{flex:1.2}#mappane{flex:1}#bar{font-size:12px}}
 </style></head><body>
 <div id="bar">
  <button id="play">Play</button>
  <select id="speed"></select>
  <input id="slider" type="range" step="0.1">
  <span id="clock"></span>
- <label><input type="checkbox" id="logf"> log freq</label>
+ <label><input type="checkbox" id="logf"> log</label>
  <label><input type="checkbox" id="yt"> YouTube</label>
- <span id="aubox"><button id="mute">Unmute</button> <input id="vol" type="range" min="0" max="1" step="0.05" style="width:80px"> <span id="austat"></span></span>
+ <span id="aubox"><button id="mute">Unmute</button> <input id="vol" type="range" min="0" max="1" step="0.05" style="width:60px"> <span id="austat"></span></span>
  <audio id="au" preload="auto"></audio>
 </div>
 <div id="main">
- <canvas id="spec" width="760" height="460"></canvas>
- <div id="side"><canvas id="map" width="460" height="460"></canvas><div id="info">Hover or click a dot or curve.</div></div>
- <div id="ytbox"></div>
+ <div class="pane" id="specpane"><canvas id="spec"></canvas></div>
+ <div class="pane" id="mappane"><canvas id="map"></canvas><div id="info">Hover or click a dot or curve.</div><div id="ytbox"></div></div>
 </div>
 <div id="tip"></div>
 <script src="data.js"></script>
@@ -43,18 +50,19 @@ const CONFIG = {
   rings: [500, 1000, 1500],            // range rings around the camera (m)
   trailSeconds: 60,                    // trail length behind each dot (s)
   showMissed: true,                    // draw aircraft that were not heard
-  onlyEvaluated: false,                // true: only passes listed in shift_passes.csv
-  heardZ: 4,                           // z threshold for "heard" style
+  onlyEvaluated: false,                // true: only passes listed in contrast_passes.csv
+  // heard = data flag (contrast z > per-stream/class 95 % wrong-moment threshold, or loud_mid)
+  isHeard: f => !!f.heard,
   colors: { rotor: '#ff5c8a', prop: '#4fd1c5', jet: '#f6c343', unknown: '#aaaaaa' },
-  heardStyle:  { radius: 6, fill: true,  dash: [] },       // dots/curves for heard (z > heardZ)
+  heardStyle:  { radius: 6, fill: true,  dash: [] },       // dots/curves for heard
   missedStyle: { radius: 5, fill: false, dash: [4, 4] },   // dots/curves for missed / not evaluated
   // label next to each map dot; f = flight entry (see data.json fields), p = current position {x,y,alt,gs}
   dotLabel: (f, p) => `${f.type} ${Math.round(p.alt)}m`,
   // fundamental (Hz) the Doppler curve is drawn at, if no fitted f0_hz in data
   defaultF0: { rotor: 400, prop: 100, jet: 1000, unknown: 300 },
-  harmonics: { rotor: 1, prop: 6, jet: 1, unknown: 1 },   // number of harmonics drawn
+  harmonics: { rotor: 3, prop: 6, jet: 1, other: 3, unknown: 1 },   // number of harmonics drawn
   curveMaxDist: 3000,                  // only draw curves of aircraft within this distance at any time in window
-  // synced audio (audio/<t0>.m4a chunks); plays only at speeds <= maxRate (playbackRate = speed), else paused
+  // synced audio (audio/<t0>.mp4 chunks); plays only at speeds <= maxRate (playbackRate = speed), else paused
   audio: { enabled: true, defaultMuted: true, volume: 0.8, maxRate: 4, resyncS: 0.3 },
   ytUrl: (vid, s) => `https://www.youtube.com/watch?v=${vid}&t=${Math.floor(s)}s`,
   // text of the info box / tooltip
@@ -63,7 +71,8 @@ const CONFIG = {
     `callsign ${f.callsign ?? 'n/a (not in ADS-B parquet)'}`,
     p ? `now: alt ${Math.round(p.alt)} m  gs ${p.gs.toFixed(0)} m/s  dist ${Math.round(Math.hypot(p.x, p.y))} m` : '',
     `CPA slant ${f.slant_m} m  alt ${f.alt_m} m  at video ${fmt(f.th_video_s)}`,
-    `z ${f.z ?? 'n/a'}  heard ${f.heard}  clock ${f.clock_s} s  shift ${f.shift_s} s  f0 ${f.f0_hz ?? '-'} Hz`,
+    `z_contrast ${f.z ?? 'n/a'} (thr ${f.thr ?? '-'})  heard ${f.heard}`,
+    `best f0 ${f.f0_hz ?? '-'} Hz  best shift ${f.best_shift_s ?? 0} s  clock ${f.clock_s} s  stream shift ${f.shift_s} s`,
   ].join('\n'),
 };
 // ============================================================================================
@@ -72,7 +81,7 @@ const D = window.VIEWER_DATA;
 let t = D.t_min, playing = false, speed = CONFIG.defaultSpeed, logf = CONFIG.logFreqDefault, selected = null;
 const $ = id => document.getElementById(id);
 const fmt = s => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
-const isHeard = f => f.z != null && f.z > CONFIG.heardZ;
+const isHeard = CONFIG.isHeard;
 const flights = D.flights.filter(f => (CONFIG.showMissed || isHeard(f)) && (!CONFIG.onlyEvaluated || f.in_csv));
 const imgs = {};
 function tileImg(path) { if (!imgs[path]) { const im = new Image(); im.onload = draw; im.src = path; imgs[path] = im; } return imgs[path]; }
@@ -119,7 +128,8 @@ function syncYT(force) { if (!ytOn) return; const f = $('ytf'); if (!f || !force
   f.src = `https://www.youtube.com/embed/${D.vid}?start=${Math.floor(t)}&mute=1&autoplay=${playing && speed === 1 ? 1 : 0}`; }
 
 // ---- spectrogram
-const S = $('spec'), sc = S.getContext('2d'), PL = 46, PB = 24;
+const S = $('spec'), sc = S.getContext('2d');
+let DPR = 1, PL = 46, PB = 24;
 let curveHits = [];
 function fy(f) { const H = S.height - PB; if (!logf) return H * (1 - f / D.f_max);
   return H * (1 - Math.log(f / D.f_min_log) / Math.log(D.f_max / D.f_min_log)); }
@@ -144,7 +154,7 @@ function drawSpec() {
       sc.stroke(); } }
   sc.setLineDash([]);
   sc.strokeStyle = '#fff'; sc.beginPath(); sc.moveTo(PL + W / 2, 0); sc.lineTo(PL + W / 2, H); sc.stroke();
-  sc.fillStyle = '#ccc'; sc.font = '11px sans-serif';
+  sc.fillStyle = '#ccc'; sc.font = 11 * DPR + 'px sans-serif';
   const ticks = logf ? [20, 50, 100, 200, 500, 1000, 2000] : [0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000];
   for (const v of ticks) { const Yy = fy(Math.max(v, 1e-9)); if (Yy >= 0 && Yy <= H) sc.fillText(v + '', 4, Yy + 4); }
   for (let s = Math.ceil(a / 20) * 20; s <= b; s += 20) sc.fillText(fmt(s), PL + (s - a) * px - 18, S.height - 6);
@@ -153,13 +163,14 @@ function drawSpec() {
 // ---- map
 const M = $('map'), mc = M.getContext('2d');
 let dotHits = [];
-const mx = x => M.width / 2 + x / CONFIG.mapHalf * M.width / 2, my = y => M.height / 2 - y / CONFIG.mapHalf * M.height / 2;
+const msc = () => Math.min(M.width, M.height) / 2 / CONFIG.mapHalf;
+const mx = x => M.width / 2 + x * msc(), my = y => M.height / 2 - y * msc();
 function star(x, y, r) { mc.beginPath(); for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, rr = i % 2 ? r / 2.5 : r;
   mc.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); } mc.closePath(); mc.fill(); }
 function drawMap() {
   mc.fillStyle = '#0b0f14'; mc.fillRect(0, 0, M.width, M.height);
-  mc.strokeStyle = '#334'; mc.fillStyle = '#667'; mc.font = '10px sans-serif';
-  for (const r of CONFIG.rings) { mc.beginPath(); mc.arc(mx(0), my(0), r / CONFIG.mapHalf * M.width / 2, 0, 7); mc.stroke(); mc.fillText(r / 1000 + ' km', mx(r * .71) + 2, my(r * .71)); }
+  mc.strokeStyle = '#334'; mc.fillStyle = '#667'; mc.font = 10 * DPR + 'px sans-serif';
+  for (const r of CONFIG.rings) { mc.beginPath(); mc.arc(mx(0), my(0), r * msc(), 0, 7); mc.stroke(); mc.fillText(r / 1000 + ' km', mx(r * .71) + 2, my(r * .71)); }
   mc.fillStyle = '#fff'; star(mx(0), my(0), 9);
   dotHits = [];
   for (const f of flights) { const p = posAt(f, t); if (!p) continue;
@@ -169,10 +180,10 @@ function drawMap() {
     mc.globalAlpha = 1; const X = mx(p.x), Yy = my(p.y);
     mc.beginPath(); mc.arc(X, Yy, st.radius + (f === selected ? 3 : 0), 0, 7); mc.lineWidth = 2;
     if (st.fill) { mc.fillStyle = col; mc.fill(); } else mc.stroke();
-    mc.fillStyle = col; mc.font = '10px sans-serif'; mc.fillText(CONFIG.dotLabel(f, p), X + 8, Yy - 6); mc.lineWidth = 1;
+    mc.fillStyle = col; mc.font = 10 * DPR + 'px sans-serif'; mc.fillText(CONFIG.dotLabel(f, p), X + 8, Yy - 6); mc.lineWidth = 1;
     dotHits.push({ X, Y: Yy, f }); }
   let ly = 14; for (const [k, c] of Object.entries(CONFIG.colors)) { mc.fillStyle = c; mc.fillText('● ' + k, 8, ly); ly += 13; }
-  mc.fillStyle = '#aaa'; mc.fillText('filled = heard (z>' + CONFIG.heardZ + '), hollow = missed', 8, ly);
+  mc.fillStyle = '#aaa'; mc.fillText('filled = heard, hollow = missed', 8, ly);
 }
 function draw() { $('clock').textContent = fmt(t) + ' / ' + fmt(D.t_max); drawSpec(); drawMap(); if (selected) showInfo(selected); }
 function showInfo(f) { const u = CONFIG.ytUrl(D.vid, f.th_video_s - 20);
@@ -192,6 +203,12 @@ function loop(now) { const dt = (now - last) / 1000; last = now;
   if (playing) { t = Math.min(D.t_max, t + dt * speed); $('slider').value = t; draw(); }
   syncAudio(false);
   requestAnimationFrame(loop); }
+function fit() { const dpr = Math.min(2, window.devicePixelRatio || 1); DPR = dpr; PL = 46 * dpr; PB = 24 * dpr;
+  for (const cv of [S, M]) { const r = cv.parentElement.getBoundingClientRect();
+    const w = Math.max(50, Math.round(r.width * dpr)), h = Math.max(50, Math.round(r.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+  draw(); }
+new ResizeObserver(fit).observe($('main')); window.addEventListener('resize', fit);
 const q = new URLSearchParams(location.search); if (q.get('t')) t = +q.get('t');
-$('slider').value = t; draw(); requestAnimationFrame(loop);
+$('slider').value = t; fit(); requestAnimationFrame(loop);
 </script></body></html>
