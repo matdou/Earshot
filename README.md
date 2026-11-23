@@ -44,7 +44,7 @@ python -m earshot locate recording.m4a data/adsb_20250715_conus_low.parquet --ne
 | `earshot/` | the package: `locate.py` + `evidence.py` (score, likelihood ratios), `kernel.py` (numba inner loop), `cli.py` (`verify`, `locate`, p-values), inputs (`audio`, `loudness`, `adsb`, `traffic`, `physics`, `terrain`), `rotor.py` (helicopter tests) |
 | `scripts/` | data fetching, fits, evaluations, figures, grouped by stage in `scripts/README.md` |
 | `results/` | small text outputs (json/csv/md) of each script; index in `results/README.md`; superseded runs in `results/archive/` |
-| `docs/` | handoff, lab notebooks, course brief, pitch, the Doppler paper; index in `docs/README.md` |
+| `docs/` | handoff, lab notebooks, how the Doppler test works (`doppler.md`); index in `docs/README.md` |
 | `tests/` | `python -m pytest -q` |
 | `data/` | **local only, git-ignored**: ADS-B days, audio, site coordinates |
 
