@@ -205,6 +205,26 @@ and at the fit alike. Per stream most streams sit at -2 to -4 s; three sit at +5
 leave-one-hour-out clocks (16 s step) are off by that much. Related work: AircraftWitness (arXiv 2611.08791) measures how often this kind
 of locating works; this project focuses on the decisions built on it.
 
+Ablation of the local-contrast tonal test (`scripts/youtube_nyc_ablation.py`, `results/youtube_nyc20/ablation_contrast.*`;
+20 streams, truth, corrected clock; A = local contrast vs best-minus-median over f0, B = slant < max(1500 m, 2 x CPA)
+vs +-40 s, C = clock slack +-4 s vs 0; threshold per stream/class at 5 % false alarm on wrong moments, same max over
+shifts there). Tonal only, heard / null rate (+-2 h) / above chance; passes rotor 700, prop 193, jet 1,855, all 2,775:
+
+| ABC | rotor | prop | jet | all |
+|---|---|---|---|---|
+| 000 | 240 / 0.041 / 211.0 | 84 / 0.044 / 75.6 | 143 / 0.050 / 49.5 | 470 / 0.048 / 338.0 |
+| 001 | 254 / 0.043 / 223.9 | 89 / 0.063 / 76.9 | 146 / 0.052 / 50.0 | 491 / 0.050 / 351.2 |
+| 010 | 217 / 0.052 / 180.7 | 103 / 0.063 / 90.9 | 192 / 0.048 / 102.6 | 516 / 0.050 / 377.2 |
+| 011 | 239 / 0.059 / 197.7 | 107 / 0.074 / 92.8 | 206 / 0.047 / 119.6 | 556 / 0.052 / 412.5 |
+| 100 | 347 / 0.042 / 317.4 | 100 / 0.052 / 90.0 | 156 / 0.046 / 70.1 | 608 / 0.046 / 481.7 |
+| 101 | 373 / 0.040 / 345.1 | 113 / 0.055 / 102.5 | 161 / 0.047 / 73.1 | 652 / 0.046 / 524.7 |
+| 110 | 321 / 0.053 / 283.6 | 131 / 0.074 / 116.8 | 286 / 0.051 / 192.0 | 744 / 0.053 / 597.4 |
+| 111 | 336 / 0.047 / 303.1 | 136 / 0.071 / 122.3 | 286 / 0.047 / 199.6 | 763 / 0.048 / 628.9 |
+
+With loud_mid OR-ed in: 000 rotor 235.9, prop 74.0, jet 139.0, all 455.5 above chance; 111 rotor 305.4, prop 115.7,
+jet 277.7, all 706.6. Local contrast (A) is the largest single gain (+144 all, mostly rotors); the distance window
+(B) carries the jets (+53 alone, +130 with A) but costs rotors (~-30); clock slack (C) adds a little everywhere (+13 to +43).
+
 ## Limits
 
 - Needs aircraft with ADS-B passing within a few kilometres. Cities near general-aviation airports and under

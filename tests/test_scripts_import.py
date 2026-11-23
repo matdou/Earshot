@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 SCRIPTS = ["common", "fetch_adsblol_day", "extract_adsblol", "fetch_eclipse_audio", "synth_recording", "render_e5_cases",
-           "fit_likelihoods", "timing_error_law", "chance_by_recording", "rank_eval", "eclipse_joint", "eclipse_more", "real_flybys", "detection_models", "ab_detection_law", "triage_model", "site_failures", "a2o_locate", "a2o_targeted", "record_streams", "youtube_sources", "youtube_eval", "youtube_heard", "youtube_nyc_diagnose", "youtube_nyc_truth", "youtube_nyc_jets", "viewer_build", "youtube_nyc_shift", "youtube_nyc_contrast",
+           "fit_likelihoods", "timing_error_law", "chance_by_recording", "rank_eval", "eclipse_joint", "eclipse_more", "real_flybys", "detection_models", "ab_detection_law", "triage_model", "site_failures", "a2o_locate", "a2o_targeted", "record_streams", "youtube_sources", "youtube_eval", "youtube_heard", "youtube_nyc_diagnose", "youtube_nyc_truth", "youtube_nyc_jets", "viewer_build", "youtube_nyc_shift", "youtube_nyc_contrast", "youtube_nyc_ablation",
            "explain", "plot_explain", "exposure_map", "flyby_dispersion", "count_models", "timing_models",
            "locate_eval", "rank_live_cams"]
 
