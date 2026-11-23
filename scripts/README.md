@@ -42,6 +42,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `a2o_locate.py` | Australian Acoustic Observatory sites with GPS clocks (`results/a2o_locate/`) |
 | `a2o_targeted.py` | A2O site-days picked by ADS-B traffic (`results/a2o_targeted/`) |
 | `youtube_heard.py` | nyc20 batch: more close passes heard, against ±2 h nulls (`results/youtube_nyc20/`) |
+| `youtube_nyc_verify.py` | nyc20 batch: verify (stated clock vs offsets, ±2 h nulls) at the true position with the contrast detector (`earshot/contrast.py`) |
 | `locate_eval.py` | the `locate` command on the rendered cases: true start, and a wrong start that must give "no match" |
 
 ## 5. Figures and explanations
