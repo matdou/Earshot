@@ -13,6 +13,7 @@ body{background:var(--bg);color:var(--fg);font:13px system-ui,sans-serif;display
 #specpane{flex:1.6}
 #mappane{flex:1}
 .pane canvas{position:absolute;inset:0;width:100%;height:100%;background:#000;display:block}
+#spec{touch-action:none;cursor:grab}
 #info{position:absolute;left:6px;bottom:6px;max-width:calc(100% - 12px);max-height:45%;overflow:auto;box-sizing:border-box;
   white-space:pre-wrap;font:11px ui-monospace,monospace;background:#1b1b1bd9;padding:6px;border-radius:4px}
 #ytbox{position:absolute;right:6px;top:6px;z-index:2}
@@ -27,6 +28,7 @@ a{color:#7cf}
  <input id="slider" type="range" step="0.1">
  <span id="clock"></span>
  <label><input type="checkbox" id="logf"> log</label>
+ <label><input type="checkbox" id="lines" checked> lines</label>
  <label><input type="checkbox" id="yt"> YouTube</label>
  <span id="aubox"><button id="mute">Unmute</button> <input id="vol" type="range" min="0" max="1" step="0.05" style="width:60px"> <span id="austat"></span></span>
  <audio id="au" preload="auto"></audio>
@@ -141,7 +143,7 @@ function drawSpec() {
     const s0 = Math.max(a, T.t0), s1 = Math.min(b, T.t0 + D.tile_s), k = im.naturalWidth / D.tile_s;
     sc.drawImage(im, (s0 - T.t0) * k, 0, (s1 - s0) * k, im.naturalHeight, PL + (s0 - a) * px, 0, (s1 - s0) * px, H); }
   curveHits = [];
-  for (const f of flights) { const C = f.curve; if (!C.t.length || C.t[C.t.length - 1] < a || C.t[0] > b) continue;
+  if ($('lines').checked) for (const f of flights) { const C = f.curve; if (!C.t.length || C.t[C.t.length - 1] < a || C.t[0] > b) continue;
     let near = false; for (let x = a; x <= b; x += 5) { const p = posAt(f, x); if (p && Math.hypot(p.x, p.y) < CONFIG.curveMaxDist) { near = true; break; } }
     if (!near) continue;
     const st = isHeard(f) ? CONFIG.heardStyle : CONFIG.missedStyle, f0 = f.f0_hz || CONFIG.defaultF0[f.cls] || 300;
@@ -198,6 +200,19 @@ for (const [cv, hits] of [[S, () => curveHits], [M, () => dotHits]]) {
   cv.onmouseleave = () => $('tip').style.display = 'none';
   cv.onclick = e => { const f = pick(hits(), e, cv); selected = f; if (f) showInfo(f); draw(); };
 }
+$('lines').onchange = () => draw();
+// drag the spectrogram (finger or mouse) to move in time
+let drag = null;
+S.addEventListener('pointerdown', e => { drag = { x: e.clientX, t0: t, moved: false, id: e.pointerId }; S.setPointerCapture(e.pointerId); });
+S.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; if (!drag.moved) return;
+  const r = S.getBoundingClientRect(), wCss = (S.width - PL) / S.width * r.width;
+  t = Math.max(D.t_min, Math.min(D.t_max, drag.t0 - dx * 2 * CONFIG.specWindow / wCss));
+  $('slider').value = t; $('tip').style.display = 'none'; draw(); });
+const endDrag = e => { if (!drag) return; const moved = drag.moved; drag = null;
+  if (moved) { S._skipClick = true; syncYT(true); syncAudio(true); } };
+S.addEventListener('pointerup', endDrag); S.addEventListener('pointercancel', endDrag);
+S.addEventListener('click', e => { if (S._skipClick) { S._skipClick = false; e.stopImmediatePropagation(); } }, true);
 let last = performance.now();
 function loop(now) { const dt = (now - last) / 1000; last = now;
   if (playing) { t = Math.min(D.t_max, t + dt * speed); $('slider').value = t; draw(); }
