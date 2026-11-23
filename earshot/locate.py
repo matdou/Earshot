@@ -32,6 +32,12 @@ from .traffic import Segment
 C = 346.0
 SD_FLOOR = 0.1  # log-power units; time-shift nulls on real audio had spreads of 0.03-0.2
 Z_FOUND = 4.0
+# Tonal detector of the score. "legacy": spatial-ring contrast (flight_zs, z > Z_FOUND, likelihoods of
+# earshot.evidence fitted on that z). "contrast": local spectral contrast (earshot.contrast) on an 8 kHz log
+# spectrogram, props / rotors / jets alike, thresholded per recording and class at wrong moments (5 % false alarm)
+# with its own measured detection rates (earshot.contrast.llr); evidence.p_prop / p_chance (ring z scale) are not
+# used by it. The ring stays the legacy test (and locate's spatial contrast) only.
+DETECTOR = "legacy"
 P_CHANCE = ev.P_CHANCE_PROP  # largest P(z > 4 | wrong place) of one test; by range: earshot.evidence.p_chance
 
 
@@ -273,14 +279,25 @@ def calibrate_chance(sp, logpow, props, t_from, t_to, seed=0):
                 found=[int(v) for v in found], n=n, z_found=[sorted(v) for v in zf])
 
 
-def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20.0, p_chance=None):
+def full_score(sp, logpow, ld, props, jets, O, start, bases=None, exclusive_s=20.0, p_chance=None, detector=None,
+               csp=None, cthr=None):
     """Log likelihood ratio of the audio for (O, start) against audio unrelated to the traffic: per-aircraft
     found / not-found ratios for props within PROP_R, averaged over the law of timing errors (fitted p_heard;
     chance rate of one test `p_chance`: the recording's own table from calibrate_chance, or the pooled one if
     None; earshot.evidence.prop_llr_each), plus the point-process ratio of the loudness peaks for jets
     (earshot.evidence). Every term is an honest likelihood ratio (mean at most 1 under the null).
     One sound per aircraft (prop_evidence): of found flights heard within `exclusive_s` of each other only the
-    strongest keeps the credit, the others are left out."""
+    strongest keeps the credit, the others are left out.
+    detector (default DETECTOR) = "contrast": the tonal term is earshot.contrast.score over the close low passes
+    of props and jets on `csp` (earshot.contrast.Spec of the same recording) with thresholds `cthr` {class: z}."""
+    if (detector or DETECTOR) == "contrast":
+        from . import contrast as ct
+        tested = ct.tests(csp, list(props) + list(jets), O, start)
+        s = ct.score(tested, cthr or {})
+        ls, n_jets, explained = jet_score(ld, jets, O, start)
+        found = [f"{e['seg'].type}:{e['seg'].hex} z{e['z']:.1f}" for e in tested if e["z"] > (cthr or {}).get(e["cls"], np.inf)]
+        return s + ls, dict(found=found, missed=len(tested) - len(found), shadowed=0, jets=f"{explained:.1f}/{n_jets}",
+                            loudness=ls), bases
     tested, bases = prop_tests(sp, logpow, props, O, start, bases)
     llr, credited, shadowed = prop_evidence(tested, p_chance, exclusive_s)
     found = [tested[i][3] for i in sorted(credited)]

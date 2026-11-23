@@ -1,7 +1,9 @@
 """Unified local-contrast tonal test on the nyc20 batch (all classes, one function), at the TRUE camera position and the
 corrected stream clock of youtube_nyc_shift (loho clock - per-stream jet residual).
 
-Per pass: predicted Doppler ratio r(t) at the true position; frames where slant < max(1500 m, 2 x CPA slant). Per f0
+The test itself is earshot.contrast (per-class settings: jets, props, others: frames where slant < max(1500 m,
+2 x CPA slant); rotors: fixed +-40 s around closest approach; see youtube_nyc_ablation). Per pass: predicted Doppler
+ratio r(t) at the true position on those frames. Per f0
 candidate and clock slack s (-4..+4 s, 0.5 s step): on = mean log power along h*f0*r(t+s) (nearest bin, 8 kHz
 spectrogram, 3.9 Hz bins, 0.128 s hop, per-bin median removed), off = mean log power at the same frames in the bands
 +-[d/2, d] around each harmonic, d = min(60 Hz, 0.45 f0) (never reaching the next harmonic). Per-frame contrast
@@ -22,7 +24,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy import signal
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -32,87 +33,17 @@ import youtube_heard as H  # noqa: E402
 import youtube_nyc_diagnose as N  # noqa: E402
 import youtube_nyc_jets as J  # noqa: E402
 import youtube_nyc_shift as S  # noqa: E402
-from earshot import adsb  # noqa: E402
-from earshot import locate as L  # noqa: E402
-from earshot.score import predict_curve  # noqa: E402
+from earshot import contrast as CT  # noqa: E402
 
-FS, NPER, HOP = 8000, 2048, 1024
-SHIFTS = np.arange(-4.0, 4.0 + 1e-6, 0.5)
-STEP = 1.02
-
-
-def grid(lo, hi):
-    return lo * STEP ** np.arange(int(np.log(hi / lo) / np.log(STEP)) + 1)
-
-
-def f0_grid(cls, typ):
-    if cls == "jet":
-        return grid(300.0, 2000.0), 1
-    if cls == "prop":
-        b = adsb.blade_pass_range(typ)
-        return (grid(b[0] / 1.15, b[1] * 1.15) if b else grid(40.0, 300.0)), 6
-    return grid(60.0, 800.0), 3
-
-
-class Spec:
-    def __init__(self, x):
-        f, t, Z = signal.spectrogram(x, FS, nperseg=NPER, noverlap=NPER - HOP)
-        P = np.log(Z.T.astype(np.float32) + 1e-14)
-        P -= np.median(P, 0, keepdims=True)
-        self.t, self.df, self.P = t, f[1] - f[0], P
-        self.C = np.concatenate([np.zeros((len(t), 1), np.float32), np.cumsum(P, 1, dtype=np.float32)], 1)
-        self.nf = P.shape[1]
+FS = CT.FS
+Spec = CT.Spec
+f0_grid = CT.f0_grid
+SHIFTS = CT.SLACK
 
 
 def contrast(sp, seg, O, start, cls):
-    """(z, f0, shift) of the local-contrast tonal test, NaN if fewer than 8 usable frames."""
-    tseg = L.trim(seg, O, half=600.0)
-    if len(tseg.t) < 3:
-        return np.nan, np.nan, np.nan
-    dt = sp.t[1] - sp.t[0]
-    tw = sp.t[(sp.t > (tseg.t[0] - start) - 5) & (sp.t < (tseg.t[-1] - start) + 15)]
-    if len(tw) < 8:
-        return np.nan, np.nan, np.nan
-    lr, rng = predict_curve(tseg, O, start, tw, c=L.C)
-    ok = np.isfinite(lr) & np.isfinite(rng)
-    if ok.sum() < 8:
-        return np.nan, np.nan, np.nan
-    lim = max(1500.0, 2 * float(np.nanmin(rng)))
-    ok &= rng < lim
-    tw, r = tw[ok], np.exp(lr[ok])
-    if len(tw) < 8:
-        return np.nan, np.nan, np.nan
-    F0, nh = f0_grid(cls, seg.type)
-    hh = np.arange(1, nh + 1)
-    best = (-np.inf, np.nan, np.nan)
-    for s in SHIFTS:
-        ti = np.rint((tw + s - sp.t[0]) / dt).astype(int)
-        m = (ti >= 0) & (ti < len(sp.t))
-        if m.sum() < 8:
-            continue
-        ti_, r_ = ti[m], r[m]
-        fr = F0[:, None, None] * hh[None, :, None] * r_[None, None, :]  # G x H x T
-        d = np.minimum(60.0, 0.45 * F0)[:, None, None]
-        fb = fr / sp.df
-        lo1, lo2 = np.rint(fb - d / sp.df).astype(int), np.rint(fb - d / 2 / sp.df).astype(int)
-        hi1, hi2 = np.rint(fb + d / 2 / sp.df).astype(int), np.rint(fb + d / sp.df).astype(int)
-        valid = (lo1 >= 1) & (hi2 < sp.nf - 1)
-        fi = np.clip(np.rint(fb).astype(int), 0, sp.nf - 1)
-        lo1, lo2, hi1, hi2 = (np.clip(a, 0, sp.nf - 1) for a in (lo1, lo2, hi1, hi2))
-        T = ti_[None, None, :]
-        on = sp.P[T, fi]
-        offs = (sp.C[T, lo2 + 1] - sp.C[T, lo1] + sp.C[T, hi2 + 1] - sp.C[T, hi1]) / np.maximum(lo2 - lo1 + hi2 - hi1 + 2, 1)
-        c = np.where(valid, on - offs, np.nan)
-        cf = np.nanmean(c, 1)  # G x T (mean over harmonics)
-        n = np.isfinite(cf).sum(1)
-        with np.errstate(invalid="ignore", divide="ignore"):
-            z = np.nanmean(cf, 1) / np.maximum(np.nanstd(cf, 1), 1e-3) * np.sqrt(n)
-        z[n < max(8, 0.6 * len(ti_))] = np.nan
-        if np.isfinite(z).any():
-            j = int(np.nanargmax(z))
-            if z[j] > best[0]:
-                best = (float(z[j]), float(F0[j]), float(s))
-    return best if np.isfinite(best[0]) else (np.nan, np.nan, np.nan)
+    """(z, f0, shift): the core test (earshot.contrast, per-class window and slack)."""
+    return CT.contrast(sp, seg, O, start, cls)
 
 
 def stream(job):
