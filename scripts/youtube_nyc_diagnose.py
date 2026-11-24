@@ -249,7 +249,6 @@ def cmd_figs(a):
     s["zbest"] = s[["zmax_lo", "zmax_hi"]].max(axis=1)
     s["shift"] = np.where(s.zmax_lo >= s.zmax_hi, s.shift_lo, s.shift_hi)
     keeps = {v: pickle.load(open(Y.WORK / v / "diag.pkl", "rb"))["keep"] for v in s.vid.unique()}
-    rng = np.random.default_rng(1)
     sets = {
         "a_not_heard": s[~s.after_any & (s.zbest.fillna(0) < 5)].sort_values("slant").groupby("cls").head(4).head(6),
         "b_heard": s[s.after_any & (s.z_lo.fillna(0).clip(lower=s.z_hi.fillna(0)) > 6)].sort_values("slant").groupby("cls").head(3).head(6),

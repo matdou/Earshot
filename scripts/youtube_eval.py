@@ -60,7 +60,7 @@ sys.path.insert(0, str(ROOT))
 from earshot import evidence as ev  # noqa: E402
 from earshot import locate as L  # noqa: E402
 from earshot.adsb import _load_icao_table, engine_class, flights, load_box  # noqa: E402
-from earshot.audio import Spectrogram, decode, spectrogram  # noqa: E402
+from earshot.audio import Spectrogram, spectrogram  # noqa: E402
 from earshot.config import AudioConfig  # noqa: E402
 from earshot.loudness import Loudness  # noqa: E402
 from earshot import rotor  # noqa: E402
@@ -548,7 +548,6 @@ def run_one(vid, procs):
         else:
             S = np.array(pool.map(score, [(k, 0.0, 0.0, float(c)) for c in cs for k in range(n)], chunksize=8)).reshape(len(cs), n)
             np.save(cf, S)
-        tot = S.sum(1)
         res["clock"] = clock_stats(S, cs)
         cw = res["clock"]["best_window_s"]
         fine = cw + np.arange(-8.0, 8.1, 2.0)

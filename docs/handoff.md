@@ -7,7 +7,7 @@
    "Next steps" is a long chronological log (newest updates at the end).
 4. Rules: no audio, ADS-B data or site coordinates in git; `python -m pytest -q` before pushing (`../CONTRIBUTING.md`).
 
-State on 2026-11-21 (YouTube batch 2); earlier sections as of 2026-11-12. Everything is committed on branch `claude/keen-johnson-npwf7r`.
+State on 2026-11-21 (YouTube batch 2); earlier sections as of 2026-11-12. `main` holds this state; the contrast detector and the NYC results at the exact building (2026-11-24) are on branch `claude/contrast-detector` (see `lab_notebook.md`).
 
 ## Goal
 Given a recording and the time it started, say whether it was made at a claimed place (`verify`) or find the

@@ -18,7 +18,7 @@ import numpy as np
 
 from . import evidence as ev
 from .adsb import blade_pass_range
-from .kernel import _m3, brightness, brightness_shifts
+from .kernel import _m3, brightness
 from .numba_grid import (
     numba_bright_curve,
     numba_closest_point,

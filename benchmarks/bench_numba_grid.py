@@ -21,7 +21,6 @@ def run_benchmark():
 
     # Realistic scenario: 1 aircraft passing over a 20 km box
     rng = np.random.default_rng(42)
-    K = 250
     te = np.arange(0, 125, 0.5)
     S = np.stack(
         [

@@ -21,7 +21,7 @@ Recording-site coordinates are never committed: results give offsets (metres eas
 | `site_failures/` | why whole Eclipse sites fail (clock, box, background) | `scripts/site_failures.py` |
 | `a2o_locate/`, `a2o_targeted/` | Australian Acoustic Observatory (exact clocks), first and traffic-targeted site-days | `scripts/a2o_locate.py`, `scripts/a2o_targeted.py` |
 | `youtube_eval/` | first batch of finished EarthCam streams | `scripts/youtube_eval.py` |
-| `youtube_nyc20/` | 20 streams of one New York railcam, helicopter tests | `scripts/youtube_eval.py --batch nyc20`, `youtube_heard.py` |
+| `youtube_nyc20/` | 20 streams of one New York railcam: contrast detector, clocks, joint position + clock fit, verify, false detections | `scripts/youtube_eval.py --batch nyc20`, `youtube_heard.py` |
 | `exposure/`, `benchmark_v2.json` | where and how often prop aircraft pass close (CONUS map, dispersion counts) | `scripts/exposure_map.py`, `flyby_dispersion.py` |
 | `count_models/` | count models of close flybys (Poisson, NBD, ...) | `scripts/count_models.py` |
 | `timing_models/` | waiting time to the 1st / 3rd flyby (exponential, Weibull, ...) | `scripts/timing_models.py` |
