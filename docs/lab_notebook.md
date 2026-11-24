@@ -186,7 +186,8 @@ on 250-800 Hz rotor lines, and tonal thresholds set at 5 % false alarm at random
 452 of 1,224 low passes (36.9 %, null 12.4 %; props 38.6 % vs 8.8 %, helicopters 36.7 % vs 13.7 %): 300 above chance,
 against 124 for the old detectors on the same passes (16.5 %, null 6.4 %). The rotor-line test alone hears 22 % of
 helicopters (null 3.5 %). So more heard passes per stream hour (about 1.6 above chance), which makes downloading
-more streams of this camera worthwhile for a labelled set. True position (user-identified from the video and a map, ~20-30 m; exact value only in
+more streams of this camera worthwhile for a labelled set. True position, first estimate (user-identified from the video and a map; later refined to the exact building, 134 m
+away, see "New truth" below; the numbers in the rest of this paragraph are against the first estimate; exact value only in
 `data/youtube/cams.json`; first guess 334 m off, the 333 m acoustic fit 87 m off; `scripts/youtube_nyc_truth.py`,
 `results/youtube_nyc20/truth_*.json`). Heard at truth, leave-one-hour-out clock, any detector: 507 of 1,230 low passes
 (41 %, null 13 %, 347 above chance) against 434 (262 above) at the first guess and 499 (335) at the fit; helicopters 349 of
@@ -224,6 +225,60 @@ shifts there). Tonal only, heard / null rate (+-2 h) / above chance; passes roto
 With loud_mid OR-ed in: 000 rotor 235.9, prop 74.0, jet 139.0, all 455.5 above chance; 111 rotor 305.4, prop 115.7,
 jet 277.7, all 706.6. Local contrast (A) is the largest single gain (+144 all, mostly rotors); the distance window
 (B) carries the jets (+53 alone, +130 with A) but costs rotors (~-30); clock slack (C) adds a little everywhere (+13 to +43).
+
+New truth (the user identified the exact building; `cams.json` `nyc_spuyten_duyvil_truth`, 134 m from the first
+estimate: +100 m east, +89 m north; 299 m from the first guess). Everything at "truth" redone (20 streams). Headline: heard (tonal) 900 of 2,733 low passes, 757 above chance
+(null 5.2 %), with the leave-one-hour-out joint-fit clock and +-1 s slack.
+
+- Clock (`youtube_nyc_jets.py`, `youtube_nyc_shift.stream_shifts`): 247 jet passes kept (was 264); per-stream jet
+  residual unchanged in 11 of 20 streams, changed by -1 to +3 s in 9 (largest: HYJZ -3.5 -> -0.5, BL8Y -2.5 -> +0.5).
+- Heard = tonal contrast only (`youtube_nyc_contrast.py`). loud_mid (broadband band-level rise) is no longer counted:
+  loud-only "detections" are flat 60 s blocks, not aircraft lines. It stays a separate column. Heard / passes, null
+  rate (+-2 h), above chance, against the first estimate in brackets: rotor 361 / 685, 4.0 %, 333.8 (343.1); prop
+  134 / 190, 8.4 %, 118.1 (122.3); jet 285 / 1,831, 4.9 %, 195.9 (199.6); all 786 / 2,732, 4.9 %, 651.9 (668.6).
+  loud_mid alone flags 290 passes (null 5.3 %, 144.9 above chance), loud_mid without a tonal hit 213 (79.4 above
+  chance, almost all jets: 171, 83.9 above chance; rotors -2.2, props -5.5). So for jets the broadband rise does go
+  with the aircraft above chance; for rotors and props it adds nothing.
+- Joint position + clock fit (`youtube_nyc_jointfit.py`): per stream, the summed contrast z of the tonally heard
+  passes on a +-600 m grid (50 m) around truth x clock -10..+10 s (0.5 s) on top of the corrected clock; every
+  selected pass kept (920 of 920; no grid point lacked a window). Passes heard at truth (S1, biased towards truth):
+  median 71 m from truth, 11 of 20 streams within 71 m, 16 within 112 m, 19 within 160 m; the one far off
+  (WXXW) has no heard pass. Pooled over streams (each stream its own clock): 50 m (50 m west). Leave-one-hour-out
+  medians mostly equal the full fit (e.g. 81zx: 50 m, every hour-out fit within 71 m, clock +0.5 s in all).
+  Truth-blind selection (S2: passes heard from the first guess, 300 m away): median 100 m, 12 of 20 within 112 m,
+  15 within 160 m, none at the grid edge; pooled 71 m. The fits lean west (S1 mean -73 m east). The clock is pinned
+  to about +-0.5 s per stream (81zx: z sum -54 at +-1 s from the best); for 5 streams the best clock sits 5-8 s
+  from the jet-residual clock (oViq +5, HYJZ -8, i5YO +8, BL8Y -5, YmNC +5.5; positive: sound later than predicted).
+- Clock from the joint fit, leave one hour out (`results/youtube_nyc20/loho_clocks.json`: per stream and hour the
+  best clock at the truth point from the other hours' passes; that hour's audio not used), then the same contrast
+  test with thresholds and nulls done the same way. Above chance (heard / null rate): slack +-1 s 757.0 (900 / 5.2 %;
+  rotor 367.2, prop 128.2, jet 255.6), slack +-4 s 714.1 (853 / 5.1 %), against 651.9 with the jet-residual clock
+  and +-4 s. Adopted (+-1 s, +16 %): the fitted clock is better than the jet residual, and with it a tighter slack
+  helps. The jet residual plus the joint-fit clock gives -3.5 to -4.5 s for most streams (i5YO: -12 + 8 = -4 s);
+  oViq (+9 s) and HYJZ (-8.5 s) stand out.
+- Verify (`youtube_nyc_verify.py`, tonal): 17 of 20 (null 3 of 40); with loudness 16 of 20 (null 4 of 40).
+- The Numba contrast kernel misaligned the Doppler ratio when frames fell before the spectrogram at a shift (hour
+  starts); fixed and 3x faster (heard count unchanged: 652.4 -> 651.9).
+
+False detections (`scripts/youtube_nyc_falsedet.py`, 20 streams; outputs and example spectrograms stay local). The
+same tonal test and thresholds at wrong hypotheses: truth at +-2 h and at the 8 wrong moments; 1, 3, 8 km from truth
+in 8 directions plus 8 random places (1-8 km), at the right time and at +-2 h (the ADS-B box ends ~10 km out; +-1 day
+is not loaded). Heard rate: truth, right time 786 / 2,732 (28.8 %); truth +-2 h 5.0 %; truth, wrong moments 5.1 %;
+wrong place, right time 9.3 % (40,370 tests); wrong place, wrong time 6.2 % (77,712). Diagnosed causes of the 9,900
+false 'heard' (first rule that applies): another real aircraft heard at truth whose curve is within 10 Hz on half the
+frames 866 (8.7 %); the tested aircraft's own real sound at the wrong geometry 758 (7.7 %, almost all at wrong place /
+right time: that excess over 5 % is real sound, the place ambiguity of a single pass, not a detector fault); a
+stationary line (fixed bin as bright 30-330 s outside the window) 121, the same on a harmonic only 108; broadband
+transient 2; none of these ("noise") 8,045 (81 %, 6,077 of them jets: the upper 5 % tail that the threshold allows by
+design). By eye, many "noise" rotor cases sit on slowly drifting low lines (60-120 Hz) and bridge / train transients
+that the strict rules miss. Remedies (truth heard / +-2 h false-alarm rate / above chance): baseline 786 / 5.0 % /
+649.7; stationary veto 751 / 4.8 % / 618.8; slope (curve must beat a constant-frequency line at the same frames by
+z >= 1) 618 / 1.9 % / 566.4, where a plain higher threshold at the same 1.9 % keeps only 584; slope with the threshold
+lowered 1.25 to 4.6 % false alarm: 788 / 4.6 % / 662.6 (and wrong place, right time 8.8 % vs 9.3 %); cross-aircraft
+exclusion 763 / 4.95 % / 627.8; transient veto no change; clock slack re-thresholded on the wrong moments: +-1 s 789 /
+5.15 % / 648.3, 0 s 769 / 4.9 % / 635.7. The slope requirement is the one remedy that improves the trade-off
+(+34 true detections at equal false alarm; thresholds tuned on the same data, so a small optimism); the others only
+move along it.
 
 ## Limits
 

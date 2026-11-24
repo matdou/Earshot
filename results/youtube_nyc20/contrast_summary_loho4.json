@@ -1,0 +1,164 @@
+{
+ "rule": "Unified local-contrast tonal test on the nyc20 batch (all classes, one function), at the TRUE camera position and the\ncorrected stream clock of youtube_nyc_shift (loho clock - per-stream jet residual).\n\nThe test itself is earshot.contrast (per-class settings: jets, props, others: frames where slant < max(1500 m,\n2 x CPA slant); rotors: fixed +-40 s around closest approach; see youtube_nyc_ablation). Per pass: predicted Doppler\nratio r(t) at the true position on those frames. Per f0\ncandidate and clock slack s (-4..+4 s, 0.5 s step): on = mean log power along h*f0*r(t+s) (nearest bin, 8 kHz\nspectrogram, 3.9 Hz bins, 0.128 s hop, per-bin median removed), off = mean log power at the same frames in the bands\n+-[d/2, d] around each harmonic, d = min(60 Hz, 0.45 f0) (never reaching the next harmonic). Per-frame contrast\nc = on - off; statistic per (f0, s) = mean(c) / sd(c) * sqrt(n frames); z_contrast = max over (f0, s).\nf0 grids (2 % log steps): jets one line 300-2000 Hz; props blade pass (earshot.adsb.blade_pass_range) +-15 %, 6\nharmonics (unknown type: 40-300 Hz); rotors and others 60-800 Hz, 3 harmonics.\nThreshold per stream and class: 95th percentile of z_contrast at 8 wrong moments (5 % false alarm; pooled per class\nif < 30). Heard = z_contrast > thr (tonal only). loud_mid (broadband band-level rise, youtube_heard) is NOT counted as\nheard: loud-only \"detections\" are flat 60 s blocks unrelated to the aircraft; it is kept as a separate column and\nreported separately. Above chance via the +-2 h nulls.\nAlso tested (tag \"true_oldguess\"): the passes at the stated clock seen from the old first guess (cams.json\nnyc_spuyten_duyvil), a truth-blind pass selection for youtube_nyc_jointfit; not part of any count.\n--clocks: per-(stream, hour) clock offsets (s, on top of the corrected clock; youtube_nyc_jointfit leave-one-hour-out\njson) with --slack S: the slack searched is -S..+S (0.5 s); thresholds and nulls use the identical procedure.\nOutput: results/youtube_nyc20/contrast_passes[<suffix>].csv, contrast_summary[<suffix>].json. Audio decoded in memory only.\n\nUsage: NUMBA_NUM_THREADS=1 python -I scripts/youtube_nyc_contrast.py [--procs 4] [--ids a,b] [--clocks f.json --slack 1 --suffix _loho1]\n",
+ "slack_s": [
+  -4.0,
+  4.0
+ ],
+ "clocks": "results/youtube_nyc20/loho_clocks.json",
+ "thresholds_median": {
+  "jet": 7.06,
+  "other": 12.45,
+  "prop": 11.39,
+  "rotor": 13.71
+ },
+ "heard": {
+  "tonal (heard)": {
+   "jet": {
+    "passes": 1833,
+    "heard": 314,
+    "null": "181/3594",
+    "null_rate": 0.05,
+    "above_chance": 221.7
+   },
+   "other": {
+    "passes": 26,
+    "heard": 6,
+    "null": "2/46",
+    "null_rate": 0.043,
+    "above_chance": 4.9
+   },
+   "prop": {
+    "passes": 190,
+    "heard": 140,
+    "null": "28/359",
+    "null_rate": 0.078,
+    "above_chance": 125.2
+   },
+   "rotor": {
+    "passes": 684,
+    "heard": 393,
+    "null": "55/1236",
+    "null_rate": 0.044,
+    "above_chance": 362.6
+   },
+   "all": {
+    "passes": 2733,
+    "heard": 853,
+    "null": "266/5235",
+    "null_rate": 0.051,
+    "above_chance": 714.1
+   }
+  },
+  "loud_mid (not heard, reference)": {
+   "jet": {
+    "passes": 1833,
+    "heard": 194,
+    "null": "187/3594",
+    "null_rate": 0.052,
+    "above_chance": 98.6
+   },
+   "other": {
+    "passes": 26,
+    "heard": 4,
+    "null": "0/46",
+    "null_rate": 0.0,
+    "above_chance": 4.0
+   },
+   "prop": {
+    "passes": 190,
+    "heard": 12,
+    "null": "21/359",
+    "null_rate": 0.058,
+    "above_chance": 0.9
+   },
+   "rotor": {
+    "passes": 684,
+    "heard": 82,
+    "null": "69/1236",
+    "null_rate": 0.056,
+    "above_chance": 43.8
+   },
+   "all": {
+    "passes": 2733,
+    "heard": 292,
+    "null": "277/5235",
+    "null_rate": 0.053,
+    "above_chance": 147.4
+   }
+  },
+  "loud_mid only, no tonal (reference)": {
+   "jet": {
+    "passes": 1833,
+    "heard": 171,
+    "null": "170/3594",
+    "null_rate": 0.047,
+    "above_chance": 84.3
+   },
+   "other": {
+    "passes": 26,
+    "heard": 2,
+    "null": "0/46",
+    "null_rate": 0.0,
+    "above_chance": 2.0
+   },
+   "prop": {
+    "passes": 190,
+    "heard": 3,
+    "null": "17/359",
+    "null_rate": 0.047,
+    "above_chance": -6.0
+   },
+   "rotor": {
+    "passes": 684,
+    "heard": 32,
+    "null": "67/1236",
+    "null_rate": 0.054,
+    "above_chance": -5.1
+   },
+   "all": {
+    "passes": 2733,
+    "heard": 208,
+    "null": "254/5235",
+    "null_rate": 0.049,
+    "above_chance": 75.4
+   }
+  },
+  "tonal or loud_mid (old rule, reference)": {
+   "jet": {
+    "passes": 1833,
+    "heard": 485,
+    "null": "351/3594",
+    "null_rate": 0.098,
+    "above_chance": 306.0
+   },
+   "other": {
+    "passes": 26,
+    "heard": 8,
+    "null": "2/46",
+    "null_rate": 0.043,
+    "above_chance": 6.9
+   },
+   "prop": {
+    "passes": 190,
+    "heard": 143,
+    "null": "45/359",
+    "null_rate": 0.125,
+    "above_chance": 119.2
+   },
+   "rotor": {
+    "passes": 684,
+    "heard": 425,
+    "null": "122/1236",
+    "null_rate": 0.099,
+    "above_chance": 357.5
+   },
+   "all": {
+    "passes": 2733,
+    "heard": 1061,
+    "null": "520/5235",
+    "null_rate": 0.099,
+    "above_chance": 789.5
+   }
+  }
+ }
+}

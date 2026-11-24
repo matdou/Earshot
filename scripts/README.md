@@ -44,6 +44,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `youtube_heard.py` | nyc20 batch: more close passes heard, against ±2 h nulls (`results/youtube_nyc20/`) |
 | `youtube_nyc_verify.py` | nyc20 batch: verify (stated clock vs offsets, ±2 h nulls) at the true position with the contrast detector (`earshot/contrast.py`) |
 | `youtube_nyc_jointfit.py` | nyc20 batch: joint position (±600 m, 50 m) + clock (±10 s, 0.5 s) fit per stream and pooled from the contrast z of tonally heard passes (selected at truth, or truth-blind from the old first guess), leave-one-hour-out spread and clocks |
+| `youtube_nyc_falsedet.py` | nyc20 batch: false detections of the contrast test at wrong places (1-8 km) and wrong times (±2 h, random moments), diagnosed causes (other / own aircraft, stationary line, transient, noise) and remedies (stationary / slope / transient vetoes, cross-aircraft exclusion, slack) |
 | `locate_eval.py` | the `locate` command on the rendered cases: true start, and a wrong start that must give "no match" |
 
 ## 5. Figures and explanations

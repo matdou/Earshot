@@ -18,7 +18,8 @@ Thresholds are per stream and class from wrong moments (all hours); no hour is u
 Fit (offsets in m east / north of truth, clock in s; no coordinates written):
   per stream: argmax over (x, y, clock); leave-one-hour-out: the same with each hour left out (spread of the
   position and clock), and the clock at the truth point from the other hours (--> loho_clocks.json for
-  youtube_nyc_contrast --clocks: an hour's clock never uses its own audio);
+  youtube_nyc_contrast --clocks, as an offset added to the recording start, i.e. minus the clock above: an hour's
+  clock never uses its own audio). clock_s > 0: the sound arrives later than predicted.
   pooled: sum over streams of (max over each stream's own clock), argmax over (x, y).
 Cache: data/youtube/eval_nyc20/<id>/h<k>/jointfit.npz. Output: results/youtube_nyc20/jointfit.json, jointfit_streams.csv,
 loho_clocks.json.
@@ -142,7 +143,8 @@ def fit(ids=None):
                 b = best(Lk)
                 loo.append(b)
                 if n == "truth":
-                    clocks.setdefault(vid, {})[str(k)] = float(CL[int(np.argmax(Lk[c0, c0]))]) if Lk[c0, c0].max() > 0 else 0.0
+                    # as a start-time offset: the sound read s later (slack +s) is the recording start moved by -s
+                    clocks.setdefault(vid, {})[str(k)] = -float(CL[int(np.argmax(Lk[c0, c0]))]) if Lk[c0, c0].max() > 0 else 0.0
             if loo:
                 X = np.array([[b["dx_m"], b["dy_m"], b["clock_s"]] for b in loo])
                 r.update(loo_dist_median_m=round(float(np.median(np.hypot(X[:, 0], X[:, 1]))), 1),

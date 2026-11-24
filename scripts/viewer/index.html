@@ -27,6 +27,7 @@ a{color:#7cf}
  <select id="speed"></select>
  <input id="slider" type="range" step="0.1">
  <span id="clock"></span>
+ <select id="combo" hidden></select> <span id="hdr"></span>
  <label><input type="checkbox" id="logf"> log</label>
  <label><input type="checkbox" id="lines" checked> lines</label>
  <label><input type="checkbox" id="yt"> YouTube</label>
@@ -56,6 +57,12 @@ const CONFIG = {
   // heard = data flag (contrast z > per-stream/class 95 % wrong-moment threshold; tonal only).
   // loud_mid (broadband loudness rise) is NOT heard: shown as a grey ring around the dot and in the info box.
   isHeard: f => !!f.heard,
+  // wrong-place / wrong-time viewer (data.combos): which precomputed hypothesis to show (also ?combo=<key> in the URL);
+  // every 'heard' there is a false detection, drawn in falseColor with its diagnosed cause in the info box
+  combo: null,
+  falseColor: '#ff2a2a',
+  // curves of untested flights are drawn at a default f0 (no fitted f0_hz): thin dotted
+  defaultF0Style: { dash: [1, 4], width: 0.8 },
   loudRing: { color: '#9aa0a6', extra: 4 },
   colors: { rotor: '#ff5c8a', prop: '#4fd1c5', jet: '#f6c343', unknown: '#aaaaaa' },
   heardStyle:  { radius: 6, fill: true,  dash: [] },       // dots/curves for heard
@@ -76,7 +83,9 @@ const CONFIG = {
     p ? `now: alt ${Math.round(p.alt)} m  gs ${p.gs.toFixed(0)} m/s  dist ${Math.round(Math.hypot(p.x, p.y))} m` : '',
     `CPA slant ${f.slant_m} m  alt ${f.alt_m} m  at video ${fmt(f.th_video_s)}`,
     `z_contrast ${f.z ?? 'n/a'} (thr ${f.thr ?? '-'})  heard (tonal) ${f.heard}   loud_mid ${f.loud_mid ?? 'n/a'} (not counted)`,
-    `best f0 ${f.f0_hz ?? '-'} Hz  best shift ${f.best_shift_s ?? 0} s  clock ${f.clock_s} s  stream shift ${f.shift_s} s`,
+    f.cause ? `FALSE detection, cause: ${f.cause}` : '',
+    f.f0_hz ? `best f0 ${f.f0_hz} Hz  best shift ${f.best_shift_s ?? 0} s  clock ${f.clock_s} s`
+            : `f0 par défaut (${CONFIG.defaultF0[f.cls] || 300} Hz, curve not tested)  clock ${f.clock_s} s`,
   ].join('\n'),
 };
 // ============================================================================================
@@ -86,7 +95,18 @@ let t = D.t_min, playing = false, speed = CONFIG.defaultSpeed, logf = CONFIG.log
 const $ = id => document.getElementById(id);
 const fmt = s => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 const isHeard = CONFIG.isHeard;
-const flights = D.flights.filter(f => (CONFIG.showMissed || isHeard(f)) && (!CONFIG.onlyEvaluated || f.in_csv));
+let flights = [], comboCam = null, falseMode = false;
+function setCombo(key) {
+  let src = D.flights; comboCam = null; falseMode = false; $('hdr').textContent = '';
+  if (D.combos && D.combos[key]) { const c = D.combos[key]; src = c.flights; comboCam = c.cam; falseMode = true;
+    $('hdr').textContent = c.label; }
+  flights = src.filter(f => (CONFIG.showMissed || isHeard(f)) && (!CONFIG.onlyEvaluated || f.in_csv)); selected = null;
+}
+if (D.combos) { const sel = $('combo'), keys = Object.keys(D.combos);
+  const want = new URLSearchParams(location.search).get('combo') || CONFIG.combo || D.combo_default || keys[0];
+  for (const k of keys) { const o = new Option(k, k); if (k === want) o.selected = true; sel.add(o); }
+  sel.hidden = false; sel.onchange = e => { setCombo(e.target.value); draw(); }; setCombo(keys.includes(want) ? want : keys[0]);
+} else setCombo(null);
 const imgs = {};
 function tileImg(path) { if (!imgs[path]) { const im = new Image(); im.onload = draw; im.src = path; imgs[path] = im; } return imgs[path]; }
 function interp(ts, vs, x) { let lo = 0, hi = ts.length - 1; if (x < ts[0] || x > ts[hi]) return null;
@@ -149,7 +169,9 @@ function drawSpec() {
     let near = false; for (let x = a; x <= b; x += 5) { const p = posAt(f, x); if (p && Math.hypot(p.x, p.y) < CONFIG.curveMaxDist) { near = true; break; } }
     if (!near) continue;
     const st = isHeard(f) ? CONFIG.heardStyle : CONFIG.missedStyle, f0 = f.f0_hz || CONFIG.defaultF0[f.cls] || 300;
-    sc.strokeStyle = CONFIG.colors[f.cls] || '#fff'; sc.lineWidth = f === selected ? 2.5 : 1.2; sc.setLineDash(st.dash);
+    const dflt = !f.f0_hz, ds = CONFIG.defaultF0Style;
+    sc.strokeStyle = falseMode && isHeard(f) ? CONFIG.falseColor : (CONFIG.colors[f.cls] || '#fff');
+    sc.lineWidth = f === selected ? 2.5 : (dflt ? ds.width : 1.2); sc.setLineDash(dflt ? ds.dash : st.dash);
     for (let h = 1; h <= (CONFIG.harmonics[f.cls] || 1); h++) { sc.beginPath(); let started = false;
       for (let i = 0; i < C.t.length; i++) { if (C.t[i] < a || C.t[i] > b) continue; const fr = h * f0 * C.r[i];
         if (fr > D.f_max || (logf && fr < D.f_min_log)) { started = false; continue; }
@@ -176,9 +198,10 @@ function drawMap() {
   mc.strokeStyle = '#334'; mc.fillStyle = '#667'; mc.font = 10 * DPR + 'px sans-serif';
   for (const r of CONFIG.rings) { mc.beginPath(); mc.arc(mx(0), my(0), r * msc(), 0, 7); mc.stroke(); mc.fillText(r / 1000 + ' km', mx(r * .71) + 2, my(r * .71)); }
   mc.fillStyle = '#fff'; star(mx(0), my(0), 9);
+  if (comboCam) { mc.fillStyle = '#8a8f98'; star(mx(comboCam[0]), my(comboCam[1]), 8); mc.fillText('true camera', mx(comboCam[0]) + 10, my(comboCam[1]) + 4); }
   dotHits = [];
   for (const f of flights) { const p = posAt(f, t); if (!p) continue;
-    const col = CONFIG.colors[f.cls] || '#fff', st = isHeard(f) ? CONFIG.heardStyle : CONFIG.missedStyle;
+    const col = falseMode && isHeard(f) ? CONFIG.falseColor : (CONFIG.colors[f.cls] || '#fff'), st = isHeard(f) ? CONFIG.heardStyle : CONFIG.missedStyle;
     mc.strokeStyle = col; mc.globalAlpha = .5; mc.setLineDash([]); mc.beginPath();
     for (let x = t - CONFIG.trailSeconds; x <= t; x += 2) { const q = posAt(f, x); if (q) mc.lineTo(mx(q.x), my(q.y)); } mc.stroke();
     mc.globalAlpha = 1; const X = mx(p.x), Yy = my(p.y);
@@ -190,6 +213,8 @@ function drawMap() {
   let ly = 14; for (const [k, c] of Object.entries(CONFIG.colors)) { mc.fillStyle = c; mc.fillText('● ' + k, 8, ly); ly += 13; }
   mc.fillStyle = '#aaa'; mc.fillText('filled = heard (tonal), hollow = missed', 8, ly);
   mc.fillStyle = CONFIG.loudRing.color; mc.fillText('grey ring = loud_mid (not counted)', 8, ly + 13);
+  mc.fillStyle = '#aaa'; mc.fillText('dotted thin curve = f0 par défaut (untested)', 8, ly + 26);
+  if (falseMode) { mc.fillStyle = CONFIG.falseColor; mc.fillText('red = FALSE heard (wrong place/time); star = hypothesis, grey star = true camera', 8, ly + 39); }
 }
 function draw() { $('clock').textContent = fmt(t) + ' / ' + fmt(D.t_max); drawSpec(); drawMap(); if (selected) showInfo(selected); }
 function showInfo(f) { const u = CONFIG.ytUrl(D.vid, f.th_video_s - 20);
