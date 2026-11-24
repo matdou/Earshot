@@ -144,13 +144,14 @@ def main():
     ap.add_argument("vid"); ap.add_argument("--hours", default="6,7"); ap.add_argument("--out", required=True)
     ap.add_argument("--batch", default="nyc20"); ap.add_argument("--no-tiles", action="store_true")
     ap.add_argument("--audio", action=argparse.BooleanOptionalAction, default=True, help="write audio/<t0>.mp4 chunks")
+    ap.add_argument("--passes", default="contrast_passes.csv")
     a = ap.parse_args()
     Y.configure(a.batch); vid = a.vid
     Y.load(vid, audio=False)
     hours = list(range(Y.n_hours(vid))) if a.hours == "all" else [int(h) for h in a.hours.split(",")]
     out = Path(a.out); (out / "tiles").mkdir(parents=True, exist_ok=True)
     off = J.pos_offset("truth"); O = np.array([off[0], off[1], 1.5])
-    D = pd.read_csv(H.OUT / "contrast_passes.csv"); D = D[(D.id == vid) & (D.tag == "true")].set_index(["hour", "hex"])
+    D = pd.read_csv(H.OUT / a.passes); D = D[(D.id == vid) & (D.tag == "true")].set_index(["hour", "hex"])
     import youtube_nyc_shift as S
     sh = S.stream_shifts()[vid]
     flights = build_flights(vid, hours, O, D, lambda k: H.loho_clocks(vid, k)["true"] - sh)
