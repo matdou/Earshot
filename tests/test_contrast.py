@@ -51,6 +51,20 @@ def test_numba_matches_numpy():
         assert np.allclose(a[np.isfinite(a)], b[np.isfinite(b)], rtol=1e-4, atol=1e-4)
 
 
+def test_numba_matches_numpy_frames_outside():
+    """Frames that fall before the spectrogram at some shifts are dropped with their own Doppler ratio."""
+    sp, seg, start = _audio(True, seed=2)
+    tw, r = ct._window(sp, seg, O, start, "distance")
+    tw = tw - tw[0] - 3.0  # first frames before the recording
+    r = np.linspace(1.2, 0.8, len(tw))
+    F0, nh = ct.f0_grid("rotor", "R44")
+    sl = np.arange(-10.0, 10.01, 0.5)
+    a = ct.contrast_z_numpy(sp, tw, r, F0, nh, sl)
+    b = ct.contrast_z_numba(sp, tw, r, F0, nh, sl)
+    assert np.array_equal(np.isnan(a), np.isnan(b))
+    assert np.allclose(a[np.isfinite(a)], b[np.isfinite(b)], rtol=1e-4, atol=1e-4)
+
+
 def test_llr_and_threshold():
     assert ct.llr(True, "prop") > 0 > ct.llr(False, "prop")
     assert abs(ct.threshold(np.arange(101.0)) - 95.0) < 1e-9

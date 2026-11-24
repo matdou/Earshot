@@ -171,11 +171,39 @@ def contrast_z_numpy(sp, tw, r, F0, nh, slack):
 
 @njit(nogil=True, cache=True)
 def numba_contrast_z(P, Ccum, sp_t0, dt, df, tw, r, F0, nh, slack):
-    """Kernel of contrast_z_numpy: on / off-band means along h * f0 * r(t + s), z per (shift, f0)."""
+    """Kernel of contrast_z_numpy: on / off-band means along h * f0 * r(t + s), z per (shift, f0). The bins of each
+    (f0, harmonic, frame) depend on r(t) only, so they are computed once and reused for every shift; frames that fall
+    outside the spectrogram at a shift are dropped (with their own r)."""
     nt, nf = P.shape
     S, G, T = len(slack), len(F0), len(tw)
     out = np.full((S, G), np.nan)
+    # bins: fi, lo1, lo2+1, hi1, hi2+1 and the off-band width; fi < 0 marks an invalid (f0, h, t)
+    FI = np.empty((G, nh, T), np.int32)
+    L1 = np.empty((G, nh, T), np.int32)
+    L2 = np.empty((G, nh, T), np.int32)
+    H1 = np.empty((G, nh, T), np.int32)
+    H2 = np.empty((G, nh, T), np.int32)
+    WD = np.empty((G, nh, T), np.float64)
+    for g in range(G):
+        d = min(60.0, 0.45 * F0[g])
+        for h in range(nh):
+            for t in range(T):
+                fb = F0[g] * (h + 1) * r[t] / df
+                lo1 = np.int64(np.rint(fb - d / df))
+                lo2 = np.int64(np.rint(fb - d / 2 / df))
+                hi1 = np.int64(np.rint(fb + d / 2 / df))
+                hi2 = np.int64(np.rint(fb + d / df))
+                if lo1 < 1 or hi2 >= nf - 1:
+                    FI[g, h, t] = -1
+                    continue
+                FI[g, h, t] = min(max(np.int64(np.rint(fb)), 0), nf - 1)
+                L1[g, h, t] = lo1
+                L2[g, h, t] = lo2 + 1
+                H1[g, h, t] = hi1
+                H2[g, h, t] = hi2 + 1
+                WD[g, h, t] = max(lo2 - lo1 + hi2 - hi1 + 2, 1)
     ti = np.empty(T, np.int64)
+    tk = np.empty(T, np.int64)
     cf = np.empty(T)
     for k in range(S):
         nin = 0
@@ -183,31 +211,26 @@ def numba_contrast_z(P, Ccum, sp_t0, dt, df, tw, r, F0, nh, slack):
             i = np.int64(np.rint((tw[t] + slack[k] - sp_t0) / dt))
             if i >= 0 and i < nt:
                 ti[nin] = i
+                tk[nin] = t
                 nin += 1
         if nin < 8:
             continue
         nmin = max(8.0, 0.6 * nin)
         for g in range(G):
-            d = min(60.0, 0.45 * F0[g])
             n = 0
             s1 = 0.0
             s2 = 0.0
-            for t in range(nin):
-                i = ti[t]
+            for q in range(nin):
+                i = ti[q]
+                t = tk[q]
                 acc = 0.0
                 nv = 0
-                for h in range(1, nh + 1):
-                    fb = F0[g] * h * r[t] / df
-                    lo1 = np.int64(np.rint(fb - d / df))
-                    lo2 = np.int64(np.rint(fb - d / 2 / df))
-                    hi1 = np.int64(np.rint(fb + d / 2 / df))
-                    hi2 = np.int64(np.rint(fb + d / df))
-                    if lo1 < 1 or hi2 >= nf - 1:
+                for h in range(nh):
+                    fi = FI[g, h, t]
+                    if fi < 0:
                         continue
-                    fi = min(max(np.int64(np.rint(fb)), 0), nf - 1)
-                    on = P[i, fi]
-                    off = (Ccum[i, lo2 + 1] - Ccum[i, lo1] + Ccum[i, hi2 + 1] - Ccum[i, hi1]) / max(lo2 - lo1 + hi2 - hi1 + 2, 1)
-                    acc += on - off
+                    off = (Ccum[i, L2[g, h, t]] - Ccum[i, L1[g, h, t]] + Ccum[i, H2[g, h, t]] - Ccum[i, H1[g, h, t]]) / WD[g, h, t]
+                    acc += P[i, fi] - off
                     nv += 1
                 if nv > 0:
                     c = acc / nv
@@ -217,8 +240,8 @@ def numba_contrast_z(P, Ccum, sp_t0, dt, df, tw, r, F0, nh, slack):
             if n < nmin or n == 0:
                 continue
             mu = s1 / n
-            for t in range(n):
-                s2 += (cf[t] - mu) ** 2
+            for q in range(n):
+                s2 += (cf[q] - mu) ** 2
             out[k, g] = mu / max(np.sqrt(s2 / n), 1e-3) * np.sqrt(n)
     return out
 
