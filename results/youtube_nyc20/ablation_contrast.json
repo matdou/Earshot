@@ -7,10 +7,10 @@
    "B": "0",
    "C": "0",
    "cls": "rotor",
-   "passes": 700,
-   "heard": 240,
-   "null_rate": 0.041,
-   "above_chance": 211.0
+   "passes": 685,
+   "heard": 232,
+   "null_rate": 0.037,
+   "above_chance": 206.5
   },
   {
    "combo": "000",
@@ -18,10 +18,10 @@
    "B": "0",
    "C": "0",
    "cls": "prop",
-   "passes": 193,
-   "heard": 84,
-   "null_rate": 0.044,
-   "above_chance": 75.6
+   "passes": 190,
+   "heard": 77,
+   "null_rate": 0.058,
+   "above_chance": 65.9
   },
   {
    "combo": "000",
@@ -29,10 +29,10 @@
    "B": "0",
    "C": "0",
    "cls": "jet",
-   "passes": 1855,
-   "heard": 143,
+   "passes": 1831,
+   "heard": 154,
    "null_rate": 0.05,
-   "above_chance": 49.5
+   "above_chance": 61.8
   },
   {
    "combo": "000",
@@ -40,130 +40,130 @@
    "B": "0",
    "C": "0",
    "cls": "all",
-   "passes": 2775,
-   "heard": 470,
-   "null_rate": 0.048,
-   "above_chance": 338.0
-  },
-  {
-   "combo": "001",
-   "A": "0",
-   "B": "0",
-   "C": "1",
-   "cls": "rotor",
-   "passes": 700,
-   "heard": 254,
-   "null_rate": 0.043,
-   "above_chance": 223.9
-  },
-  {
-   "combo": "001",
-   "A": "0",
-   "B": "0",
-   "C": "1",
-   "cls": "prop",
-   "passes": 193,
-   "heard": 89,
-   "null_rate": 0.063,
-   "above_chance": 76.9
-  },
-  {
-   "combo": "001",
-   "A": "0",
-   "B": "0",
-   "C": "1",
-   "cls": "jet",
-   "passes": 1855,
-   "heard": 146,
-   "null_rate": 0.052,
-   "above_chance": 50.0
-  },
-  {
-   "combo": "001",
-   "A": "0",
-   "B": "0",
-   "C": "1",
-   "cls": "all",
-   "passes": 2775,
-   "heard": 491,
-   "null_rate": 0.05,
-   "above_chance": 351.2
-  },
-  {
-   "combo": "010",
-   "A": "0",
-   "B": "1",
-   "C": "0",
-   "cls": "rotor",
-   "passes": 700,
-   "heard": 217,
-   "null_rate": 0.052,
-   "above_chance": 180.7
-  },
-  {
-   "combo": "010",
-   "A": "0",
-   "B": "1",
-   "C": "0",
-   "cls": "prop",
-   "passes": 193,
-   "heard": 103,
-   "null_rate": 0.063,
-   "above_chance": 90.9
-  },
-  {
-   "combo": "010",
-   "A": "0",
-   "B": "1",
-   "C": "0",
-   "cls": "jet",
-   "passes": 1855,
-   "heard": 192,
-   "null_rate": 0.048,
-   "above_chance": 102.6
-  },
-  {
-   "combo": "010",
-   "A": "0",
-   "B": "1",
-   "C": "0",
-   "cls": "all",
-   "passes": 2775,
-   "heard": 516,
-   "null_rate": 0.05,
-   "above_chance": 377.2
-  },
-  {
-   "combo": "011",
-   "A": "0",
-   "B": "1",
-   "C": "1",
-   "cls": "rotor",
-   "passes": 700,
-   "heard": 239,
-   "null_rate": 0.059,
-   "above_chance": 197.7
-  },
-  {
-   "combo": "011",
-   "A": "0",
-   "B": "1",
-   "C": "1",
-   "cls": "prop",
-   "passes": 193,
-   "heard": 107,
-   "null_rate": 0.074,
-   "above_chance": 92.8
-  },
-  {
-   "combo": "011",
-   "A": "0",
-   "B": "1",
-   "C": "1",
-   "cls": "jet",
-   "passes": 1855,
-   "heard": 206,
+   "passes": 2732,
+   "heard": 467,
    "null_rate": 0.047,
+   "above_chance": 337.6
+  },
+  {
+   "combo": "001",
+   "A": "0",
+   "B": "0",
+   "C": "1",
+   "cls": "rotor",
+   "passes": 685,
+   "heard": 239,
+   "null_rate": 0.048,
+   "above_chance": 206.2
+  },
+  {
+   "combo": "001",
+   "A": "0",
+   "B": "0",
+   "C": "1",
+   "cls": "prop",
+   "passes": 190,
+   "heard": 86,
+   "null_rate": 0.061,
+   "above_chance": 74.4
+  },
+  {
+   "combo": "001",
+   "A": "0",
+   "B": "0",
+   "C": "1",
+   "cls": "jet",
+   "passes": 1831,
+   "heard": 137,
+   "null_rate": 0.054,
+   "above_chance": 37.7
+  },
+  {
+   "combo": "001",
+   "A": "0",
+   "B": "0",
+   "C": "1",
+   "cls": "all",
+   "passes": 2732,
+   "heard": 464,
+   "null_rate": 0.053,
+   "above_chance": 319.4
+  },
+  {
+   "combo": "010",
+   "A": "0",
+   "B": "1",
+   "C": "0",
+   "cls": "rotor",
+   "passes": 685,
+   "heard": 221,
+   "null_rate": 0.043,
+   "above_chance": 191.6
+  },
+  {
+   "combo": "010",
+   "A": "0",
+   "B": "1",
+   "C": "0",
+   "cls": "prop",
+   "passes": 190,
+   "heard": 102,
+   "null_rate": 0.081,
+   "above_chance": 86.7
+  },
+  {
+   "combo": "010",
+   "A": "0",
+   "B": "1",
+   "C": "0",
+   "cls": "jet",
+   "passes": 1831,
+   "heard": 197,
+   "null_rate": 0.047,
+   "above_chance": 110.9
+  },
+  {
+   "combo": "010",
+   "A": "0",
+   "B": "1",
+   "C": "0",
+   "cls": "all",
+   "passes": 2732,
+   "heard": 523,
+   "null_rate": 0.049,
+   "above_chance": 389.9
+  },
+  {
+   "combo": "011",
+   "A": "0",
+   "B": "1",
+   "C": "1",
+   "cls": "rotor",
+   "passes": 685,
+   "heard": 223,
+   "null_rate": 0.053,
+   "above_chance": 186.9
+  },
+  {
+   "combo": "011",
+   "A": "0",
+   "B": "1",
+   "C": "1",
+   "cls": "prop",
+   "passes": 190,
+   "heard": 103,
+   "null_rate": 0.072,
+   "above_chance": 89.2
+  },
+  {
+   "combo": "011",
+   "A": "0",
+   "B": "1",
+   "C": "1",
+   "cls": "jet",
+   "passes": 1831,
+   "heard": 200,
+   "null_rate": 0.044,
    "above_chance": 119.6
   },
   {
@@ -172,186 +172,186 @@
    "B": "1",
    "C": "1",
    "cls": "all",
-   "passes": 2775,
-   "heard": 556,
-   "null_rate": 0.052,
-   "above_chance": 412.5
-  },
-  {
-   "combo": "100",
-   "A": "1",
-   "B": "0",
-   "C": "0",
-   "cls": "rotor",
-   "passes": 700,
-   "heard": 347,
-   "null_rate": 0.042,
-   "above_chance": 317.4
-  },
-  {
-   "combo": "100",
-   "A": "1",
-   "B": "0",
-   "C": "0",
-   "cls": "prop",
-   "passes": 193,
-   "heard": 100,
-   "null_rate": 0.052,
-   "above_chance": 90.0
-  },
-  {
-   "combo": "100",
-   "A": "1",
-   "B": "0",
-   "C": "0",
-   "cls": "jet",
-   "passes": 1855,
-   "heard": 156,
-   "null_rate": 0.046,
-   "above_chance": 70.1
-  },
-  {
-   "combo": "100",
-   "A": "1",
-   "B": "0",
-   "C": "0",
-   "cls": "all",
-   "passes": 2775,
-   "heard": 608,
-   "null_rate": 0.046,
-   "above_chance": 481.7
-  },
-  {
-   "combo": "101",
-   "A": "1",
-   "B": "0",
-   "C": "1",
-   "cls": "rotor",
-   "passes": 700,
-   "heard": 373,
-   "null_rate": 0.04,
-   "above_chance": 345.1
-  },
-  {
-   "combo": "101",
-   "A": "1",
-   "B": "0",
-   "C": "1",
-   "cls": "prop",
-   "passes": 193,
-   "heard": 113,
-   "null_rate": 0.055,
-   "above_chance": 102.5
-  },
-  {
-   "combo": "101",
-   "A": "1",
-   "B": "0",
-   "C": "1",
-   "cls": "jet",
-   "passes": 1855,
-   "heard": 161,
-   "null_rate": 0.047,
-   "above_chance": 73.1
-  },
-  {
-   "combo": "101",
-   "A": "1",
-   "B": "0",
-   "C": "1",
-   "cls": "all",
-   "passes": 2775,
-   "heard": 652,
-   "null_rate": 0.046,
-   "above_chance": 524.7
-  },
-  {
-   "combo": "110",
-   "A": "1",
-   "B": "1",
-   "C": "0",
-   "cls": "rotor",
-   "passes": 700,
-   "heard": 321,
-   "null_rate": 0.053,
-   "above_chance": 283.6
-  },
-  {
-   "combo": "110",
-   "A": "1",
-   "B": "1",
-   "C": "0",
-   "cls": "prop",
-   "passes": 193,
-   "heard": 131,
-   "null_rate": 0.074,
-   "above_chance": 116.8
-  },
-  {
-   "combo": "110",
-   "A": "1",
-   "B": "1",
-   "C": "0",
-   "cls": "jet",
-   "passes": 1855,
-   "heard": 286,
-   "null_rate": 0.051,
-   "above_chance": 192.0
-  },
-  {
-   "combo": "110",
-   "A": "1",
-   "B": "1",
-   "C": "0",
-   "cls": "all",
-   "passes": 2775,
-   "heard": 744,
-   "null_rate": 0.053,
-   "above_chance": 597.4
-  },
-  {
-   "combo": "111",
-   "A": "1",
-   "B": "1",
-   "C": "1",
-   "cls": "rotor",
-   "passes": 700,
-   "heard": 336,
-   "null_rate": 0.047,
-   "above_chance": 303.1
-  },
-  {
-   "combo": "111",
-   "A": "1",
-   "B": "1",
-   "C": "1",
-   "cls": "prop",
-   "passes": 193,
-   "heard": 136,
-   "null_rate": 0.071,
-   "above_chance": 122.3
-  },
-  {
-   "combo": "111",
-   "A": "1",
-   "B": "1",
-   "C": "1",
-   "cls": "jet",
-   "passes": 1855,
-   "heard": 286,
-   "null_rate": 0.047,
-   "above_chance": 199.6
-  },
-  {
-   "combo": "111",
-   "A": "1",
-   "B": "1",
-   "C": "1",
-   "cls": "all",
-   "passes": 2775,
-   "heard": 763,
+   "passes": 2732,
+   "heard": 529,
    "null_rate": 0.048,
-   "above_chance": 628.9
+   "above_chance": 398.0
+  },
+  {
+   "combo": "100",
+   "A": "1",
+   "B": "0",
+   "C": "0",
+   "cls": "rotor",
+   "passes": 685,
+   "heard": 336,
+   "null_rate": 0.041,
+   "above_chance": 308.2
+  },
+  {
+   "combo": "100",
+   "A": "1",
+   "B": "0",
+   "C": "0",
+   "cls": "prop",
+   "passes": 190,
+   "heard": 104,
+   "null_rate": 0.078,
+   "above_chance": 89.2
+  },
+  {
+   "combo": "100",
+   "A": "1",
+   "B": "0",
+   "C": "0",
+   "cls": "jet",
+   "passes": 1831,
+   "heard": 165,
+   "null_rate": 0.04,
+   "above_chance": 91.2
+  },
+  {
+   "combo": "100",
+   "A": "1",
+   "B": "0",
+   "C": "0",
+   "cls": "all",
+   "passes": 2732,
+   "heard": 609,
+   "null_rate": 0.043,
+   "above_chance": 491.6
+  },
+  {
+   "combo": "101",
+   "A": "1",
+   "B": "0",
+   "C": "1",
+   "cls": "rotor",
+   "passes": 685,
+   "heard": 361,
+   "null_rate": 0.04,
+   "above_chance": 333.8
+  },
+  {
+   "combo": "101",
+   "A": "1",
+   "B": "0",
+   "C": "1",
+   "cls": "prop",
+   "passes": 190,
+   "heard": 105,
+   "null_rate": 0.067,
+   "above_chance": 92.3
+  },
+  {
+   "combo": "101",
+   "A": "1",
+   "B": "0",
+   "C": "1",
+   "cls": "jet",
+   "passes": 1831,
+   "heard": 160,
+   "null_rate": 0.046,
+   "above_chance": 75.0
+  },
+  {
+   "combo": "101",
+   "A": "1",
+   "B": "0",
+   "C": "1",
+   "cls": "all",
+   "passes": 2732,
+   "heard": 631,
+   "null_rate": 0.046,
+   "above_chance": 504.7
+  },
+  {
+   "combo": "110",
+   "A": "1",
+   "B": "1",
+   "C": "0",
+   "cls": "rotor",
+   "passes": 685,
+   "heard": 330,
+   "null_rate": 0.047,
+   "above_chance": 297.8
+  },
+  {
+   "combo": "110",
+   "A": "1",
+   "B": "1",
+   "C": "0",
+   "cls": "prop",
+   "passes": 190,
+   "heard": 129,
+   "null_rate": 0.081,
+   "above_chance": 113.7
+  },
+  {
+   "combo": "110",
+   "A": "1",
+   "B": "1",
+   "C": "0",
+   "cls": "jet",
+   "passes": 1831,
+   "heard": 318,
+   "null_rate": 0.051,
+   "above_chance": 224.8
+  },
+  {
+   "combo": "110",
+   "A": "1",
+   "B": "1",
+   "C": "0",
+   "cls": "all",
+   "passes": 2732,
+   "heard": 783,
+   "null_rate": 0.052,
+   "above_chance": 640.0
+  },
+  {
+   "combo": "111",
+   "A": "1",
+   "B": "1",
+   "C": "1",
+   "cls": "rotor",
+   "passes": 685,
+   "heard": 323,
+   "null_rate": 0.041,
+   "above_chance": 295.2
+  },
+  {
+   "combo": "111",
+   "A": "1",
+   "B": "1",
+   "C": "1",
+   "cls": "prop",
+   "passes": 190,
+   "heard": 134,
+   "null_rate": 0.084,
+   "above_chance": 118.1
+  },
+  {
+   "combo": "111",
+   "A": "1",
+   "B": "1",
+   "C": "1",
+   "cls": "jet",
+   "passes": 1831,
+   "heard": 285,
+   "null_rate": 0.049,
+   "above_chance": 195.9
+  },
+  {
+   "combo": "111",
+   "A": "1",
+   "B": "1",
+   "C": "1",
+   "cls": "all",
+   "passes": 2732,
+   "heard": 748,
+   "null_rate": 0.049,
+   "above_chance": 613.4
   }
  ],
  "with_loud_mid": [
@@ -361,10 +361,10 @@
    "B": "0",
    "C": "0",
    "cls": "rotor",
-   "passes": 700,
-   "heard": 300,
-   "null_rate": 0.092,
-   "above_chance": 235.9
+   "passes": 685,
+   "heard": 294,
+   "null_rate": 0.09,
+   "above_chance": 232.4
   },
   {
    "combo": "000",
@@ -372,10 +372,10 @@
    "B": "0",
    "C": "0",
    "cls": "prop",
-   "passes": 193,
-   "heard": 94,
-   "null_rate": 0.104,
-   "above_chance": 74.0
+   "passes": 190,
+   "heard": 86,
+   "null_rate": 0.114,
+   "above_chance": 64.3
   },
   {
    "combo": "000",
@@ -383,10 +383,10 @@
    "B": "0",
    "C": "0",
    "cls": "jet",
-   "passes": 1855,
-   "heard": 329,
-   "null_rate": 0.102,
-   "above_chance": 139.0
+   "passes": 1831,
+   "heard": 338,
+   "null_rate": 0.101,
+   "above_chance": 153.2
   },
   {
    "combo": "000",
@@ -394,10 +394,10 @@
    "B": "0",
    "C": "0",
    "cls": "all",
-   "passes": 2775,
-   "heard": 731,
-   "null_rate": 0.099,
-   "above_chance": 455.5
+   "passes": 2732,
+   "heard": 726,
+   "null_rate": 0.098,
+   "above_chance": 457.2
   },
   {
    "combo": "111",
@@ -405,10 +405,10 @@
    "B": "1",
    "C": "1",
    "cls": "rotor",
-   "passes": 700,
-   "heard": 374,
-   "null_rate": 0.098,
-   "above_chance": 305.4
+   "passes": 685,
+   "heard": 363,
+   "null_rate": 0.096,
+   "above_chance": 297.5
   },
   {
    "combo": "111",
@@ -416,10 +416,10 @@
    "B": "1",
    "C": "1",
    "cls": "prop",
-   "passes": 193,
-   "heard": 140,
-   "null_rate": 0.126,
-   "above_chance": 115.7
+   "passes": 190,
+   "heard": 138,
+   "null_rate": 0.134,
+   "above_chance": 112.6
   },
   {
    "combo": "111",
@@ -427,10 +427,10 @@
    "B": "1",
    "C": "1",
    "cls": "jet",
-   "passes": 1855,
+   "passes": 1831,
    "heard": 456,
    "null_rate": 0.096,
-   "above_chance": 277.7
+   "above_chance": 279.8
   },
   {
    "combo": "111",
@@ -438,10 +438,10 @@
    "B": "1",
    "C": "1",
    "cls": "all",
-   "passes": 2775,
-   "heard": 979,
+   "passes": 2732,
+   "heard": 966,
    "null_rate": 0.098,
-   "above_chance": 706.6
+   "above_chance": 697.2
   }
  ]
 }

@@ -256,6 +256,23 @@ estimate: +100 m east, +89 m north; 299 m from the first guess). Everything at "
   and +-4 s. Adopted (+-1 s, +16 %): the fitted clock is better than the jet residual, and with it a tighter slack
   helps. The jet residual plus the joint-fit clock gives -3.5 to -4.5 s for most streams (i5YO: -12 + 8 = -4 s);
   oViq (+9 s) and HYJZ (-8.5 s) stand out.
+- Ablation at the new truth (`youtube_nyc_ablation.py`, jet-residual clock; heard / null rate / above chance):
+
+| ABC | rotor | prop | jet | all |
+|---|---|---|---|---|
+| 000 | 232 / 0.037 / 206.5 | 77 / 0.058 / 65.9 | 154 / 0.050 / 61.8 | 467 / 0.047 / 337.6 |
+| 001 | 239 / 0.048 / 206.2 | 86 / 0.061 / 74.4 | 137 / 0.054 / 37.7 | 464 / 0.053 / 319.4 |
+| 010 | 221 / 0.043 / 191.6 | 102 / 0.081 / 86.7 | 197 / 0.047 / 110.9 | 523 / 0.049 / 389.9 |
+| 011 | 223 / 0.053 / 186.9 | 103 / 0.072 / 89.2 | 200 / 0.044 / 119.6 | 529 / 0.048 / 398.0 |
+| 100 | 336 / 0.041 / 308.2 | 104 / 0.078 / 89.2 | 165 / 0.040 / 91.2 | 609 / 0.043 / 491.6 |
+| 101 | 361 / 0.040 / 333.8 | 105 / 0.067 / 92.3 | 160 / 0.046 / 75.0 | 631 / 0.046 / 504.7 |
+| 110 | 330 / 0.047 / 297.8 | 129 / 0.081 / 113.7 | 318 / 0.051 / 224.8 | 783 / 0.052 / 640.0 |
+| 111 | 323 / 0.041 / 295.2 | 134 / 0.084 / 118.1 | 285 / 0.049 / 195.9 | 748 / 0.049 / 613.4 |
+
+  The per-class choice holds for rotors (101) and props (111); jets now do better without slack (110: 224.8 vs
+  195.9; equal at the first estimate), in line with the gain from the fitted clock.
+- Legacy detectors (`youtube_nyc_shift.py`, ring tonal tests + loud_mid as before, jet-residual clock), above chance
+  at the new truth vs the first estimate: z > 4 298.0 (274.8); thresholded + loud_mid 468.1 (414.0).
 - Verify (`youtube_nyc_verify.py`, tonal): 17 of 20 (null 3 of 40); with loudness 16 of 20 (null 4 of 40).
 - The Numba contrast kernel misaligned the Doppler ratio when frames fell before the spectrogram at a shift (hour
   starts); fixed and 3x faster (heard count unchanged: 652.4 -> 651.9).

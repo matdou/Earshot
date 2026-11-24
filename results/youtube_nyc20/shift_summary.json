@@ -5,145 +5,145 @@
   "YmNCtnoFoOw": -2.0,
   "WXXWgqXGh80": -2.0,
   "oViqSIo9R9I": 4.0,
-  "HT4K_o6nVmw": -3.0,
+  "HT4K_o6nVmw": -1.5,
   "8T09L-yeISc": -2.0,
-  "HYJZpGmovAg": -3.5,
-  "4gq9INIBzxY": -1.0,
+  "HYJZpGmovAg": -0.5,
+  "4gq9INIBzxY": -2.0,
   "5kSErhrSFgw": -2.0,
   "i5YOT6IThCA": -12.0,
   "TymyfwcxH5o": -2.0,
-  "DL7GYms_1Cw": -3.0,
+  "DL7GYms_1Cw": -4.0,
   "81zxtE82Eik": -4.0,
   "4x83QGldqrk": 5.0,
   "499Q1uZbyag": -2.0,
-  "k-XQXPJuGhY": -3.5,
-  "dpeogq3Rifs": -3.0,
-  "BL8YNqKGkt0": -2.5,
-  "p7W_DvbgolA": -2.0,
-  "VX7DFuaVy4Q": -3.0
+  "k-XQXPJuGhY": -2.0,
+  "dpeogq3Rifs": -4.0,
+  "BL8YNqKGkt0": 0.5,
+  "p7W_DvbgolA": -3.0,
+  "VX7DFuaVy4Q": -4.0
  },
  "thresholds_median": {
-  "lo": 2.88,
-  "hi": 2.54,
-  "hi_old": 2.93
+  "lo": 2.81,
+  "hi": 2.39,
+  "hi_old": 2.74
  },
  "heard": {
   "old: z>4, rotor band 250-800 Hz, no loud_mid": {
    "jet": {
-    "passes": 1855,
-    "heard": 272,
-    "null": "351/3651",
-    "null_rate": 0.096,
-    "above_chance": 93.7
+    "passes": 1831,
+    "heard": 282,
+    "null": "349/3596",
+    "null_rate": 0.097,
+    "above_chance": 104.3
    },
    "other": {
-    "passes": 27,
-    "heard": 3,
-    "null": "4/46",
-    "null_rate": 0.087,
-    "above_chance": 0.7
+    "passes": 26,
+    "heard": 2,
+    "null": "2/46",
+    "null_rate": 0.043,
+    "above_chance": 0.9
    },
    "prop": {
-    "passes": 193,
-    "heard": 73,
-    "null": "4/366",
+    "passes": 190,
+    "heard": 74,
+    "null": "4/359",
     "null_rate": 0.011,
-    "above_chance": 70.9
+    "above_chance": 71.9
    },
    "rotor": {
-    "passes": 700,
-    "heard": 136,
-    "null": "42/1255",
-    "null_rate": 0.033,
-    "above_chance": 112.6
+    "passes": 685,
+    "heard": 143,
+    "null": "34/1234",
+    "null_rate": 0.028,
+    "above_chance": 124.1
    },
    "all": {
-    "passes": 2775,
-    "heard": 484,
-    "null": "401/5318",
-    "null_rate": 0.075,
-    "above_chance": 274.8
+    "passes": 2732,
+    "heard": 501,
+    "null": "389/5235",
+    "null_rate": 0.074,
+    "above_chance": 298.0
    }
   },
   "thresholded tonal (5 % FA) + loud_mid, rotor band 250-800 Hz": {
    "jet": {
-    "passes": 1855,
-    "heard": 272,
-    "null": "351/3651",
-    "null_rate": 0.096,
-    "above_chance": 93.7
+    "passes": 1831,
+    "heard": 282,
+    "null": "349/3596",
+    "null_rate": 0.097,
+    "above_chance": 104.3
    },
    "other": {
-    "passes": 27,
+    "passes": 26,
     "heard": 10,
-    "null": "7/46",
-    "null_rate": 0.152,
-    "above_chance": 5.9
+    "null": "5/46",
+    "null_rate": 0.109,
+    "above_chance": 7.2
    },
    "prop": {
-    "passes": 193,
-    "heard": 118,
-    "null": "41/366",
-    "null_rate": 0.112,
-    "above_chance": 96.4
+    "passes": 190,
+    "heard": 123,
+    "null": "49/359",
+    "null_rate": 0.136,
+    "above_chance": 97.1
    },
    "rotor": {
-    "passes": 700,
-    "heard": 330,
-    "null": "182/1255",
-    "null_rate": 0.145,
-    "above_chance": 228.5
+    "passes": 685,
+    "heard": 350,
+    "null": "180/1234",
+    "null_rate": 0.146,
+    "above_chance": 250.1
    },
    "all": {
-    "passes": 2775,
-    "heard": 730,
-    "null": "581/5318",
-    "null_rate": 0.109,
-    "above_chance": 426.8
+    "passes": 2732,
+    "heard": 765,
+    "null": "583/5235",
+    "null_rate": 0.111,
+    "above_chance": 460.7
    }
   },
   "new: thresholded tonal (5 % FA) + loud_mid, rotor band 60-800 Hz": {
    "jet": {
-    "passes": 1855,
-    "heard": 272,
-    "null": "351/3651",
-    "null_rate": 0.096,
-    "above_chance": 93.7
+    "passes": 1831,
+    "heard": 282,
+    "null": "349/3596",
+    "null_rate": 0.097,
+    "above_chance": 104.3
    },
    "other": {
-    "passes": 27,
-    "heard": 10,
-    "null": "7/46",
-    "null_rate": 0.152,
-    "above_chance": 5.9
+    "passes": 26,
+    "heard": 12,
+    "null": "5/46",
+    "null_rate": 0.109,
+    "above_chance": 9.2
    },
    "prop": {
-    "passes": 193,
-    "heard": 116,
-    "null": "36/366",
-    "null_rate": 0.098,
-    "above_chance": 97.0
+    "passes": 190,
+    "heard": 130,
+    "null": "40/359",
+    "null_rate": 0.111,
+    "above_chance": 108.8
    },
    "rotor": {
-    "passes": 700,
-    "heard": 316,
-    "null": "181/1255",
-    "null_rate": 0.144,
-    "above_chance": 215.0
+    "passes": 685,
+    "heard": 339,
+    "null": "171/1234",
+    "null_rate": 0.139,
+    "above_chance": 244.1
    },
    "all": {
-    "passes": 2775,
-    "heard": 714,
-    "null": "575/5318",
+    "passes": 2732,
+    "heard": 763,
+    "null": "565/5235",
     "null_rate": 0.108,
-    "above_chance": 414.0
+    "above_chance": 468.1
    }
   }
  },
  "heard_before_clock_z4_raw": {
-  "jet": 215,
+  "jet": 220,
   "other": 1,
-  "prop": 71,
-  "rotor": 136
+  "prop": 69,
+  "rotor": 150
  }
 }
