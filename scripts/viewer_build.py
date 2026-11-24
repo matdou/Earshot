@@ -12,7 +12,7 @@ data.json fields:
     z (z_contrast of contrast_passes.csv, scripts/youtube_nyc_contrast.py), thr (its per-stream/class threshold),
     slant_m, alt_m, th_video_s (predicted CPA heard time, video s), f0_hz (contrast best f0, null if none),
     best_shift_s (contrast best clock slack, s; the curve is already drawn shifted by it),
-    heard (z_contrast > thr or loud_mid), in_csv (pass evaluated in contrast_passes.csv),
+    heard (z_contrast > thr; tonal only), loud_mid (broadband rise; not counted as heard), in_csv (pass evaluated in contrast_passes.csv),
     track: {t: video s (heard-time, i.e. emission + range/c), x, y: m east/north of camera, alt: m above camera, gs: m/s}
     curve: {t: video s (1 s step, incl. best_shift_s), r: Doppler ratio f_received/f_emitted (3 decimals)} -- only within 4 km
 """
@@ -121,7 +121,8 @@ def main():
                 z=fl(row.z_contrast) if row is not None else None, thr=fl(row.thr_contrast) if row is not None else None,
                 best_shift_s=bs, slant_m=round(sl), alt_m=round(float(rel[i, 2])),
                 th_video_s=round(float(tv[i]), 1), f0_hz=fl(row.f0_contrast) if row is not None else None,
-                heard=bool(row is not None and row.heard_contrast), in_csv=row is not None,
+                heard=bool(row is not None and row.heard_contrast), loud_mid=bool(row.loud_mid) if row is not None else None,
+                in_csv=row is not None,
                 track=dict(t=np.round(tt, 1).tolist(), x=np.round(rr[:, 0]).astype(int).tolist(),
                            y=np.round(rr[:, 1]).astype(int).tolist(), alt=np.round(rr[:, 2]).astype(int).tolist(),
                            gs=np.round(gs, 1).tolist()),

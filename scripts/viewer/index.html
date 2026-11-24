@@ -53,8 +53,10 @@ const CONFIG = {
   trailSeconds: 60,                    // trail length behind each dot (s)
   showMissed: true,                    // draw aircraft that were not heard
   onlyEvaluated: false,                // true: only passes listed in contrast_passes.csv
-  // heard = data flag (contrast z > per-stream/class 95 % wrong-moment threshold, or loud_mid)
+  // heard = data flag (contrast z > per-stream/class 95 % wrong-moment threshold; tonal only).
+  // loud_mid (broadband loudness rise) is NOT heard: shown as a grey ring around the dot and in the info box.
   isHeard: f => !!f.heard,
+  loudRing: { color: '#9aa0a6', extra: 4 },
   colors: { rotor: '#ff5c8a', prop: '#4fd1c5', jet: '#f6c343', unknown: '#aaaaaa' },
   heardStyle:  { radius: 6, fill: true,  dash: [] },       // dots/curves for heard
   missedStyle: { radius: 5, fill: false, dash: [4, 4] },   // dots/curves for missed / not evaluated
@@ -73,7 +75,7 @@ const CONFIG = {
     `callsign ${f.callsign ?? 'n/a (not in ADS-B parquet)'}`,
     p ? `now: alt ${Math.round(p.alt)} m  gs ${p.gs.toFixed(0)} m/s  dist ${Math.round(Math.hypot(p.x, p.y))} m` : '',
     `CPA slant ${f.slant_m} m  alt ${f.alt_m} m  at video ${fmt(f.th_video_s)}`,
-    `z_contrast ${f.z ?? 'n/a'} (thr ${f.thr ?? '-'})  heard ${f.heard}`,
+    `z_contrast ${f.z ?? 'n/a'} (thr ${f.thr ?? '-'})  heard (tonal) ${f.heard}   loud_mid ${f.loud_mid ?? 'n/a'} (not counted)`,
     `best f0 ${f.f0_hz ?? '-'} Hz  best shift ${f.best_shift_s ?? 0} s  clock ${f.clock_s} s  stream shift ${f.shift_s} s`,
   ].join('\n'),
 };
@@ -182,10 +184,12 @@ function drawMap() {
     mc.globalAlpha = 1; const X = mx(p.x), Yy = my(p.y);
     mc.beginPath(); mc.arc(X, Yy, st.radius + (f === selected ? 3 : 0), 0, 7); mc.lineWidth = 2;
     if (st.fill) { mc.fillStyle = col; mc.fill(); } else mc.stroke();
+    if (f.loud_mid) { mc.strokeStyle = CONFIG.loudRing.color; mc.beginPath(); mc.arc(X, Yy, st.radius + CONFIG.loudRing.extra + (f === selected ? 3 : 0), 0, 7); mc.stroke(); }
     mc.fillStyle = col; mc.font = 10 * DPR + 'px sans-serif'; mc.fillText(CONFIG.dotLabel(f, p), X + 8, Yy - 6); mc.lineWidth = 1;
     dotHits.push({ X, Y: Yy, f }); }
   let ly = 14; for (const [k, c] of Object.entries(CONFIG.colors)) { mc.fillStyle = c; mc.fillText('● ' + k, 8, ly); ly += 13; }
-  mc.fillStyle = '#aaa'; mc.fillText('filled = heard, hollow = missed', 8, ly);
+  mc.fillStyle = '#aaa'; mc.fillText('filled = heard (tonal), hollow = missed', 8, ly);
+  mc.fillStyle = CONFIG.loudRing.color; mc.fillText('grey ring = loud_mid (not counted)', 8, ly + 13);
 }
 function draw() { $('clock').textContent = fmt(t) + ' / ' + fmt(D.t_max); drawSpec(); drawMap(); if (selected) showInfo(selected); }
 function showInfo(f) { const u = CONFIG.ytUrl(D.vid, f.th_video_s - 20);
