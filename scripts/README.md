@@ -45,6 +45,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `youtube_nyc_verify.py` | nyc20 batch: verify (stated clock vs offsets, ±2 h nulls) at the true position with the contrast detector (`earshot/contrast.py`) |
 | `youtube_nyc_jointfit.py` | nyc20 batch: joint position (±600 m, 50 m) + clock (±10 s, 0.5 s) fit per stream and pooled from the contrast z of tonally heard passes (selected at truth, or truth-blind from the old first guess), leave-one-hour-out spread and clocks |
 | `youtube_nyc_falsedet.py` | nyc20 batch: false detections of the contrast test at wrong places (1-8 km) and wrong times (±2 h, random moments), diagnosed causes (other / own aircraft, stationary line, transient, noise) and remedies (stationary / slope / transient vetoes, cross-aircraft exclusion, slack) |
+| `youtube_nyc_confusion.py` | one nyc20 stream: TP / FP / TN / FN of the contrast test against human labels (untracked), per-flight clock slack ±1 s vs ±4 s; negative run = ADS-B +1 h with the camera at the best point of a ±1 km square |
 | `youtube_nyc_contrast.py` | nyc20 batch: local-contrast tonal test of every close pass at the true position, thresholds per stream and class, ±2 h nulls (`results/youtube_nyc20/contrast_*`) |
 | `youtube_nyc_ablation.py` | nyc20 batch: the three contrast settings (window, f0 grid, clock slack) switched on one at a time (`ablation_contrast.*`) |
 | `youtube_nyc_shift.py` | nyc20 batch: per-stream clock from the jet residuals on top of the leave-one-hour-out clock (`shift_*`) |
