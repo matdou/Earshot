@@ -56,6 +56,21 @@ def zgrid(sp, seg, O, start, pts):
     return G
 
 
+def best_at(sp, seg, O, start, m):
+    """(z, f0, clock shift) of one pass at one point, over the clock offsets in mask m."""
+    cls = Y.cls_of(seg.type)
+    win = CT.SETTINGS.get(cls, CT.SETTINGS["other"])["window"]
+    F0, nh = CT.f0_grid(cls, seg.type)
+    w = CT._window(sp, seg, O, start, win)
+    if w is None:
+        return np.nan, np.nan, np.nan
+    Z = np.asarray(CT.contrast_z_numba(sp, w[0], w[1], F0, nh, CL[m]), float)
+    if not np.isfinite(Z).any():
+        return np.nan, np.nan, np.nan
+    i, j = np.unravel_index(np.nanargmax(Z), Z.shape)
+    return float(Z[i, j]), float(F0[j]), float(CL[m][i])
+
+
 def close(segs, O, start):
     out = []
     for seg, cpa, alt, slant, th in H.passes_at(segs, O, start, Y.PIECE):
@@ -81,7 +96,8 @@ def hour(job):
     start = t0 + cc
     for seg, slant, th in close(H.candidates(segs, t0, Y.PIECE, cc), O0, start):
         Z = zgrid(sp, seg, O0, start, [(0.0, 0.0)])[0]
-        rows.append(dict(run="true", hour=k, hex=seg.hex, cls=Y.cls_of(seg.type), slant_m=round(slant),
+        f01, f04 = best_at(sp, seg, O0, start, SLACKS[1])[1], best_at(sp, seg, O0, start, SLACKS[4])[1]
+        rows.append(dict(f0_1=f01, f0_4=f04, run="true", hour=k, hex=seg.hex, cls=Y.cls_of(seg.type), slant_m=round(slant),
                          th_video_s=round(k * Y.PIECE + th, 1), dx=0, dy=0,
                          **{f"z{s}": float(np.nanmax(Z[m])) if np.isfinite(Z[m]).any() else np.nan for s, m in SLACKS.items()},
                          **{f"shift{s}": float(CL[m][np.nanargmax(Z[m])]) if np.isfinite(Z[m]).any() else np.nan
@@ -112,10 +128,14 @@ def hour(job):
         nh = (Zs > thr).sum(0)
         sz = np.where(np.isfinite(Zs), Zs, 0).sum(0)
         b = int(np.lexsort((sz, nh))[-1])
-        for (seg, _), z, o in zip(tests, Zs[:, b], ok[:, b]):
+        Ob = O0 + [pts[b][0], pts[b][1], 0.0]
+        info = {sg.hex: (sl, th) for sg, sl, th in close(cand, Ob, startw)}
+        for (seg, _), o in zip(tests, ok[:, b]):
             if o:
+                z, f0, shf = best_at(sp, seg, Ob, startw, m)
                 rows.append(dict(run=f"wrong{s}", hour=k, hex=seg.hex, cls=Y.cls_of(seg.type), dx=pts[b][0], dy=pts[b][1],
-                                 **{f"z{s}": float(z) if np.isfinite(z) else np.nan}))
+                                 slant_m=round(info[seg.hex][0]), th_video_s=round(k * Y.PIECE + info[seg.hex][1], 1),
+                                 **{f"z{s}": z, f"f0_{s}": f0, f"shift{s}": shf}))
     del sp
     print(vid, k, len(rows), flush=True)
     return rows
