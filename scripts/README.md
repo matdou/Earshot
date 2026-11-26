@@ -58,6 +58,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 |---|---|
 | `explain.py` | why one (place, start) scores higher than another: per-flight breakdown and a picture |
 | `plot_explain.py` | draw (or redraw) an explain figure from its saved plot data, without recomputing anything |
+| `report_figures.py` | the four figures of the progress report (`report/figures/`), from committed results only: counts, waiting time, detection vs distance, NYC heard vs null |
 
 ## 6. Where it can work (course models: count, timing)
 | Script | What it does |
