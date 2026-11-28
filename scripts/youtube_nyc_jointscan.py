@@ -62,7 +62,7 @@ def hour(job):
                 Z = np.asarray(CT.contrast_z_numba(sp, w[0], w[1], F0, nh, -CL), float)  # slack s = clock -s
                 with np.errstate(all="ignore"):
                     z = np.nanmax(np.where(np.isfinite(Z), Z, -np.inf), 1)
-                score[i, j] += z > thr.get(cls, thr["other"])
+                score[i, j] += z > thr.get(cls, thr.get("other", max(thr.values())))
                 tested[seg.hex] = 1
     del sp
     print(vid, k, "extra", extra, len(tested), "passes", flush=True)
