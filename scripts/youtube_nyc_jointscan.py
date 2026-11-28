@@ -87,6 +87,7 @@ def main():
     ap.add_argument("--G", type=float, default=50.0)
     ap.add_argument("--W", type=float, default=10.0)
     ap.add_argument("--procs", type=int, default=4)
+    ap.add_argument("--shifts", default="0,3600", help="ADS-B shifts (s) to run; 0 is the right time")
     a = ap.parse_args()
     A.update(R=a.R, G=a.G, W=a.W, thr=json.load(open(a.thr))["thresholds_slack0"])
     Y.configure("nyc20")
@@ -98,7 +99,8 @@ def main():
     d = np.arange(-a.R, a.R + 1e-6, a.G)
     CL = np.arange(-a.W, a.W + 1e-6, 0.5)
     summ = dict(grid=dict(R=a.R, G=a.G, W=a.W), thresholds_slack0=A["thr"])
-    for run, extra in (("true", 0.0), ("plus1h", 3600.0)):
+    for extra in [float(x) for x in a.shifts.split(",")]:
+        run = "true" if extra == 0 else f"shift{int(extra)}"
         with mp.get_context("fork").Pool(a.procs) as pool:
             per = pool.map(hour, [(a.id, k, sh, extra) for k in range(nh)], chunksize=1)
         sc = np.sum(per, 0)
