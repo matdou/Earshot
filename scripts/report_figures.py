@@ -108,9 +108,54 @@ def counts():
                 p_value=float(0.5 * stats.chi2.sf(lr, 1)), loglik_poisson_per_stream=float(ll_ps))
 
 
+def logistic_cov():
+    """P(heard) ~ class + log slant + altitude (km), true clock; Newton fit with standard errors."""
+    D = pd.read_csv(R / "contrast_passes_loho1.csv")
+    D = D[(D.tag == "true") & D.cls.isin(COL)]
+    X = np.c_[np.ones(len(D)), (D.cls == "prop"), (D.cls == "rotor"), np.log(D.slant_m / 1000.0), D.alt_m / 1000.0].astype(float)
+    y = D.heard_contrast.values.astype(float)
+    b = np.zeros(X.shape[1])
+    for _ in range(50):
+        p = special.expit(X @ b)
+        H = X.T @ (X * (p * (1 - p))[:, None])
+        b = b + np.linalg.solve(H, X.T @ (y - p))
+    se = np.sqrt(np.diag(np.linalg.inv(H)))
+    names = ["intercept (jet)", "prop", "rotor", "log slant (km)", "altitude (km)"]
+    return {n: dict(coef=float(c), se=float(e)) for n, c, e in zip(names, b, se)}
+
+
+def duration(gap=60.0, tol=2.0, rng=np.random.default_rng(0)):
+    """Share of windows of d consecutive hours whose own clock scan finds the stream's clock (within tol s, and above
+    every clock >= gap s away), per d, over the nyc20 streams (clock scans of youtube_nyc_clockscan, +-30 min)."""
+    files = sorted((ROOT / "results/youtube_nyc20/clockscan").glob("*.csv"))
+    res = {}
+    for f in files:
+        S = pd.read_csv(f)
+        C = S.c_s.values
+        H = S[[c for c in S.columns if c.startswith("h")]].values
+        c0 = C[S.all_hours.values.argmax()]
+        for d in range(1, H.shape[1] + 1):
+            for a in range(H.shape[1] - d + 1):
+                sc = H[:, a:a + d].sum(1)
+                i = sc.argmax()
+                ok = abs(C[i] - c0) <= tol and sc[i] > sc[np.abs(C - C[i]) >= gap].max()
+                res.setdefault(d, []).append(ok)
+    out = {d: dict(windows=len(v), found=float(np.mean(v))) for d, v in sorted(res.items())}
+    fig, ax = plt.subplots(figsize=(5.2, 3.2))
+    ds = [d for d in out if out[d]["windows"] >= 10]
+    ax.plot(ds, [out[d]["found"] for d in ds], color="#257de0", lw=2, marker="o", ms=4)
+    ax.set_ylim(0, 1)
+    ax.set_xlabel("recording length (h)")
+    ax.set_ylabel("share of windows whose clock is found")
+    ax.set_title("How long must a recording be? (20 NYC streams)", loc="left", fontsize=10)
+    fig.tight_layout()
+    fig.savefig(OUT / "fig_duration.png", dpi=200)
+    return out
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    res = dict(heard=fig_heard(), clock=fig_clock(), counts=counts())
+    res = dict(heard=fig_heard(), clock=fig_clock(), counts=counts(), logistic=logistic_cov(), duration=duration())
     json.dump(res, open(OUT / "numbers.json", "w"), indent=1)
     print(json.dumps(res, indent=1))
 

@@ -58,8 +58,10 @@ real flight tracks. ADS-B comes from adsb.lol.
 **Who is heard (Figure 1).** At the true place and time, 75 % of propeller passes, 58 % of helicopter passes and 19 %
 of jet passes are heard, against about 5 % at clocks shifted by +-2 h. Detection falls with slant distance. A
 logistic fit on log distance gives 76 % / 58 % / 21 % at 1 km. Jets are often too high-pitched or masked by city
-noise. This is the "probability a plane is heard" model of the proposal. Altitude and aircraft type as covariates are
-next.
+noise. This is the "probability a plane is heard" model of the proposal. With class, log slant distance and altitude
+together (logistic regression, 2,707 passes), class dominates: propeller +2.68 (SE 0.31) and helicopter +1.88 (0.27)
+log-odds over jets. Distance lowers the odds (-0.74 per log km, SE 0.24). Altitude adds nothing once slant distance is
+known (+0.36, SE 0.36).
 
 ![Figure 1](figures/fig_heard_vs_distance.png)
 
@@ -67,8 +69,15 @@ next.
 +-3 h in 0.5 s steps. The number of aircraft heard over 10 h peaks at -0.5 s (102), against at most 34 anywhere else
 (mean 14). Over the 20 streams, the peak is clear on 18. The two failures have only 4 and 7 aircraft. The scan also
 measured real clock errors of the streams (5 s to 16 s, and 108 s on one) that a +-4 s per-aircraft slide could not
-have absorbed. A single hour is not enough (11 heard at the best clock vs 9 at the next best). Duration matters, as
-the proposal anticipated.
+have absorbed.
+
+**How long must a recording be (Figure 3).** We cut each stream into windows of 1 to 10 consecutive hours and ask
+whether the window alone finds the stream's clock (best offset within 2 s of it, and above every offset at least 60 s
+away). One hour finds it 42 % of the time, 4 hours 77 %, 8 hours 96 %. This is the proposal's duration curve, measured
+at one busy urban site. (The reference clock comes from the full stream, so the shorter windows share some of its
+data: slightly optimistic.)
+
+![Figure 3](figures/fig_duration.png)
 
 ![Figure 2](figures/fig_clock_scan.png)
 
@@ -99,7 +108,7 @@ the duration question, rates must be estimated per site and day, not pooled.
 - **Compute.** Each stream-hour of search is minutes of compiled code on 4 cores. We keep grids coarse first, then
   refine.
 
-**Next steps.** Logistic model with altitude and type; negative binomial counts per site and day, and the implied
+**Next steps.** Negative binomial counts per site and day, and the implied
 waiting time to the n-th flyby; claim-level calibration of verify and locate; held-out evaluation on the A2O sites
 with exact positions; the duration curve (probability of a conclusive answer vs recording length).
 
