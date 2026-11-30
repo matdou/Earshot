@@ -9,7 +9,7 @@ stream out). a: the stream's own chance rate per class at clocks > 120 s from it
 For windows of d consecutive hours, a window "finds" the clock if its best c is within 2 s of the stream's clock and
 above every c >= 60 s away; the share is reported per d for both scores. Also: L at the stream clock, and the
 best L at clocks >= 60 s away (null).
-Output: results/youtube_nyc20/llr_summary.json, docs/figures/fig_duration_llr.png.
+Output: results/youtube_nyc20/llr_summary.json, drafts/figures/fig_duration_llr.png.
 Usage: python -I scripts/youtube_nyc_llr.py
 """
 import json
@@ -146,7 +146,7 @@ def main():
     ax.legend(frameon=False, loc="lower right")
     ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
-    fig.savefig(ROOT / "docs/figures/fig_duration_llr.png", dpi=200)
+    fig.savefig(ROOT / "drafts/figures/fig_duration_llr.png", dpi=200)
     print(json.dumps(res["duration"], indent=0))
 
 

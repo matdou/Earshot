@@ -48,7 +48,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `youtube_nyc_confusion.py` | one nyc20 stream: TP / FP / TN / FN of the contrast test against human labels (untracked), per-flight clock slack ±1 s vs ±4 s; negative run = ADS-B +1 h with the camera at the best point of a ±1 km square |
 | `youtube_nyc_clockscan.py` | one nyc20 stream at the true position: one clock for all aircraft (no per-flight slack) scanned over ±3 h; score, best / second best clock, TP / FN / FP / TN at the best clock |
 | `youtube_nyc_jointscan.py` | one nyc20 stream: joint position (±R m) + clock (±W s) search with no per-flight slack, at the right time and +1 h; best / second best and chance |
-| `report_figures.py` | figures and count test of the progress report (docs/figures/), from saved results |
+| `report_figures.py` | figures and count test of the progress report (drafts/figures/), from saved results |
 | `youtube_nyc_llr.py` | likelihood-ratio score (missed passes count against the claim) vs count of heard, for finding the clock; duration curve of both |
 | `youtube_nyc_llr_check.py` | checks of the likelihood-ratio score: stream-bootstrap CIs, tolerance and reference of the duration curve, calibration of p, empirical threshold vs KL |
 | `viewer_confusion.py` | viewer data for the confusion runs (positive, or negative at +1 h and best point), reusing an existing viewer's tiles and audio |

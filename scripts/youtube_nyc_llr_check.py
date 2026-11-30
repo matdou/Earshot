@@ -8,7 +8,7 @@
 3. Empirical threshold: per window length d, the 95th percentile over windows of the max L at clocks >= 60 s from
    the stream clock (same search). Predicted length T = threshold / (KL per hour), KL per hour = sum over passes at
    the clock of KL(Bern(p_i) || Bern(a)), averaged per stream-hour.
-Output: results/youtube_nyc20/llr_check.json, docs/figures/fig_calibration.png.
+Output: results/youtube_nyc20/llr_check.json, drafts/figures/fig_calibration.png.
 """
 import json
 import sys
@@ -135,7 +135,7 @@ def main():
     ax.set_ylim(0, 1)
     ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
-    fig.savefig(ROOT / "docs/figures/fig_calibration.png", dpi=200)
+    fig.savefig(ROOT / "drafts/figures/fig_calibration.png", dpi=200)
     res = dict(curves=curves, streams=info, threshold=thr, predicted_hours_at_1h_threshold=pred_T, calibration=cal)
     json.dump(res, open(ROOT / "results/youtube_nyc20/llr_check.json", "w"), indent=1)
 

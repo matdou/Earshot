@@ -4,7 +4,7 @@
                              +-2 h (chance), with a logistic fit on log distance (results/youtube_nyc20/contrast_passes_loho1.csv)
   fig_clock_scan.png         number of aircraft heard vs one clock offset for all aircraft, 81zx (clockscan_81zx.csv)
   counts.json                close low passes per stream-hour: Poisson vs negative binomial (likelihood ratio)
-Output: docs/figures/. Usage: python -I scripts/report_figures.py
+Output: drafts/figures/. Usage: python -I scripts/report_figures.py
 """
 import json
 from pathlib import Path
@@ -18,7 +18,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-R, OUT = ROOT / "results/youtube_nyc20", ROOT / "docs/figures"
+R, OUT = ROOT / "results/youtube_nyc20", ROOT / "drafts/figures"
 COL = {"jet": "#257de0", "prop": "#f47230", "rotor": "#00b894"}
 INK, MUTED = "#191919", "#9c9c9c"
 plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": MUTED,
