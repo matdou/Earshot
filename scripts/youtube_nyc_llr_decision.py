@@ -122,6 +122,23 @@ def main():
                 fpr_v.append(np.mean(fv))
                 fpr_s.append(np.mean(fs))
                 pw.append(np.mean(tp))
+        # 1b. full rule out of sample: T_sup and T_con both calibrated on one half, applied to the other
+        simw = {(v, s0): sim_lambda(v, s0, d, 300) for v in vids for _, _, s0 in W[v]}
+        full = {k: [] for k in ("false_sup", "false_con", "false_inc", "true_sup", "true_con", "true_inc")}
+        for _ in range(20):
+            sh = rng.permutation(vids)
+            A, B = sh[: len(sh) // 2], sh[len(sh) // 2:]
+            for cal, test in ((A, B), (B, A)):
+                Ts = np.percentile(np.concatenate([L[np.abs(C - c0[v]) >= 60] for v in cal for C, L, _ in W[v]]), 95)
+                Tc = np.percentile(np.concatenate([simw[(v, s0)] for v in cal for _, _, s0 in W[v]]), 5)
+                hi, lo = max(Ts, Tc), min(Ts, Tc)
+                fl = np.concatenate([L[np.abs(C - c0[v]) >= 60][::20] for v in test for C, L, _ in W[v]])
+                tl = np.array([L[np.argmin(np.abs(C - c0[v]))] for v in test for C, L, _ in W[v]])
+                for tag, x in (("false", fl), ("true", tl)):
+                    full[tag + "_sup"].append(np.mean(x > hi))
+                    full[tag + "_con"].append(np.mean(x < lo))
+                    full[tag + "_inc"].append(np.mean((x >= lo) & (x <= hi)))
+        full = {k: float(np.mean(v)) for k, v in full.items()}
         T_all = np.percentile(np.concatenate([L[np.abs(C - c0[v]) >= 60] for v in vids for C, L, _ in W[v]]), 95)
         # 2. contradicted threshold by simulation with day effect
         sims = np.concatenate([sim_lambda(v, s0, d) for v in vids for _, _, s0 in W[v]])
@@ -146,7 +163,7 @@ def main():
                 i = int(np.argmax(L))
                 meas.append(abs(C[i] - c0[v]) <= 2 and L[i] > L[np.abs(C - C[i]) >= 60].max())
         res["by_d"][d] = dict(
-            windows=int(len(true_L)),
+            windows=int(len(true_L)), full_rule_cv=full,
             supported_threshold=float(T_all),
             false_confirm_verify_cv=float(np.mean(fpr_v)), false_confirm_verify_cv_range=[float(min(fpr_v)), float(max(fpr_v))],
             false_confirm_searched_cv=float(np.mean(fpr_s)),
