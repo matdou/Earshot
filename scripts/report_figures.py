@@ -35,33 +35,58 @@ def logit_fit(x, y):
     return optimize.minimize(nll, np.zeros(2), method="BFGS").x
 
 
+def one_clock_passes():
+    """(class, slant km, detected) at each stream's clock and at wrong clocks (> 120 s), one clock per stream, no
+    per-aircraft offset (clock scans of youtube_nyc_clockscan)."""
+    import sys
+    sys.path[:0] = [str(ROOT / "scripts"), str(ROOT)]
+    import youtube_eval as Yv
+    import youtube_nyc_llr as Ml
+    Yv.configure("nyc20")
+    T, N = [], []
+    for v in Yv.KEEP:
+        H = Ml.load_stream(v)
+        c0 = float(H[0]["C"][int(np.argmax(sum(np.nansum(h["Yh"], 0) for h in H)))])
+        for h in H:
+            i0 = int(np.argmin(np.abs(h["C"] - c0)))
+            far = np.abs(h["C"] - c0) > 120
+            for c, d, y, yf in zip(h["cls"], h["d"], h["Yh"][:, i0], h["Yh"][:, far]):
+                if np.isfinite(d) and np.isfinite(y):
+                    T.append((c, max(d, 0.05), y))
+                if np.isfinite(d):
+                    yf = yf[np.isfinite(yf)]
+                    if len(yf):
+                        N.append((c, float(yf.mean())))
+    return pd.DataFrame(T, columns=["cls", "d", "y"]), pd.DataFrame(N, columns=["cls", "y"])
+
+
 def fig_heard():
-    D = pd.read_csv(R / "contrast_passes_loho1.csv")
-    D = D[D.cls.isin(COL)]
+    TT, NN = one_clock_passes()
     bins = np.array([300, 600, 800, 1000, 1200, 1500])
     mid = np.sqrt(bins[:-1] * bins[1:])
     fig, ax = plt.subplots(figsize=(6.2, 3.8))
     out = {}
     for cls, c in COL.items():
-        T = D[(D.cls == cls) & (D.tag == "true")]
-        N = D[(D.cls == cls) & D.tag.isin(["m2h", "p2h"])]
+        T = TT[TT.cls == cls].rename(columns={"y": "heard_contrast"}).assign(slant_m=lambda x: x.d * 1000)
+        N = NN[NN.cls == cls].rename(columns={"y": "heard_contrast"})
         b = logit_fit(T.slant_m.values.astype(float), T.heard_contrast.values.astype(float))
         xs = np.linspace(300, 1500, 100)
         ax.plot(xs, special.expit(b[0] + b[1] * np.log(xs)), color=c, lw=2)
         g = pd.cut(T.slant_m, bins)
         r = T.groupby(g, observed=False).heard_contrast.agg(["mean", "size"])
-        ax.scatter(mid, r["mean"], color=c, s=30, zorder=3, edgecolor="white", linewidth=1)
-        ax.text(1520, special.expit(b[0] + b[1] * np.log(1500)), f"{cls} (n={len(T)})", color=INK, va="center", fontsize=9)
+        keep = r["size"].values >= 10  # bins with fewer than 10 passes are not drawn
+        ax.scatter(mid[keep], r["mean"].values[keep], color=c, s=30, zorder=3, edgecolor="white", linewidth=1)
+        ax.text(1520, special.expit(b[0] + b[1] * np.log(1500)) + {"prop": -0.04, "rotor": 0.03}.get(cls, 0), f"{cls} (n={len(T)})", color=INK, va="center", fontsize=9)
         out[cls] = dict(n=len(T), heard=float(T.heard_contrast.mean()), chance=float(N.heard_contrast.mean()),
                         p_1km=float(special.expit(b[0] + b[1] * np.log(1000))), slope_logd=float(b[1]))
-    ch = D[D.tag.isin(["m2h", "p2h"])].heard_contrast.mean()
+    ch = NN.y.mean()
     ax.axhline(ch, color=MUTED, lw=1.5, ls="--")
-    ax.text(310, ch + 0.015, f"chance (clock +-2 h): {ch:.0%}", color=MUTED, fontsize=9)
+    ax.text(310, ch + 0.015, f"chance (wrong clocks): {ch:.0%}", color=MUTED, fontsize=9)
     ax.set_xlim(300, 1800)
     ax.set_ylim(0, 1)
     ax.set_xlabel("slant distance at closest approach (m)")
     ax.set_ylabel("share of passes heard")
-    ax.set_title("Who is heard: 20 NYC streams, 2,733 close low passes", loc="left", fontsize=10, color=INK)
+    ax.set_title("Who is detected: 20 NYC streams, one clock per stream", loc="left", fontsize=10, color=INK)
     fig.tight_layout()
     fig.savefig(OUT / "fig_heard_vs_distance.png", dpi=200)
     return out

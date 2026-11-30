@@ -138,7 +138,7 @@ def main():
                     full[tag + "_sup"].append(np.mean(x > hi))
                     full[tag + "_con"].append(np.mean(x < lo))
                     full[tag + "_inc"].append(np.mean((x >= lo) & (x <= hi)))
-        full = {k: float(np.mean(v)) for k, v in full.items()}
+        full = {**{k: float(np.mean(v)) for k, v in full.items()}, **{k + "_range": [float(min(v)), float(max(v))] for k, v in full.items()}}
         T_all = np.percentile(np.concatenate([L[np.abs(C - c0[v]) >= 60] for v in vids for C, L, _ in W[v]]), 95)
         # 2. contradicted threshold by simulation with day effect
         sims = np.concatenate([sim_lambda(v, s0, d) for v in vids for _, _, s0 in W[v]])
