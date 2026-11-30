@@ -1,0 +1,121 @@
+{
+ "tau_logit": 0.41842307822235225,
+ "stream_offsets": {
+  "WXXWgqXGh80": -0.6968642670337633,
+  "oViqSIo9R9I": -0.21059986281603454,
+  "HT4K_o6nVmw": -0.3352389172224128,
+  "8T09L-yeISc": -0.8223190128171793,
+  "HYJZpGmovAg": 0.1065050410781172,
+  "4gq9INIBzxY": 0.2322529748190353,
+  "5kSErhrSFgw": -0.4738343751686966,
+  "i5YOT6IThCA": 0.20042664884291453,
+  "TymyfwcxH5o": -0.07059417275012314,
+  "DL7GYms_1Cw": -0.07464675558079495,
+  "81zxtE82Eik": 0.20181671830846962,
+  "4x83QGldqrk": -0.33399324010088466,
+  "499Q1uZbyag": 0.030709399273530603,
+  "k-XQXPJuGhY": -0.34711308119272266,
+  "dpeogq3Rifs": 0.4947309310007471,
+  "BL8YNqKGkt0": 0.6022377733506025,
+  "p7W_DvbgolA": 0.07928732308040051,
+  "VX7DFuaVy4Q": 0.678316802284536
+ },
+ "streams_used": 18,
+ "by_d": {
+  "1": {
+   "windows": 170,
+   "supported_threshold": -0.05664229632631956,
+   "false_confirm_verify_cv": 0.05618112490568572,
+   "false_confirm_verify_cv_range": [
+    0.028343962876224017,
+    0.10475921787999577
+   ],
+   "false_confirm_searched_cv": 0.370993748744097,
+   "power_true_above_supported_cv": 0.9144763233866602,
+   "contradicted_threshold": -0.953079234533488,
+   "contradicted_threshold_no_day_effect": 0.21046539887036353,
+   "true_below_contradicted": 0.07058823529411765,
+   "wrong_below_contradicted": 0.9061520310129783,
+   "inconclusive_true": 0.01764705882352941,
+   "max_wrong_p95": 8.621323340851156,
+   "kl_predicted_found": 0.4594670509175718,
+   "measured_found": 0.5588235294117647
+  },
+  "2": {
+   "windows": 152,
+   "supported_threshold": -2.130183644441166,
+   "false_confirm_verify_cv": 0.06609464019981263,
+   "false_confirm_verify_cv_range": [
+    0.014698432620842434,
+    0.18331274242206583
+   ],
+   "false_confirm_searched_cv": 0.300714255011356,
+   "power_true_above_supported_cv": 0.9742508288718458,
+   "contradicted_threshold": 1.6779412880533728,
+   "contradicted_threshold_no_day_effect": 2.5943142706293947,
+   "true_below_contradicted": 0.07236842105263158,
+   "wrong_below_contradicted": 0.9972477755994571,
+   "inconclusive_true": 0.0,
+   "max_wrong_p95": 7.448333134067375,
+   "kl_predicted_found": 0.8266831075464823,
+   "measured_found": 0.7171052631578947
+  },
+  "4": {
+   "windows": 116,
+   "supported_threshold": -6.498202218194842,
+   "false_confirm_verify_cv": 0.07265445370826894,
+   "false_confirm_verify_cv_range": [
+    0.0017490925954030303,
+    0.2371517826924341
+   ],
+   "false_confirm_searched_cv": 0.20356078732249544,
+   "power_true_above_supported_cv": 0.9838776141778387,
+   "contradicted_threshold": 8.641661326882042,
+   "contradicted_threshold_no_day_effect": 12.116620366317235,
+   "true_below_contradicted": 0.04310344827586207,
+   "wrong_below_contradicted": 1.0,
+   "inconclusive_true": 0.0,
+   "max_wrong_p95": 3.9796393293288586,
+   "kl_predicted_found": 0.9865930723086921,
+   "measured_found": 0.8448275862068966
+  },
+  "6": {
+   "windows": 80,
+   "supported_threshold": -11.584419359755058,
+   "false_confirm_verify_cv": 0.06248167129363872,
+   "false_confirm_verify_cv_range": [
+    0.00028731504094239326,
+    0.2510467662437079
+   ],
+   "false_confirm_searched_cv": 0.15175463689778032,
+   "power_true_above_supported_cv": 1.0,
+   "contradicted_threshold": 15.873548517291551,
+   "contradicted_threshold_no_day_effect": 19.963701211581252,
+   "true_below_contradicted": 0.0875,
+   "wrong_below_contradicted": 1.0,
+   "inconclusive_true": 0.0,
+   "max_wrong_p95": 1.1210195437269188,
+   "kl_predicted_found": 0.9991410681557218,
+   "measured_found": 0.875
+  },
+  "8": {
+   "windows": 44,
+   "supported_threshold": -18.03929434730458,
+   "false_confirm_verify_cv": 0.08160257136146094,
+   "false_confirm_verify_cv_range": [
+    0.0003488825497157633,
+    0.2743296502876273
+   ],
+   "false_confirm_searched_cv": 0.18508413717924585,
+   "power_true_above_supported_cv": 1.0,
+   "contradicted_threshold": 24.90622503961471,
+   "contradicted_threshold_no_day_effect": 25.081483369560818,
+   "true_below_contradicted": 0.13636363636363635,
+   "wrong_below_contradicted": 1.0,
+   "inconclusive_true": 0.0,
+   "max_wrong_p95": -0.19633675748325308,
+   "kl_predicted_found": 0.9999249187436873,
+   "measured_found": 0.9318181818181818
+  }
+ }
+}
