@@ -49,6 +49,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `youtube_nyc_clockscan.py` | one nyc20 stream at the true position: one clock for all aircraft (no per-flight slack) scanned over ±3 h; score, best / second best clock, TP / FN / FP / TN at the best clock |
 | `youtube_nyc_jointscan.py` | one nyc20 stream: joint position (±R m) + clock (±W s) search with no per-flight slack, at the right time and +1 h; best / second best and chance |
 | `report_figures.py` | figures and count test of the progress report (docs/figures/), from saved results |
+| `youtube_nyc_llr.py` | likelihood-ratio score (missed passes count against the claim) vs count of heard, for finding the clock; duration curve of both |
 | `viewer_confusion.py` | viewer data for the confusion runs (positive, or negative at +1 h and best point), reusing an existing viewer's tiles and audio |
 | `youtube_nyc_contrast.py` | nyc20 batch: local-contrast tonal test of every close pass at the true position, thresholds per stream and class, ±2 h nulls (`results/youtube_nyc20/contrast_*`) |
 | `youtube_nyc_ablation.py` | nyc20 batch: the three contrast settings (window, f0 grid, clock slack) switched on one at a time (`ablation_contrast.*`) |

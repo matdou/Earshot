@@ -1,0 +1,34 @@
+{
+ "thresholds_slack0": {
+  "jet": 5.891607284545898,
+  "other": 11.431875228881836,
+  "prop": 9.727176666259766,
+  "rotor": 12.427197456359863
+ },
+ "step_s": 0.5,
+ "span_s": 1800.0,
+ "one_hour": {
+  "hour": 0,
+  "best_c": -0.5,
+  "best": 15.0,
+  "second_c": -1238.0,
+  "second": 8.0,
+  "chance": 1.5676439946420597
+ },
+ "all_hours": {
+  "best_c": 0.0,
+  "best": 99.0,
+  "second_c": -5.0,
+  "second": 40.0,
+  "chance": 12.948504241702635
+ },
+ "confusion_at_best_c": {
+  "c_s": 0.0,
+  "TP": 0,
+  "FN": 0,
+  "FP": 0,
+  "TN": 0,
+  "heard_all": 83,
+  "passes_all": 259
+ }
+}
