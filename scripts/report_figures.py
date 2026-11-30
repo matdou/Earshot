@@ -1,0 +1,119 @@
+"""Figures and count tests for the progress report (docs/progress_report.md), from saved results only.
+
+  fig_heard_vs_distance.png  share of close low passes heard vs slant distance, per class, at the true clock and at
+                             +-2 h (chance), with a logistic fit on log distance (results/youtube_nyc20/contrast_passes_loho1.csv)
+  fig_clock_scan.png         number of aircraft heard vs one clock offset for all aircraft, 81zx (clockscan_81zx.csv)
+  counts.json                close low passes per stream-hour: Poisson vs negative binomial (likelihood ratio)
+Output: docs/figures/. Usage: python -I scripts/report_figures.py
+"""
+import json
+from pathlib import Path
+
+import matplotlib
+import numpy as np
+import pandas as pd
+from scipy import optimize, special, stats
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+R, OUT = ROOT / "results/youtube_nyc20", ROOT / "docs/figures"
+COL = {"jet": "#257de0", "prop": "#f47230", "rotor": "#00b894"}
+INK, MUTED = "#191919", "#9c9c9c"
+plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": MUTED,
+                     "axes.labelcolor": INK, "xtick.color": INK, "ytick.color": INK, "axes.grid": True,
+                     "grid.color": "#e6e6e6", "grid.linewidth": 0.6})
+
+
+def logit_fit(x, y):
+    X = np.c_[np.ones_like(x), np.log(x)]
+
+    def nll(b):
+        z = X @ b
+        return np.sum(np.logaddexp(0, z) - y * z)
+    return optimize.minimize(nll, np.zeros(2), method="BFGS").x
+
+
+def fig_heard():
+    D = pd.read_csv(R / "contrast_passes_loho1.csv")
+    D = D[D.cls.isin(COL)]
+    bins = np.array([300, 600, 800, 1000, 1200, 1500])
+    mid = np.sqrt(bins[:-1] * bins[1:])
+    fig, ax = plt.subplots(figsize=(6.2, 3.8))
+    out = {}
+    for cls, c in COL.items():
+        T = D[(D.cls == cls) & (D.tag == "true")]
+        N = D[(D.cls == cls) & D.tag.isin(["m2h", "p2h"])]
+        b = logit_fit(T.slant_m.values.astype(float), T.heard_contrast.values.astype(float))
+        xs = np.linspace(300, 1500, 100)
+        ax.plot(xs, special.expit(b[0] + b[1] * np.log(xs)), color=c, lw=2)
+        g = pd.cut(T.slant_m, bins)
+        r = T.groupby(g, observed=False).heard_contrast.agg(["mean", "size"])
+        ax.scatter(mid, r["mean"], color=c, s=30, zorder=3, edgecolor="white", linewidth=1)
+        ax.text(1520, special.expit(b[0] + b[1] * np.log(1500)), f"{cls} (n={len(T)})", color=INK, va="center", fontsize=9)
+        out[cls] = dict(n=len(T), heard=float(T.heard_contrast.mean()), chance=float(N.heard_contrast.mean()),
+                        p_1km=float(special.expit(b[0] + b[1] * np.log(1000))), slope_logd=float(b[1]))
+    ch = D[D.tag.isin(["m2h", "p2h"])].heard_contrast.mean()
+    ax.axhline(ch, color=MUTED, lw=1.5, ls="--")
+    ax.text(310, ch + 0.015, f"chance (clock +-2 h): {ch:.0%}", color=MUTED, fontsize=9)
+    ax.set_xlim(300, 1800)
+    ax.set_ylim(0, 1)
+    ax.set_xlabel("slant distance at closest approach (m)")
+    ax.set_ylabel("share of passes heard")
+    ax.set_title("Who is heard: 20 NYC streams, 2,733 close low passes", loc="left", fontsize=10, color=INK)
+    fig.tight_layout()
+    fig.savefig(OUT / "fig_heard_vs_distance.png", dpi=200)
+    return out
+
+
+def fig_clock():
+    S = pd.read_csv(R / "clockscan_81zx.csv")
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.4, 3.0), gridspec_kw={"width_ratios": [2, 1]})
+    a.plot(S.c_s / 60, S.all_hours, color="#257de0", lw=0.8)
+    a.set_xlabel("clock offset (min)")
+    a.set_ylabel("aircraft heard (10 h)")
+    a.set_title("one clock for all aircraft, +-3 h", loc="left", fontsize=10)
+    z = S[S.c_s.abs() <= 20]
+    b.plot(z.c_s, z.all_hours, color="#257de0", lw=2, marker="o", ms=3)
+    b.set_xlabel("clock offset (s)")
+    b.set_title("zoom +-20 s", loc="left", fontsize=10)
+    fig.tight_layout()
+    fig.savefig(OUT / "fig_clock_scan.png", dpi=200)
+    far = S[S.c_s.abs() > 120].all_hours
+    return dict(best_c=float(S.c_s[S.all_hours.idxmax()]), best=int(S.all_hours.max()), max_far=int(far.max()),
+                mean_far=float(far.mean()))
+
+
+def counts():
+    D = pd.read_csv(R / "contrast_passes_loho1.csv")
+    D = D[D.tag == "true"]
+    n = D.groupby(["id", "hour"]).size()
+    hrs = pd.read_csv(R / "contrast_passes_loho1.csv")[["id", "hour"]].drop_duplicates()
+    y = n.reindex(pd.MultiIndex.from_frame(hrs), fill_value=0).values.astype(float)
+    lam = y.mean()
+    ll_p = stats.poisson.logpmf(y, lam).sum()
+
+    def nll(t):
+        r = np.exp(t)
+        return -stats.nbinom.logpmf(y, r, r / (r + lam)).sum()
+    t = optimize.minimize_scalar(nll, bounds=(-5, 8), method="bounded").x
+    ll_nb = -nll(t)
+    lr = 2 * (ll_nb - ll_p)
+    # per stream: is the dispersion only between streams? Poisson with a rate per stream
+    ids = hrs.id.values
+    ll_ps = sum(stats.poisson.logpmf(y[ids == v], y[ids == v].mean()).sum() for v in np.unique(ids))
+    return dict(stream_hours=len(y), mean=float(lam), var=float(y.var(ddof=1)), dispersion=float(y.var(ddof=1) / lam),
+                nb_r=float(np.exp(t)), loglik_poisson=float(ll_p), loglik_nb=float(ll_nb), lr=float(lr),
+                p_value=float(0.5 * stats.chi2.sf(lr, 1)), loglik_poisson_per_stream=float(ll_ps))
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    res = dict(heard=fig_heard(), clock=fig_clock(), counts=counts())
+    json.dump(res, open(OUT / "numbers.json", "w"), indent=1)
+    print(json.dumps(res, indent=1))
+
+
+if __name__ == "__main__":
+    main()
