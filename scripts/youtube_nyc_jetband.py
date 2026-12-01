@@ -1,7 +1,8 @@
 """Are 'invisible' jet types (B738, A321...) a limit of the f0 search band? One nyc20 stream, true position, one clock.
 
 For every close low jet pass at the stream clock (results/youtube_nyc20/found_gt.csv), the contrast z
-(earshot.contrast, one line) is computed with the usual f0 band 300-2000 Hz and with 300-3800 Hz (8 kHz audio,
+(earshot.contrast) is computed with the usual f0 band 300-2000 Hz (one line), with 300-3800 Hz, and with 3 harmonics of
+f0 = 100-1300 Hz, and with 300-3800 Hz on the frames within 12 s of closest approach only (8 kHz audio,
 Nyquist 4 kHz), at the clock and at 24 wrong offsets (150-900 s either side, same frames shifted). Threshold per band:
 95th percentile of z at the wrong offsets (jets of this stream). Reported per ICAO type: share detected in each band,
 and where the best f0 lands.
@@ -28,7 +29,9 @@ from earshot import contrast as CT  # noqa: E402
 from earshot.nnumber import n_number  # noqa: E402
 
 ROOT = HERE.parent
-BANDS = {"300-2000": CT.grid(300.0, 2000.0), "300-3800": CT.grid(300.0, 3800.0)}
+BANDS = {"300-2000": (CT.grid(300.0, 2000.0), 1), "300-3800": (CT.grid(300.0, 3800.0), 1),
+         "h3_100-1300": (CT.grid(100.0, 1300.0), 3),
+         "short12_300-3800": (CT.grid(300.0, 3800.0), 1)}  # (f0 grid, harmonics); short12: frames within 12 s of CPA
 WRONG = np.r_[np.linspace(150, 900, 12), -np.linspace(150, 900, 12)]
 
 
@@ -57,8 +60,12 @@ def main():
                 continue
             r = dict(hour=k, hex=seg.hex, registration=n_number(seg.hex), type=seg.type, slant_m=round(slant),
                      t_video_s=round(k * Y.PIECE + th, 1))
-            for name, F0 in BANDS.items():
-                Z = np.asarray(CT.contrast_z_numba(sp, w[0], w[1], F0, 1, -SL), float)  # (offsets, f0)
+            for name, (F0, nh) in BANDS.items():
+                tw, rr = w
+                if name.startswith("short12"):
+                    m = np.abs(tw - th) <= 12.0
+                    tw, rr = tw[m], rr[m]
+                Z = np.asarray(CT.contrast_z_numba(sp, tw, rr, F0, nh, -SL), float)  # (offsets, f0)
                 with np.errstate(all="ignore"):
                     zmax = np.nanmax(np.where(np.isfinite(Z), Z, -np.inf), 1)
                 r[f"z_{name}"] = float(zmax[0])
