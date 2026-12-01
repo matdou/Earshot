@@ -1,9 +1,9 @@
-"""Figures and count tests for the progress report (docs/progress_report.md), from saved results only.
+"""Figures and count tests for the progress report (drafts/, not in git), from saved results only.
 
-  fig_heard_vs_distance.png  share of close low passes heard vs slant distance, per class, at the true clock and at
-                             +-2 h (chance), with a logistic fit on log distance (results/youtube_nyc20/contrast_passes_loho1.csv)
+  fig_heard_vs_distance.png  share of close low passes detected vs slant distance, per class, one clock per stream, at the
+                             stream clock and at wrong clocks (chance), logistic fit on log distance (clockscan caches)
   fig_clock_scan.png         number of aircraft heard vs one clock offset for all aircraft, 81zx (clockscan_81zx.csv)
-  counts.json                close low passes per stream-hour: Poisson vs negative binomial (likelihood ratio)
+  counts (in results/youtube_nyc20/report_numbers.json, with every other number): close low passes per stream-hour, Poisson vs negative binomial
 Output: drafts/figures/. Usage: python -I scripts/report_figures.py
 """
 import json
@@ -178,10 +178,58 @@ def duration(gap=60.0, tol=2.0, rng=np.random.default_rng(0)):
     return out
 
 
+def interaction():
+    """Likelihood-ratio test of a class x log-distance interaction in the detection model (one clock per stream)."""
+    T, _ = one_clock_passes()
+    y = T.y.values.astype(float)
+    ld = np.log(T.d.values)
+    P, Rr = (T.cls == "prop").values, (T.cls == "rotor").values
+
+    def fit(X):
+        b = np.zeros(X.shape[1])
+        for _ in range(60):
+            p = special.expit(X @ b)
+            H = X.T @ (X * (p * (1 - p))[:, None])
+            b = b + np.linalg.solve(H + 1e-9 * np.eye(len(b)), X.T @ (y - p))
+        p = special.expit(X @ b)
+        return b, float(np.sum(y * np.log(p) + (1 - y) * np.log(1 - p))), np.sqrt(np.diag(np.linalg.inv(H)))
+    X0 = np.c_[np.ones(len(y)), P, Rr, ld].astype(float)
+    b0, l0, s0 = fit(X0)
+    b1, l1, s1 = fit(np.c_[X0, P * ld, Rr * ld].astype(float))
+    lr = 2 * (l1 - l0)
+    n = ["intercept (jet)", "prop", "rotor", "log slant (km)", "prop x log slant", "rotor x log slant"]
+    return dict(n_passes=len(y), common_slope={k: [float(c), float(e)] for k, c, e in zip(n, b0, s0)},
+                with_interaction={k: [float(c), float(e)] for k, c, e in zip(n, b1, s1)},
+                lr=float(lr), df=2, p_value=float(stats.chi2.sf(lr, 2)))
+
+
+def identified():
+    """One row per close low pass at the true clock with the aircraft's identifiers: ICAO address, US registration
+    (computed from the address), ICAO type designator, ICAO description (L2J = landplane, 2 engines, jet...), class."""
+    import sys
+    sys.path[:0] = [str(ROOT / "scripts"), str(ROOT)]
+    import youtube_eval as Yv
+    from earshot.nnumber import n_number
+    D = pd.read_csv(R / "contrast_passes_loho1.csv")
+    D = D[D.tag == "true"].copy()
+    D["type"] = D.type.fillna("").astype(str)
+    D["registration"] = D.hex.map(n_number)
+    D["icao_description"] = D.type.map(Yv.kind_of)
+    cols = ["id", "hour", "t_video_s", "hex", "registration", "type", "icao_description", "cls", "slant_m", "alt_m",
+            "z_contrast", "thr_contrast", "heard_contrast"]
+    D[cols].to_csv(R / "passes_identified.csv", index=False)
+    by_type = D.groupby(["cls", "type", "icao_description"]).agg(passes=("hex", "size"), aircraft=("hex", "nunique"),
+                                                                detected=("heard_contrast", "mean"))
+    return dict(passes=len(D), aircraft=int(D.hex.nunique()), us_registered=float(D.registration.notna().mean()),
+                missing_type=int((D.type == "").sum()),
+                top_types={f"{c}/{t}/{k}": dict(passes=int(r.passes), aircraft=int(r.aircraft), detected=round(float(r.detected), 3))
+                           for (c, t, k), r in by_type.sort_values("passes", ascending=False).head(25).iterrows()})
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    res = dict(heard=fig_heard(), clock=fig_clock(), counts=counts(), logistic=logistic_cov(), duration=duration())
-    json.dump(res, open(OUT / "numbers.json", "w"), indent=1)
+    res = dict(heard=fig_heard(), clock=fig_clock(), counts=counts(), logistic=logistic_cov(), duration=duration(), interaction=interaction(), identified=identified())
+    json.dump(res, open(R / "report_numbers.json", "w"), indent=1)
     print(json.dumps(res, indent=1))
 
 
