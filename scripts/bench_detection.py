@@ -29,13 +29,14 @@ sys.path.insert(0, str(HERE.parent))
 from earshot import contrast as CT  # noqa: E402
 
 ROOT = HERE.parent
-# A2O recording clock correction (s, ADS-B time aligned with the audio = file start + A2O_CLOCK_S): the clock scan of
-# scripts/a2o_clock.py (results/a2o_clock/) finds a plateau +1..+4 s, driven by Samford; +2 s is its centre.
-A2O_CLOCK_S = 2.0
+# A2O clock of each hour (s, ADS-B time aligned with the audio = file start + offset): found on the other hours of the
+# same recording (leave one hour out), scripts/a2o_clock.py -> results/a2o_clock/loho_clocks.json; 0 if absent.
+A2O_CLOCKS = ROOT / "results/a2o_clock/loho_clocks.json"
 NYC = ["81zxtE82Eik", "DL7GYms_1Cw", "dpeogq3Rifs", "4x83QGldqrk", "HYJZpGmovAg", "BL8YNqKGkt0"]
 WRONG = np.r_[np.linspace(150, 900, 12), -np.linspace(150, 900, 12)]
 OFFS = np.r_[0.0, WRONG]
 CLASSES = ("jet", "prop", "rotor")
+NO_CLOCK = False  # True: A2O at the file clock (used by scripts/a2o_clock.py itself)
 
 
 def zs(sp, seg, O, start, cls, version):
@@ -91,7 +92,8 @@ def load_a2o(stem):
     x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(A.DATA / "raw" / f"{stem}.opus"), "-ac", "1",
                                       "-ar", str(CT.FS), "-f", "f32le", "-"], capture_output=True, check=True).stdout,
                       np.float32).astype(np.float64)
-    return x, segs, np.array([0.0, 0.0, 1.5]), t0 + A2O_CLOCK_S
+    clk = json.load(open(A2O_CLOCKS)).get(stem, 0.0) if A2O_CLOCKS.exists() and not NO_CLOCK else 0.0
+    return x, segs, np.array([0.0, 0.0, 1.5]), t0 + clk
 
 
 def run_hour(job):

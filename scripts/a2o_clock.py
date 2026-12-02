@@ -4,8 +4,10 @@
 Per hour with raw audio (data/a2o/raw), every close low pass is tested at clock offsets c (the ADS-B time aligned
 with the audio is start + c). heard = z > the class threshold of this version (results/bench, as a2o_place).
 Score(c) = number of passes heard, summed over all hours, per site (4 sensors) and per sensor.
-Output: results/a2o_clock/scan.csv (score per offset: all, per site, per sensor), summary.json (best offset and its
-leave-one-site-out stability). The correction is the best offset of all A2O hours pooled.
+Per recording (sensor and day), the clock of each hour is found on the OTHER hours of that recording (leave one hour
+out, as the nyc20 clocks): best offset of their summed score; hours without another hour of the same recording get 0.
+Output: results/a2o_clock/scan.csv (score per offset: all, per site, per sensor), per_hour.csv (score per hour and
+offset), loho_clocks.json ({hour: offset s}, used by scripts/bench_detection.py), summary.json.
 Usage: NUMBA_NUM_THREADS=1 python -I scripts/a2o_clock.py [--procs 4]
 """
 import argparse
@@ -35,6 +37,7 @@ def hour(job):
     import warnings
     warnings.simplefilter("ignore", RuntimeWarning)
     CT.use(version)
+    B.NO_CLOCK = True
     x, segs, O, start = B.load_a2o(stem)
     sp = CT.Spec(x)
     del x
@@ -75,12 +78,21 @@ def main():
     T = pd.DataFrame({"offset_s": C, **D})
     OUT.mkdir(parents=True, exist_ok=True)
     T.to_csv(OUT / "scan.csv", index=False)
+    pd.DataFrame({st: n for st, n in res}, index=C).rename_axis("offset_s").to_csv(OUT / "per_hour.csv")
+    loho = {}
+    for st, n in res:
+        rec = st.rsplit("_", 1)[0]  # sensor_day
+        others = [m for s2, m in res if s2 != st and s2.rsplit("_", 1)[0] == rec]
+        tot = sum(others) if others else None
+        loho[st] = float(C[int(np.argmax(tot))]) if tot is not None and np.max(tot) > 0 else 0.0
+    json.dump(loho, open(OUT / "loho_clocks.json", "w"), indent=1)
     best = float(C[int(np.argmax(T["all"]))])
     loso = {}
     for k in [c for c in T.columns if c.startswith("site")]:
         rest = T["all"] - T[k]
         loso[k] = dict(best_without=float(C[int(np.argmax(rest))]), best_alone=float(C[int(np.argmax(T[k]))]), heard_at_best_alone=int(T[k].max()))
-    summ = dict(version=a.version, best_offset_s=best, heard_at_best=int(T["all"].max()),
+    summ = dict(version=a.version, loho_clock_median_s=float(np.median(list(loho.values()))),
+                loho_clock_share_within_2s=float(np.mean(np.abs(list(loho.values())) <= 2)), best_offset_s=best, heard_at_best=int(T["all"].max()),
                 heard_at_0=int(T["all"][np.argmin(np.abs(C))]), leave_one_site_out=loso)
     json.dump(summ, open(OUT / "summary.json", "w"), indent=1)
     print(json.dumps(summ, indent=1))
