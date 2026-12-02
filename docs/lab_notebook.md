@@ -297,6 +297,52 @@ exclusion 763 / 4.95 % / 627.8; transient veto no change; clock slack re-thresho
 (+34 true detections at equal false alarm; thresholds tuned on the same data, so a small optimism); the others only
 move along it.
 
+**Jets: what the detector misses and how to tune it (2026-12-01/02).** Pass table with registration and ICAO type:
+`results/youtube_nyc20/passes_identified.csv` (2,733 close low passes, 1,298 aircraft; classes match ICAO Doc 8643
+for every typed pass, 26 untyped). Jet detection depends on the engine, not the geometry: all jets pass at about
+1.1-1.5 km on the LaGuardia approach, so distance has no leverage, while A220 (BCS1/BCS3) and A321neo are detected
+34-45 % against 5 % for the A321ceo and 8 % for the 737-800 (same airframe A321 vs A21N: 5 % vs 39 %). By eye, the
+"invisible" close A321s have real tonal lines that follow the predicted Doppler curve without any shift, but they are
+weak, visible only a few seconds around closest approach and sit inside the engine's broadband noise
+(`results/youtube_nyc20/jetband_81zxtE82Eik.*`). Things that did not help: widening the f0 band to 3,800 Hz alone
+(+1-2 points), three harmonics (worse: 17 % vs 30 % on 81zx; jet lines are not one harmonic series), whitening.
+Tuning (`scripts/youtube_nyc_jettune.py`, `results/youtube_nyc20/jettune.csv`; tuned on 81zx, checked on DL7G and dpeo,
+threshold re-fitted on wrong offsets each time, 5 % false alarm per stream). Share of jets detected, mean of the three
+streams: current (whole distance window, 300-2000 Hz, no blur) 26 %; frames within +-6 s of closest approach only
+36 %; 8 Hz frequency blur only 29 %; band to 3,800 Hz only 28 %; all three 49 % (81zx 51 %, DL7G 47 %, dpeo 48 %).
+Removing one from the best: no short window 33 %, no blur 38 %, band 2000 Hz 45 %. Short window and blur work
+together. An f0 band per aircraft type learned on the other two streams adds +2 to +5 points
+(`scripts/youtube_nyc_jettype.py`, `results/youtube_nyc20/jettype_*`): not worth the extra table, dropped. A window
+scaled with the pass, W = k x slant / ground speed (median 9.7 s for these jets), does no better than a fixed one
+(best k = 0.75: 50.6 % vs fixed 8 s 49.8 %, fixed 6 s 49.7 %; `scripts/youtube_nyc_jetwindow.py`,
+`results/youtube_nyc20/jetwindow.csv`): the jets' geometry is too uniform here to tell, so a fixed +-6-8 s is kept.
+Blur: 8-16 Hz are equivalent (49-51 %), 4 Hz is worse (46-47 %); 8 Hz is kept. Retained for jets: +-6 s window,
+8 Hz blur, f0 300-3,800 Hz, one line. Not yet applied to the 20-stream pipeline. Propellers and helicopters
+(`scripts/youtube_nyc_classtune.py`, `results/youtube_nyc20/classtune.csv`; 9 streams, 141 propeller and 381 helicopter
+passes, thresholds pooled over streams): the jet settings do not transfer. Frequency blur hurts both (propellers 77 %
+to 55 % at 8 Hz with their default window, helicopters 63 % to 37 %): their lines are steady and the 6 harmonics or
+3 harmonics already integrate them. A shorter window hurts helicopters (63 % default +-40 s, 60 % at +-20 s, 38 % at
++-6 s) and helps propellers slightly (77 % default, 84 % at +-12 s without blur, small sample). Kept: jets only.
+Number of harmonics (`scripts/youtube_nyc_harmonics.py`, `results/youtube_nyc20/harmonics.csv`, thresholds re-fitted per
+variant): more harmonics detect more. Propellers 1 / 2 / 3 / 6 harmonics: 45 / 67 / 71 / 77 % (6 is the current
+setting). Helicopters: 37 / 54 / 63 / 67 % (3 is the current setting; 6 gains 4.5 points). Taking the best of
+{1, 2, 3, 6} per pass is worse (propellers 58 %, helicopters 50 %): the choice raises the threshold more than it adds
+signal. Passes with only one or two audible harmonics (N893AP, K100) exist but are the exception.
+
+**Detector v2 and the standard benchmark (2026-12-02).** `earshot/contrast.py` now has two versions (`use("v1")`,
+default v2): v2 = one clock per recording (no per-aircraft offset) except propellers, jets +-6 s / 8 Hz blur / f0 to
+3,800 Hz, helicopters 6 harmonics. `scripts/bench_detection.py --check` measures the share of close low passes detected
+at 5 % false alarm on 6 NYC streams and 113 A2O hours at exact sensor positions. First run: v2 failed on propellers
+(NYC -2.1, A2O -5.8 points), since removing their offset was the only change for them. One constant shift for all
+propellers recovers part of it, with a best value that differs by site (A2O +1..+3 s, NYC 0..+1 s): a recording clock
+error. A2O clocks are now found per recording on the other hours (leave one hour out, `scripts/a2o_clock.py`; per
+recording beats per site). Propeller search +-2 / +-3 / +-4 s: A2O 72.8 / 73.8 / 76.7 %, NYC 72.3 / 71.3 / 70.2 %
+(2-4 passes either way); propellers keep the v1 +-4 s. Final: NYC jets 17.7 -> 43.0 %, NYC helicopters 66.9 ->
+73.5 %, propellers unchanged; PASSED (`results/bench/`). A2O has too few jets (15) and helicopters (18) to judge
+them. Blind placement of the A2O sensors (`scripts/a2o_place.py`, grid around the public point): median 668 m from
+the exact point against 157 m for the public point; only Samford (20+ passes heard) puts the exact point at the
+maximum (`results/a2o_place/`): too few aircraft per sensor elsewhere.
+
 ## Limits
 
 - Needs aircraft with ADS-B passing within a few kilometres. Cities near general-aviation airports and under

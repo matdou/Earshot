@@ -1,0 +1,16 @@
+{
+ "version": "v2",
+ "thresholds": {
+  "jet": 5.6215765090538445,
+  "prop": 16.547429185876684,
+  "rotor": 10.638272346315063
+ },
+ "grid": {
+  "R": 800.0,
+  "G": 100.0
+ },
+ "sensors": 13,
+ "median_public_to_exact_m": 157.0,
+ "median_best_to_exact_m": 668.0,
+ "closer_than_public": 1
+}

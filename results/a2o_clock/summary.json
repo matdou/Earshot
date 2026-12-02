@@ -1,0 +1,30 @@
+{
+ "version": "v2",
+ "loho_clock_median_s": 0.0,
+ "loho_clock_share_within_2s": 0.5575221238938053,
+ "best_offset_s": 1.0,
+ "heard_at_best": 74,
+ "heard_at_0": 71,
+ "leave_one_site_out": {
+  "site35": {
+   "best_without": 1.0,
+   "best_alone": -7.5,
+   "heard_at_best_alone": 7
+  },
+  "site53": {
+   "best_without": 2.5,
+   "best_alone": 1.0,
+   "heard_at_best_alone": 7
+  },
+  "site64": {
+   "best_without": 1.0,
+   "best_alone": 2.5,
+   "heard_at_best_alone": 53
+  },
+  "site86": {
+   "best_without": 1.0,
+   "best_alone": -2.0,
+   "heard_at_best_alone": 10
+  }
+ }
+}

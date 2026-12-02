@@ -45,6 +45,24 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `youtube_nyc_verify.py` | nyc20 batch: verify (stated clock vs offsets, ±2 h nulls) at the true position with the contrast detector (`earshot/contrast.py`) |
 | `youtube_nyc_jointfit.py` | nyc20 batch: joint position (±600 m, 50 m) + clock (±10 s, 0.5 s) fit per stream and pooled from the contrast z of tonally heard passes (selected at truth, or truth-blind from the old first guess), leave-one-hour-out spread and clocks |
 | `youtube_nyc_falsedet.py` | nyc20 batch: false detections of the contrast test at wrong places (1-8 km) and wrong times (±2 h, random moments), diagnosed causes (other / own aircraft, stationary line, transient, noise) and remedies (stationary / slope / transient vetoes, cross-aircraft exclusion, slack) |
+| `youtube_nyc_confusion.py` | one nyc20 stream: TP / FP / TN / FN of the contrast test against human labels (untracked), per-flight clock slack ±1 s vs ±4 s; negative run = ADS-B +1 h with the camera at the best point of a ±1 km square |
+| `youtube_nyc_clockscan.py` | one nyc20 stream at the true position: one clock for all aircraft (no per-flight slack) scanned over ±3 h; score, best / second best clock, TP / FN / FP / TN at the best clock |
+| `youtube_nyc_jointscan.py` | one nyc20 stream: joint position (±R m) + clock (±W s) search with no per-flight slack, at the right time and +1 h; best / second best and chance |
+| `report_figures.py` | figures and count test of the progress report (drafts/figures/), from saved results |
+| `youtube_nyc_llr.py` | likelihood-ratio score (missed passes count against the claim) vs count of heard, for finding the clock; duration curve of both |
+| `youtube_nyc_llr_check.py` | checks of the likelihood-ratio score: stream-bootstrap CIs, tolerance and reference of the duration curve, calibration of p, empirical threshold vs KL |
+| `youtube_nyc_jetband.py` | one nyc20 stream: jet detection variants (f0 band 300-2000 vs 300-3800 Hz, 3 harmonics, frames within 12 s of closest approach), per ICAO type |
+| `youtube_nyc_jettune.py` | quick tuning of the jet test on cached audio: window x f0 band x frequency blur, thresholds from wrong offsets, per stream |
+| `youtube_nyc_jettype.py` | jet test with an f0 band per aircraft type learned on other streams, vs the wide band |
+| `youtube_nyc_jetwindow.py` | jet window scaled with the pass (k x slant / ground speed) vs fixed windows, and the best frequency blur |
+| `youtube_nyc_classtune.py` | do the jet settings (short window, frequency blur) help propellers and helicopters? thresholds pooled over streams |
+| `youtube_nyc_harmonics.py` | number of harmonics for propellers and helicopters: fixed 1, 2, 3, 6 or the best of them, thresholds re-fitted |
+| `bench_detection.py` | standard detection benchmark (v1 vs v2 of earshot.contrast) on 6 NYC streams and the A2O hours at exact coordinates; `--check` against benchmarks/detection_floor.json |
+| `a2o_raw.py` | raw audio (Opus, 8 kHz) of the cached A2O hours, for the benchmark |
+| `a2o_place.py` | blind placement of each A2O sensor (grid around the public point) with the contrast detector, compared with the exact coordinates |
+| `a2o_clock.py` | clock offset of the A2O recordings (one offset for every aircraft, -10..+10 s), the correction used by the benchmark |
+| `detect_v2.py` | detection table out to 5 km (one row per pass with registration, type, distance, height, speed, z at the true clock and 24 wrong offsets), NYC and A2O |
+| `viewer_confusion.py` | viewer data for the confusion runs (positive, or negative at +1 h and best point), reusing an existing viewer's tiles and audio |
 | `youtube_nyc_contrast.py` | nyc20 batch: local-contrast tonal test of every close pass at the true position, thresholds per stream and class, ±2 h nulls (`results/youtube_nyc20/contrast_*`) |
 | `youtube_nyc_ablation.py` | nyc20 batch: the three contrast settings (window, f0 grid, clock slack) switched on one at a time (`ablation_contrast.*`) |
 | `youtube_nyc_shift.py` | nyc20 batch: per-stream clock from the jet residuals on top of the leave-one-hour-out clock (`shift_*`) |

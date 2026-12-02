@@ -1,14 +1,16 @@
 # Handoff
 
-State on 2026-11-24, branch `main`. The long chronological log that used to be here is in git history
-(`git show 80c5291:docs/handoff.md`); measurements are in
-`data_science.md` (synthetic and Eclipse work) and `lab_notebook.md` (YouTube / NYC work).
+State on 2026-12-02, branch `matdou/contrast-detector`. The long chronological log that used to be here is in git
+history (`git show 80c5291:docs/handoff.md`); measurements are in `data_science.md` (synthetic and Eclipse work) and
+`lab_notebook.md` (YouTube / NYC and A2O work).
 
 ## Start here
 1. `../README.md`: what Earshot is, install, tests, the two commands (`verify`, `locate`), headline results.
 2. `README.md` in this folder: which doc is which. `doppler.md`: how the Doppler test works, in a page.
+   `ablation_offset.md`: why there is no per-aircraft clock offset (except propellers).
 3. `../scripts/README.md` and `../results/README.md`: what each script and results folder is.
-4. Rules below, then `python -m pytest -q` (about 20 s) before every push (`../CONTRIBUTING.md`).
+4. Rules below, then `python -m pytest -q` (about 20 s) before every push (`../CONTRIBUTING.md`), and the detection
+   benchmark before any change to the detector.
 
 ## Goal
 Given a recording and its start time, say whether it was made at a claimed place (`verify`) or find the place in
@@ -18,43 +20,61 @@ of ORCS E4200 (count, timing and choice models, A/B tests, bandits).
 
 ## Code
 - `earshot/`: `locate.py` (the score; `detector="legacy" | "contrast"`), `contrast.py` (local-contrast tonal
-  test, Numba kernel + numpy reference), `evidence.py` (likelihood ratios, fitted laws), `kernel.py`,
-  `numba_grid.py` (compiled loops), `cli.py`, and the inputs (`audio`, `loudness`, `adsb`, `traffic`,
+  test, Numba kernel + numpy reference; per-class settings, `contrast.use("v1" | "v2")`, default v2),
+  `evidence.py` (likelihood ratios, fitted laws), `kernel.py`, `numba_grid.py` (compiled loops), `cli.py`,
+  `nnumber.py` (US registration from the ICAO address), and the inputs (`audio`, `loudness`, `adsb`, `traffic`,
   `physics`, `terrain`, `score.predict_curve`).
+- Contrast detector v2: one clock per recording (no per-aircraft offset) except propellers (+-4 s, as v1); jets:
+  frames within +-6 s of closest approach, 8 Hz frequency blur, f0 300-3800 Hz, one line; helicopters: +-40 s,
+  6 harmonics; propellers: unchanged.
 - `scripts/`: evaluations and studies, one per results folder. `scripts/viewer_build.py` + `scripts/viewer/`:
   HTML viewer (rolling spectrogram, Doppler curves, map, audio) of one stream.
+
+## Detection benchmark (run it before changing the detector)
+`NUMBA_NUM_THREADS=1 python -I scripts/bench_detection.py --procs 4 --check` (about 1 h on 4 cores): 6 NYC streams
+and 113 A2O hours at exact sensor positions (raw audio: `scripts/a2o_raw.py`; A2O clocks per recording, leave one
+hour out: `scripts/a2o_clock.py`). Share of close low passes detected per dataset and class at 5 % false alarm, v1
+vs v2; FAIL if a class (>= 30 passes) loses more than 2 points or NYC jets fall under 40 %
+(`benchmarks/detection_floor.json`). Current: NYC jets 17.7 % -> 43.0 %, NYC helicopters 66.9 % -> 73.5 %,
+propellers unchanged (NYC 70.2 %, A2O 76.7 %); PASSED (`results/bench/detection_v1_v2_jet_prop_rotor.json`).
 
 ## Numbers (current)
 - Rendered recordings: 3 % false claims supported (9 of 300); verify 10 of 10; locate 10 of 10 at the true start
   (median 152 m).
 - Eclipse Soundscapes (14 public sites, 4 h each): 5 placed, 4 within 500 m of the volunteers' coordinates.
-- NYC railcam (20 YouTube streams, 186 h, true building known), contrast detector, heard = tonal line only:
-  - 900 of 2,733 close low passes heard, 757 above chance (clock of each hour fitted on the other hours, ±1 s).
-  - verify 17 of 20 streams, null 3 of 40.
-  - audio alone puts the camera at a median 100 m from the building per stream (71 m pooled), clock to ±0.5 s.
-  - false detections: 9.3 % at a wrong place and the right time (5 % aimed); requiring the Doppler slope (the
-    curve must beat a flat line) is the only remedy that helps (618 vs 584 detections at 1.9 %), not yet adopted.
-  - broadband loudness (`loud_mid`) is not counted as heard: it adds nothing for rotors and props, some signal
-    for jets.
+- NYC railcam (20 YouTube streams, 186 h, true building known; `results/youtube_nyc20/streams.csv`):
+  - one clock per stream scanned over +-30 min finds the clock on 18 of 20 streams (the two failures have 4 and 7
+    aircraft); clock errors of 5-16 s and 108 s found and corrected.
+  - audio alone places the camera within 280 m on 17 of 20 streams; pooled over the 20, 158 m (precision about
+    150 m; `found_gt.csv`, `pooled_position.json`).
+  - likelihood-ratio score (missed passes count against the claim) beats the count for 1-2 h recordings; decision
+    rule out of sample: false claims supported 5.3 % at 1 h, 0 % from 2 h (`llr_decision.json`). Computed with
+    detector v1; to redo with v2.
+- A2O (6 sites, exact sensor coordinates shared by the observatory, internal use only): blind placement works only
+  at the busiest site (Samford); elsewhere too few aircraft (`results/a2o_place/`).
 
 ## Running things
 - Data (never in git, under `data/`): ADS-B days (`scripts/fetch_adsblol_day.py`), AeroSonicDB clips (Zenodo
   10215080) for rendering, Eclipse audio (`scripts/fetch_eclipse_audio.py`), YouTube audio and caches under
-  `data/youtube/` (camera positions in `data/youtube/cams.json`, untracked).
-- Evaluations: `rank_eval.py --grade` (verify), `locate_eval.py`, `eclipse_joint.py --site N`, NYC:
-  `youtube_nyc_contrast.py`, `youtube_nyc_verify.py`, `youtube_nyc_jointfit.py`, `youtube_nyc_falsedet.py`.
+  `data/youtube/` (camera positions in `data/youtube/cams.json`), A2O raw audio `data/a2o/raw/` and exact
+  coordinates `data/a2o/sites_exact.json` (never in git, never published).
+- YouTube now asks for a sign-in ("not a bot") from cloud containers: download on your own machine
+  (`yt-dlp --cookies-from-browser`).
 - Cloud containers: 4 cores, restarts every few hours; keep long jobs resumable, use `--procs 4` and
   `NUMBA_NUM_THREADS=1`.
 
 ## Rules
-- Never commit audio or ADS-B data. Site coordinates: public results give offsets in metres, not positions.
-- A change to the score must leave `full_score` values unchanged unless that is its purpose; then refit
-  (`scripts/fit_likelihoods.py`) and rerun the evaluations.
+- Never commit audio or ADS-B data. A2O exact coordinates stay in `data/`; results give offsets in metres.
+- A change to the detector must pass `scripts/bench_detection.py --check`; a change to the score must leave
+  `full_score` values unchanged unless that is its purpose; then refit (`scripts/fit_likelihoods.py`) and rerun the
+  evaluations.
 
 ## Next steps
-1. Adopt the Doppler-slope requirement in `earshot/contrast.py`; validate on held-out streams.
-2. Test the contrast detector on another video (another camera, other traffic).
-3. Five NYC streams have a clock 5-8 s off their jet estimate (oViq, HYJZ, i5YO, BL8Y, YmNC): look at them.
-4. Use the contrast detector in `locate` (blind search) and wire `numba_grid.parallel_grid_flight_zs` into it.
-5. Course models still to do: beta-binomial chance rate per recording, multinomial choice of the cell,
-   bandit search order.
+1. Rerun detection with v2 out to 5 km (NYC and A2O), keeping aircraft type and registration per pass.
+2. Fit the detection model on it: aircraft type (random effect), log distance, day effect (+ site); then redo Λ,
+   the duration curve and the decision rule with v2.
+3. Jets: try a shorter-window spectrogram (1024 samples) instead of the 8 Hz frequency blur; keep it if the benchmark
+   is at least as good.
+4. Cross-aircraft exclusion (a line explained by another tracked aircraft at the same time) against the strongest
+   false detections.
+5. A finer f0 grid (about 0.5 %) for propeller and helicopter harmonics.

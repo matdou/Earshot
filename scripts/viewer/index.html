@@ -227,7 +227,7 @@ for (const [cv, hits] of [[S, () => curveHits], [M, () => dotHits]]) {
   cv.onmousemove = e => { const f = pick(hits(), e, cv), tip = $('tip');
     if (f) { tip.style.display = 'block'; tip.style.left = e.clientX + 12 + 'px'; tip.style.top = e.clientY + 12 + 'px'; tip.textContent = CONFIG.infoText(f, posAt(f, t), D.vid); } else tip.style.display = 'none'; };
   cv.onmouseleave = () => $('tip').style.display = 'none';
-  cv.onclick = e => { const f = pick(hits(), e, cv); selected = f; if (f) showInfo(f); draw(); };
+  cv.onclick = e => { const f = pick(hits(), e, cv); selected = f; if (f) showInfo(f); if (window.flagOpen) window.flagOpen(f); draw(); };
 }
 $('lines').onchange = () => draw();
 // drag the spectrogram (finger or mouse) to move in time
@@ -255,4 +255,46 @@ function fit() { const dpr = Math.min(2, window.devicePixelRatio || 1); DPR = dp
 new ResizeObserver(fit).observe($('main')); window.addEventListener('resize', fit);
 const q = new URLSearchParams(location.search); if (q.get('t')) t = +q.get('t');
 $('slider').value = t; fit(); requestAnimationFrame(loop);
-</script></body></html>
+</script>
+<div id="flag" style="position:fixed;right:8px;bottom:8px;z-index:9;background:var(--flagbg,#222);color:#eee;border:1px solid #555;border-radius:6px;padding:6px 8px;font:12px sans-serif;max-width:260px;display:none">
+<b id="flagt"></b><br>
+<select id="flagr"><option value="">— verdict —</option>
+<option value="bon">bon (un modèle parfait ferait pareil)</option>
+<option value="mal_place">signal trouvé mais mal placé (trop haut / bas)</option>
+<option value="sous_seuil">visible, bon z, mais sous le seuil</option>
+<option value="faux_ligne">faux : ligne horizontale</option>
+<option value="faux_large_bande">faux : bruit large bande</option>
+<option value="faux_autre_avion">faux : autre avion</option>
+<option value="faux_hasard">faux : hasard, ça tombe pile</option>
+<option value="incertain">incertain</option></select><br>
+<input id="flagn" placeholder="note" style="width:95%"><br>
+<button id="flags">Enregistrer</button> <button id="flagx">✕</button> <span id="flagm"></span>
+</div>
+<script>
+(async () => {
+  const RUN = (D.run || 'run') + '_s' + (D.slack_s || '');
+  const $f = id => document.getElementById(id);
+  let db = null, cur = null;
+  try { const c = window.claude; db = c && await c.use('db'); } catch (e) {}
+  const key = f => RUN + '_' + f.hex + '_' + Math.round(f.th_video_s);
+  window.flagOpen = async f => {
+    cur = f; if (!f) { $f('flag').style.display = 'none'; return; }
+    $f('flag').style.display = 'block';
+    $f('flagt').textContent = RUN + ' · ' + f.hex + (f.heard ? ' · détecté' : ' · non détecté');
+    $f('flagr').value = ''; $f('flagn').value = '';
+    $f('flagm').textContent = db ? '' : '(stockage indisponible)';
+    if (!db) return;
+    try { const s = await db.doc('flags/' + key(f)).get(); const d = s && (s.data ? s.data() : s);
+      if (d && d.reason !== undefined && cur === f) { $f('flagr').value = d.reason; $f('flagn').value = d.note || ''; $f('flagm').textContent = 'déjà noté'; } } catch (e) {}
+  };
+  $f('flagx').onclick = () => window.flagOpen(null);
+  $f('flags').onclick = async () => {
+    if (!db || !cur) return; const f = cur;
+    try { await db.doc('flags/' + key(f)).set({ run: RUN, vid: D.vid, hex: f.hex, cls: f.cls, th_video_s: f.th_video_s,
+        heard: !!f.heard, z: f.z ?? null, thr: f.thr ?? null, slant_m: f.slant_m ?? null, cause: f.cause ?? null,
+        reason: $f('flagr').value, note: $f('flagn').value, at: new Date().toISOString() });
+      $f('flagm').textContent = '✓ enregistré'; } catch (e) { $f('flagm').textContent = 'erreur: ' + (e.code || e.message); }
+  };
+})();
+</script>
+</body></html>

@@ -12,11 +12,14 @@ has no fixed threshold. It is thresholded per recording and class at wrong momen
 threshold), so the likelihood terms of earshot.evidence (p_prop / p_chance, fitted on the ring z > 4) do not apply;
 `llr` uses the false-alarm rate of the threshold and the per-class detection rates measured on the nyc20 batch.
 
-Per-class settings (nyc20 ablation, scripts/youtube_nyc_ablation.py): jets and props (and others) use the distance
-window (frames with slant < max(1500 m, 2 x CPA slant)); rotors use a fixed +-40 s window around closest approach.
-All classes search the clock slack -4..+4 s (0.5 s). f0 grids (2 % log steps): jets one line 300-2000 Hz; props
-blade pass (earshot.adsb.blade_pass_range) +-15 %, 6 harmonics (unknown type: 40-300 Hz); rotors and others
-60-800 Hz, 3 harmonics.
+Per-class settings, VERSION "v2" (default; docs/ablation_offset.md, docs/lab_notebook.md "Jets", results/bench/):
+no per-aircraft clock slack (one clock per recording) except propellers (unchanged from v1, +-4 s: small
+aircraft's ADS-B timing varies from one aircraft to the next, results/bench/); jets: frames within +-6 s of closest approach, 8 Hz (2 bins)
+Gaussian blur of the log spectrogram over frequency, one line, f0 300-3800 Hz; props: distance window (frames with
+slant < max(1500 m, 2 x CPA slant)), blade pass (earshot.adsb.blade_pass_range) +-15 %, 6 harmonics (unknown type:
+40-300 Hz); rotors: fixed +-40 s window around closest approach, 60-800 Hz, 6 harmonics; others: distance window,
+60-800 Hz, 3 harmonics. VERSION "v1" (nyc20 ablation, scripts/youtube_nyc_ablation.py) keeps the earlier settings:
+slack -4..+4 s for all classes, jets on the distance window, 300-2000 Hz, no blur, rotors 3 harmonics.
 """
 from __future__ import annotations
 
@@ -34,18 +37,36 @@ FS, NPER, HOP = 8000, 2048, 1024
 STEP = 1.02  # f0 grid: 2 % log steps
 SLACK = np.arange(-4.0, 4.0 + 1e-6, 0.5)
 FIX_W = 40.0
-SETTINGS = {  # window: "distance" | "fixed"; slack: clock shifts searched (s)
-    "jet": dict(window="distance", slack=SLACK),
-    "prop": dict(window="distance", slack=SLACK),
-    "rotor": dict(window="fixed", slack=SLACK),
-    "other": dict(window="distance", slack=SLACK),
+# window: "distance" | "fixed" (+-FIX_W) | "cpa" (+-half s); slack: clock shifts searched (s); blur: Gaussian sigma in
+# frequency bins; f0: (lo, hi) Hz or "blade" (blade pass range of the type); nh: harmonics
+SETTINGS_V1 = {
+    "jet": dict(window="distance", slack=SLACK, blur=0, f0=(300.0, 2000.0), nh=1),
+    "prop": dict(window="distance", slack=SLACK, blur=0, f0="blade", nh=6),
+    "rotor": dict(window="fixed", slack=SLACK, blur=0, f0=(60.0, 800.0), nh=3),
+    "other": dict(window="distance", slack=SLACK, blur=0, f0=(60.0, 800.0), nh=3),
 }
+NO_SLACK = np.array([0.0])
+SETTINGS_V2 = {
+    "jet": dict(window="cpa", half=6.0, slack=NO_SLACK, blur=2, f0=(300.0, 3800.0), nh=1),
+    "prop": dict(window="distance", slack=SLACK, blur=0, f0="blade", nh=6),
+    "rotor": dict(window="fixed", slack=NO_SLACK, blur=0, f0=(60.0, 800.0), nh=6),
+    "other": dict(window="distance", slack=NO_SLACK, blur=0, f0=(60.0, 800.0), nh=3),
+}
+VERSIONS = {"v1": SETTINGS_V1, "v2": SETTINGS_V2}
+VERSION = "v2"
+SETTINGS = SETTINGS_V2
+
+
+def use(version):
+    """Switch the per-class settings (v1 | v2) for the whole module."""
+    global VERSION, SETTINGS
+    VERSION, SETTINGS = version, VERSIONS[version]
 FALSE_ALARM = 0.05
 ENGINE = "numba"  # "numba" | "numpy" (reference)
-# P(z > per-recording threshold | true place and clock), close (< 1.5 km) low (<= 1.5 km) passes, nyc20 batch at the
-# true position (results/youtube_nyc20/ablation_contrast.csv, per-class configuration: rotor 373/700, prop 136/193,
-# jet 286/1855)
-P_DET = {"rotor": 0.53, "prop": 0.70, "jet": 0.154, "other": 0.3}
+# P(z > per-recording threshold | true place and clock), close (< 1.5 km) low (<= 1.5 km) passes, version v2, 6 nyc20
+# streams (scripts/bench_detection.py, results/bench/detection_v1_v2_jet_prop_rotor.json: jet 43.0 % of 908, prop 70.2 %
+# of 94, rotor 73.5 % of 287)
+P_DET = {"rotor": 0.735, "prop": 0.70, "jet": 0.43, "other": 0.3}
 
 
 def detector_class(typ):
@@ -66,13 +87,12 @@ def grid(lo, hi):
 
 
 def f0_grid(cls, typ):
-    """(f0 candidates, number of harmonics) of a class."""
-    if cls == "jet":
-        return grid(300.0, 2000.0), 1
-    if cls == "prop":
+    """(f0 candidates, number of harmonics) of a class under the current SETTINGS."""
+    st = SETTINGS.get(cls, SETTINGS["other"])
+    if st["f0"] == "blade":
         b = blade_pass_range(typ)
-        return (grid(b[0] / 1.15, b[1] * 1.15) if b else grid(40.0, 300.0)), 6
-    return grid(60.0, 800.0), 3
+        return (grid(b[0] / 1.15, b[1] * 1.15) if b else grid(40.0, 300.0)), st["nh"]
+    return grid(*st["f0"]), st["nh"]
 
 
 class Spec:
@@ -86,6 +106,19 @@ class Spec:
         self.t, self.f, self.df, self.P = t, f, f[1] - f[0], P
         self.C = np.concatenate([np.zeros((len(t), 1), np.float32), np.cumsum(P, 1, dtype=np.float32)], 1)
         self.nf = P.shape[1]
+        self._blur = {0: self}
+
+    def blurred(self, sigma):
+        """The same spectrogram with a Gaussian blur of `sigma` bins over frequency (cached)."""
+        if sigma not in self._blur:
+            from scipy.ndimage import gaussian_filter1d
+            b = object.__new__(Spec)
+            b.t, b.f, b.df, b.nf = self.t, self.f, self.df, self.nf
+            b.P = gaussian_filter1d(self.P, sigma, axis=1).astype(np.float32)
+            b.C = np.concatenate([np.zeros((len(b.t), 1), np.float32), np.cumsum(b.P, 1, dtype=np.float32)], 1)
+            b._blur = {0: b}
+            self._blur[sigma] = b
+        return self._blur[sigma]
 
 
 def trim(seg, O, half=600.0):
@@ -94,13 +127,14 @@ def trim(seg, O, half=600.0):
     return Segment(seg.hex, seg.type, seg.t[m], seg.xyz[m], seg.src, seg.source)
 
 
-def _window(sp, seg, O, start, window):
-    """Recording times and Doppler ratios of the frames tested, or None."""
+def _window(sp, seg, O, start, window, half=None):
+    """Recording times and Doppler ratios of the frames tested, or None. window "cpa": frames within +-half s of
+    closest approach (heard time)."""
     tseg = trim(seg, O)
     if len(tseg.t) < 3:
         return None
     a, b = tseg.t[0] - start, tseg.t[-1] - start
-    pad = 45.0 if window == "fixed" else 0.0
+    pad = 45.0 if window in ("fixed", "cpa") else 0.0
     tw = sp.t[(sp.t > a - 5 - pad) & (sp.t < b + 15 + pad)]
     if len(tw) < 8:
         return None
@@ -108,9 +142,9 @@ def _window(sp, seg, O, start, window):
     ok = np.isfinite(lr) & np.isfinite(rng)
     if ok.sum() < 8:
         return None
-    if window == "fixed":
+    if window in ("fixed", "cpa"):
         tc = tw[ok][int(np.argmin(rng[ok]))]
-        ok &= np.abs(tw - tc) <= FIX_W
+        ok &= np.abs(tw - tc) <= (FIX_W if window == "fixed" else half)
     else:
         lim = max(1500.0, 2 * float(np.nanmin(rng[ok])))
         ok &= (rng < lim) & (tw > a - 5) & (tw < b + 15)
@@ -127,7 +161,8 @@ def contrast(sp, seg, O, start, cls=None, window=None, slack=None):
     window = st["window"] if window is None else window
     slack = st["slack"] if slack is None else np.atleast_1d(np.asarray(slack, float))
     nan = (np.nan, np.nan, np.nan)
-    w = _window(sp, seg, np.asarray(O, float), start, window)
+    w = _window(sp, seg, np.asarray(O, float), start, window, st.get("half"))
+    sp = sp.blurred(st["blur"]) if st.get("blur") else sp
     if w is None:
         return nan
     tw, r = w

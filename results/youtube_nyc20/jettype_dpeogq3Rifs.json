@@ -1,0 +1,129 @@
+{
+ "id": "dpeogq3Rifs",
+ "bands": {
+  "A21N": {
+   "lo_hz": 406.4558225484567,
+   "hi_hz": 1320.67868224081,
+   "train_detected": 6
+  },
+  "A320": {
+   "lo_hz": 356.32982638863666,
+   "hi_hz": 2271.3223043237126,
+   "train_detected": 6
+  },
+  "A321": {
+   "lo_hz": 457.45359978450955,
+   "hi_hz": 2857.147503613212,
+   "train_detected": 10
+  },
+  "B38M": {
+   "lo_hz": 385.7028636502769,
+   "hi_hz": 1243.7281037647522,
+   "train_detected": 16
+  },
+  "B738": {
+   "lo_hz": 300.0,
+   "hi_hz": 673.1628234261829,
+   "train_detected": 11
+  },
+  "BCS1": {
+   "lo_hz": 549.7204741266961,
+   "hi_hz": 1605.740225587278,
+   "train_detected": 12
+  },
+  "BCS3": {
+   "lo_hz": 794.5803938564422,
+   "hi_hz": 2487.3188410718158,
+   "train_detected": 15
+  },
+  "CRJ9": {
+   "lo_hz": 345.8841257897852,
+   "hi_hz": 902.4356343877994,
+   "train_detected": 43
+  },
+  "E170": {
+   "lo_hz": 448.7007032202073,
+   "hi_hz": 2208.6679492442972,
+   "train_detected": 16
+  },
+  "E75L": {
+   "lo_hz": 474.82478350198033,
+   "hi_hz": 2297.8981343937667,
+   "train_detected": 58
+  }
+ },
+ "variants": {
+  "wide": {
+   "threshold": 5.825806600047544,
+   "detected": 0.4784688995215311,
+   "false_alarm_at_wrong": 0.05011709601873536
+  },
+  "type": {
+   "threshold": 5.153375107844964,
+   "detected": 0.5263157894736842,
+   "false_alarm_at_wrong": 0.05011709601873536
+  }
+ },
+ "by_type": {
+  "A21N": {
+   "passes": 5,
+   "typed_band": true,
+   "wide": 0.8,
+   "type": 1.0
+  },
+  "A320": {
+   "passes": 9,
+   "typed_band": true,
+   "wide": 0.333,
+   "type": 0.556
+  },
+  "A321": {
+   "passes": 29,
+   "typed_band": true,
+   "wide": 0.207,
+   "type": 0.276
+  },
+  "B38M": {
+   "passes": 16,
+   "typed_band": true,
+   "wide": 0.312,
+   "type": 0.375
+  },
+  "B738": {
+   "passes": 25,
+   "typed_band": true,
+   "wide": 0.12,
+   "type": 0.16
+  },
+  "BCS1": {
+   "passes": 8,
+   "typed_band": true,
+   "wide": 0.625,
+   "type": 0.125
+  },
+  "BCS3": {
+   "passes": 9,
+   "typed_band": true,
+   "wide": 0.556,
+   "type": 0.444
+  },
+  "CRJ9": {
+   "passes": 33,
+   "typed_band": true,
+   "wide": 0.727,
+   "type": 0.818
+  },
+  "E170": {
+   "passes": 18,
+   "typed_band": true,
+   "wide": 0.722,
+   "type": 0.778
+  },
+  "E75L": {
+   "passes": 51,
+   "typed_band": true,
+   "wide": 0.569,
+   "type": 0.647
+  }
+ }
+}
