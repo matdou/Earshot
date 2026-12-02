@@ -1,0 +1,6 @@
+{
+ "_doc": "Floors of scripts/bench_detection.py --check. max_drop: largest allowed loss of the new version against v1 per dataset x class (share of passes detected at 5 % false alarm); floors_v2: minimum share for v2.",
+ "min_passes": 30,
+ "max_drop": 0.02,
+ "floors_v2": {"nyc/jet": 0.40}
+}
