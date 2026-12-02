@@ -59,7 +59,11 @@ def zs(sp, seg, O, start, cls, version):
     Z = np.asarray(CT.contrast_z_numba(s, w[0], w[1], F0, nh, -shifts), float)  # slack s = clock -s
     with np.errstate(all="ignore"):
         zz = np.nanmax(np.where(np.isfinite(Z), Z, -np.inf), 1).reshape(len(OFFS), len(sl)).max(1)
-    zz[~np.isfinite(zz)] = np.nan
+        if st.get("slope") is not None:  # the curve must beat a constant-frequency line at the same offset
+            Zf = np.asarray(CT.contrast_z_numba(s, w[0], np.full_like(w[1], np.median(w[1])), F0, nh, -shifts), float)
+            zf = np.nanmax(np.where(np.isfinite(Zf), Zf, -np.inf), 1).reshape(len(OFFS), len(sl)).max(1)
+            zz = np.where(zz - zf >= st["slope"], zz, -np.inf)
+    zz[np.isnan(zz) | (zz == np.inf)] = np.nan  # -inf (slope rule failed) stays: tested, not heard
     return zz
 
 
@@ -104,7 +108,7 @@ def load_a2o(stem, clock=True):
 
 def run_hour(job):
     """job = (dataset, unit, versions, classes) -> one row per close low pass of that hour."""
-    ds, unit, versions, classes = job
+    ds, unit, versions, classes, far = job
     import warnings
     warnings.simplefilter("ignore", RuntimeWarning)
     if ds == "nyc":
@@ -115,7 +119,7 @@ def run_hour(job):
     sp = CT.Spec(x)
     del x
     rows = []
-    for seg, sl, th in CT.passes(segs, O, start, float(sp.t[-1])):
+    for seg, sl, th in CT.passes(segs, O, start, float(sp.t[-1]), **(FAR if far else {})):
         cls = CT.detector_class(seg.type)
         if cls not in classes:
             continue
@@ -125,18 +129,24 @@ def run_hour(job):
     return rows
 
 
-def jobs_for(ds, versions, classes=CLASSES):
+FAR = dict(close_m=5000.0, slant_max=5000.0, alt_max=3000.0)
+
+
+def jobs_for(ds, versions, classes=CLASSES, far=False):
     if ds == "nyc":
         import youtube_eval as Y
         Y.configure("nyc20")
         out = []
         for vid in NYC:
             Y.load(vid, audio=False)
-            out += [("nyc", f"{vid}_h{k}", versions, classes) for k in range(Y.n_hours(vid))]
+            out += [("nyc", f"{vid}_h{k}", versions, classes, far) for k in range(Y.n_hours(vid))]
         return out
     import a2o_locate as A
     ex = {s["site"] for s in json.load(open(A.DATA / "sites_exact.json"))["sites"]}
-    return [("a2o", f.stem, versions, classes) for f in sorted((A.DATA / "raw").glob("*.opus")) if int(f.stem.split("_")[0]) in ex]
+    return [("a2o", f.stem, versions, classes, far) for f in sorted((A.DATA / "raw").glob("*.opus")) if int(f.stem.split("_")[0]) in ex]
+
+
+BANDS = [(0, 1500), (1500, 2500), (2500, 3500), (3500, 5000)]
 
 
 def summarize(rows, versions):
@@ -153,6 +163,16 @@ def summarize(rows, versions):
                 thr = float(np.percentile(W, 95)) if len(W) else np.inf
                 e[v] = dict(threshold=thr, detected=float(np.mean(A[:, 0] > thr)), tested=float(np.mean(np.isfinite(A[:, 0]))))
             out[f"{ds}/{cls}"] = e
+            for lo, hi in BANDS:
+                Rb = [r for r in R if lo < r["slant"] <= hi]
+                if len(Rb) < 10:
+                    continue
+                eb = dict(passes=len(Rb))
+                for v in versions:
+                    A = np.array([r[v] for r in Rb], float)
+                    eb[v] = dict(detected=float(np.mean(A[:, 0] > e[v]["threshold"])),
+                                 chance=float(np.nanmean(A[:, 1:] > e[v]["threshold"])))
+                out[f"{ds}/{cls}/{lo}-{hi}m"] = eb
     return out
 
 
@@ -160,7 +180,7 @@ def check(summ):
     floor = json.load(open(ROOT / "benchmarks/detection_floor.json"))
     ok, lines = True, []
     for k, e in summ.items():
-        if "v1" in e and "v2" in e and e["passes"] >= floor["min_passes"]:
+        if k.count("/") == 1 and "v1" in e and "v2" in e and e["passes"] >= floor["min_passes"]:
             d = e["v2"]["detected"] - e["v1"]["detected"]
             good = d >= -floor["max_drop"]
             ok &= good
@@ -180,10 +200,11 @@ def main():
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--classes", default="jet,prop,rotor")
+    ap.add_argument("--far", action="store_true", help="passes out to 5 km (slant), results also per distance band")
     a = ap.parse_args()
     versions = a.versions.split(",")
     classes = tuple(a.classes.split(","))
-    jobs = sum((jobs_for(ds, versions, classes) for ds in a.datasets.split(",")), [])
+    jobs = sum((jobs_for(ds, versions, classes, a.far) for ds in a.datasets.split(",")), [])
     with mp.get_context("fork").Pool(a.procs) as pool:
         rows = sum(pool.map(run_hour, jobs, chunksize=1), [])
     summ = summarize(rows, versions)
@@ -193,9 +214,11 @@ def main():
     if a.check:
         ok, lines = check(summ)
         res["check"] = dict(passed=bool(ok), lines=lines)
-    json.dump(res, open(out / f"detection_{a.versions.replace(',', '_')}_{a.classes.replace(',', '_')}.json", "w"), indent=1)
+    tag = f"{a.versions.replace(',', '_')}_{a.classes.replace(',', '_')}{'_far' if a.far else ''}"
+    json.dump(res, open(out / f"detection_{tag}.json", "w"), indent=1)
     for k, e in summ.items():
-        print(k, e["passes"], "  ".join(f"{v}: {e[v]['detected']:.1%} (thr {e[v]['threshold']:.2f})" for v in versions))
+        print(k, e["passes"], "  ".join(f"{v}: {e[v]['detected']:.1%}" + (f" (thr {e[v]['threshold']:.2f})" if "threshold" in e[v]
+                                                                          else f" (chance {e[v]['chance']:.1%})") for v in versions))
     if a.check:
         print("\n".join(lines))
         print("CHECK", "PASSED" if ok else "FAILED")

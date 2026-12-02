@@ -52,7 +52,11 @@ SETTINGS_V2 = {
     "rotor": dict(window="fixed", slack=NO_SLACK, blur=0, f0=(60.0, 800.0), nh=6),
     "other": dict(window="distance", slack=NO_SLACK, blur=0, f0=(60.0, 800.0), nh=3),
 }
-VERSIONS = {"v1": SETTINGS_V1, "v2": SETTINGS_V2}
+# v3 candidate: v2 + Doppler-slope requirement (the predicted curve must beat a constant-frequency line on the same
+# frames by SLOPE_MIN in z, else the pass is not heard): rejects flat-looking matches of far passes on steady lines
+SLOPE_MIN = 1.0
+SETTINGS_V3 = {k: {**v, "slope": SLOPE_MIN} for k, v in SETTINGS_V2.items()}
+VERSIONS = {"v1": SETTINGS_V1, "v2": SETTINGS_V2, "v3": SETTINGS_V3}
 VERSION = "v2"
 SETTINGS = SETTINGS_V2
 
@@ -167,7 +171,11 @@ def contrast(sp, seg, O, start, cls=None, window=None, slack=None):
         return nan
     tw, r = w
     F0, nh = f0_grid(cls, seg.type)
-    Z = (contrast_z_numba if ENGINE == "numba" else contrast_z_numpy)(sp, tw, r, F0, nh, np.asarray(slack, float))
+    zfun = contrast_z_numba if ENGINE == "numba" else contrast_z_numpy
+    Z = zfun(sp, tw, r, F0, nh, np.asarray(slack, float))
+    if st.get("slope") is not None:
+        Zf = zfun(sp, tw, np.full_like(r, np.median(r)), F0, nh, np.asarray(slack, float))
+        Z = np.where(Z - np.nanmax(Zf) >= st["slope"], Z, np.nan)
     if not np.isfinite(Z).any():
         return nan
     i, j = np.unravel_index(int(np.nanargmax(Z)), Z.shape)
