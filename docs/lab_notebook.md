@@ -323,6 +323,11 @@ passes, thresholds pooled over streams): the jet settings do not transfer. Frequ
 to 55 % at 8 Hz with their default window, helicopters 63 % to 37 %): their lines are steady and the 6 harmonics or
 3 harmonics already integrate them. A shorter window hurts helicopters (63 % default +-40 s, 60 % at +-20 s, 38 % at
 +-6 s) and helps propellers slightly (77 % default, 84 % at +-12 s without blur, small sample). Kept: jets only.
+Number of harmonics (`scripts/youtube_nyc_harmonics.py`, `results/youtube_nyc20/harmonics.csv`, thresholds re-fitted per
+variant): more harmonics detect more. Propellers 1 / 2 / 3 / 6 harmonics: 45 / 67 / 71 / 77 % (6 is the current
+setting). Helicopters: 37 / 54 / 63 / 67 % (3 is the current setting; 6 gains 4.5 points). Taking the best of
+{1, 2, 3, 6} per pass is worse (propellers 58 %, helicopters 50 %): the choice raises the threshold more than it adds
+signal. Passes with only one or two audible harmonics (N893AP, K100) exist but are the exception.
 
 ## Limits
 
