@@ -297,6 +297,29 @@ exclusion 763 / 4.95 % / 627.8; transient veto no change; clock slack re-thresho
 (+34 true detections at equal false alarm; thresholds tuned on the same data, so a small optimism); the others only
 move along it.
 
+**Jets: what the detector misses and how to tune it (2026-12-01/02).** Pass table with registration and ICAO type:
+`results/youtube_nyc20/passes_identified.csv` (2,733 close low passes, 1,298 aircraft; classes match ICAO Doc 8643
+for every typed pass, 26 untyped). Jet detection depends on the engine, not the geometry: all jets pass at about
+1.1-1.5 km on the LaGuardia approach, so distance has no leverage, while A220 (BCS1/BCS3) and A321neo are detected
+34-45 % against 5 % for the A321ceo and 8 % for the 737-800 (same airframe A321 vs A21N: 5 % vs 39 %). By eye, the
+"invisible" close A321s have real tonal lines that follow the predicted Doppler curve without any shift, but they are
+weak, visible only a few seconds around closest approach and sit inside the engine's broadband noise
+(`results/youtube_nyc20/jetband_81zxtE82Eik.*`). Things that did not help: widening the f0 band to 3,800 Hz alone
+(+1-2 points), three harmonics (worse: 17 % vs 30 % on 81zx; jet lines are not one harmonic series), whitening.
+Tuning (`scripts/youtube_nyc_jettune.py`, `results/youtube_nyc20/jettune.csv`; tuned on 81zx, checked on DL7G and dpeo,
+threshold re-fitted on wrong offsets each time, 5 % false alarm per stream). Share of jets detected, mean of the three
+streams: current (whole distance window, 300-2000 Hz, no blur) 26 %; frames within +-6 s of closest approach only
+36 %; 8 Hz frequency blur only 29 %; band to 3,800 Hz only 28 %; all three 49 % (81zx 51 %, DL7G 47 %, dpeo 48 %).
+Removing one from the best: no short window 33 %, no blur 38 %, band 2000 Hz 45 %. Short window and blur work
+together. An f0 band per aircraft type learned on the other two streams adds +2 to +5 points
+(`scripts/youtube_nyc_jettype.py`, `results/youtube_nyc20/jettype_*`): not worth the extra table, dropped. A window
+scaled with the pass, W = k x slant / ground speed (median 9.7 s for these jets), does no better than a fixed one
+(best k = 0.75: 50.6 % vs fixed 8 s 49.8 %, fixed 6 s 49.7 %; `scripts/youtube_nyc_jetwindow.py`,
+`results/youtube_nyc20/jetwindow.csv`): the jets' geometry is too uniform here to tell, so a fixed +-6-8 s is kept.
+Blur: 8-16 Hz are equivalent (49-51 %), 4 Hz is worse (46-47 %); 8 Hz is kept. Retained for jets: +-6 s window,
+8 Hz blur, f0 300-3,800 Hz, one line. Not yet applied to the 20-stream pipeline, nor tested on propellers and
+helicopters.
+
 ## Limits
 
 - Needs aircraft with ADS-B passing within a few kilometres. Cities near general-aviation airports and under
