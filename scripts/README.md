@@ -51,6 +51,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `report_figures.py` | figures and count test of the progress report (drafts/figures/), from saved results |
 | `youtube_nyc_llr.py` | likelihood-ratio score (missed passes count against the claim) vs count of heard, for finding the clock; duration curve of both |
 | `youtube_nyc_llr_check.py` | checks of the likelihood-ratio score: stream-bootstrap CIs, tolerance and reference of the duration curve, calibration of p, empirical threshold vs KL |
+| `youtube_nyc_day_effect.py` | day (stream) heterogeneity in the detection logit: latent classes of days, random day intercept (Gauss-Hermite), observed day covariates (background level, clock correction), nested day + hour effects; leave-one-stream-out predictive check and evidence per hour on bad / median / good days (from `passes_identified.csv`, no audio) |
 | `youtube_nyc_jetband.py` | one nyc20 stream: jet detection variants (f0 band 300-2000 vs 300-3800 Hz, 3 harmonics, frames within 12 s of closest approach), per ICAO type |
 | `youtube_nyc_jettune.py` | quick tuning of the jet test on cached audio: window x f0 band x frequency blur, thresholds from wrong offsets, per stream |
 | `youtube_nyc_jettype.py` | jet test with an f0 band per aircraft type learned on other streams, vs the wide band |

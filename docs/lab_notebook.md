@@ -329,6 +329,29 @@ setting). Helicopters: 37 / 54 / 63 / 67 % (3 is the current setting; 6 gains 4.
 {1, 2, 3, 6} per pass is worse (propellers 58 %, helicopters 50 %): the choice raises the threshold more than it adds
 signal. Passes with only one or two audible harmonics (N893AP, K100) exist but are the exception.
 
+**Day effects in the detection model (2026-12-02, Jules; `scripts/youtube_nyc_day_effect.py`,
+`results/youtube_nyc20/day_effect.json`).** Same data as the report's logit (`passes_identified.csv`: 2,707 close low
+passes of jets, propellers and helicopters at the true position and clock, 892 heard). The share heard moves far more
+between streams than class and distance explain, so passes of one day are not independent. Models (maximum likelihood,
+`GenericLikelihoodModel` as in the course): M0 pooled logit (class + log slant), log-likelihood -1467.5, AIC 2943;
+M1 two latent classes of days (54 % of days with the intercept 1.09 lower), -1417.6, AIC 2847; M2 random day
+intercept v ~ N(0, tau^2), -1386.6, AIC 2783, tau = 1.19 (95 % CI 0.85-1.65), LR 162 against M0 (p ~ 1e-37, tau = 0
+on the boundary), latent intra-day correlation 0.30. Continuous beats two classes. Standard errors of M0 are too small:
+cluster-robust by stream they double (intercept 0.07 -> 0.15, propeller 0.18 -> 0.40, helicopter 0.10 -> 0.30); under M2
+the class effects grow (propeller +2.71, helicopter +2.10) and the distance slope shrinks (-0.64 -> -0.41, SE 0.22).
+Out of sample (leave one stream out, the held-out stream's passes taken jointly), M2 gains 85 nats (-1409.7 vs -1494.9,
+better on 14 of 20 streams), and the 90 % predictive interval of a stream's number of detections covers 18 of 20
+streams against 7 of 20 for M0. What the day effect is: the background level (rms dB) explains none of it (p = 0.90).
+The size of the stream's clock correction (log |correction|) explains 61 % of tau^2 (p = 0.002): the worst days are
+WXXW (clock corrected by 108 s, odds x0.05), 8T09 (-16 s) and HT4K (-9 s), so part of the "day effect" is probably
+residual clock error rather than weather. Without WXXW, tau = 0.70 (LR 99, p ~ 1e-23): odds x0.41 on a bad day
+(10th percentile) to x2.46 on a good one (90th). Nested day + hour effects (M4): tau_day 1.12, sigma_hour 0.47
+(LR 21 against M2), so most of the variation is between days, not hours, and a longer recording on the same day does
+not average it out. Duration (expected evidence per hour of each stream's own passes against the 5 % chance rate,
+thresholds of `llr_check.json`, tau = 0.70): bad day 3.2 nats/h, median 7.1, good 12.5; within 1 h 0 %, 30 % and
+70 % of streams reach the threshold, within 4 h 80 %, 90 % and 90 %. Next: put the day effect in Lambda (integrate
+p over v, or estimate v from the recording's own wrong clocks) and recheck the clocks of WXXW, 8T09, HT4K.
+
 ## Limits
 
 - Needs aircraft with ADS-B passing within a few kilometres. Cities near general-aviation airports and under
