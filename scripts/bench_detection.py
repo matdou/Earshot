@@ -168,8 +168,11 @@ def main():
     ap.add_argument("--versions", default="v1,v2")
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--classes", default="jet,prop,rotor")
     a = ap.parse_args()
     versions = a.versions.split(",")
+    global CLASSES
+    CLASSES = tuple(a.classes.split(","))
     jobs = sum((jobs_for(ds, versions) for ds in a.datasets.split(",")), [])
     with mp.get_context("fork").Pool(a.procs) as pool:
         rows = sum(pool.map(run_hour, jobs, chunksize=1), [])
@@ -180,7 +183,7 @@ def main():
     if a.check:
         ok, lines = check(summ)
         res["check"] = dict(passed=bool(ok), lines=lines)
-    json.dump(res, open(out / "detection.json", "w"), indent=1)
+    json.dump(res, open(out / f"detection_{a.versions.replace(',', '_')}_{a.classes.replace(',', '_')}.json", "w"), indent=1)
     for k, e in summ.items():
         print(k, e["passes"], "  ".join(f"{v}: {e[v]['detected']:.1%} (thr {e[v]['threshold']:.2f})" for v in versions))
     if a.check:

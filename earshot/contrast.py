@@ -51,7 +51,10 @@ SETTINGS_V2 = {
     "rotor": dict(window="fixed", slack=NO_SLACK, blur=0, f0=(60.0, 800.0), nh=6),
     "other": dict(window="distance", slack=NO_SLACK, blur=0, f0=(60.0, 800.0), nh=3),
 }
-VERSIONS = {"v1": SETTINGS_V1, "v2": SETTINGS_V2}
+# candidate: v2 with a +-1 s / +-2 s clock slack for propellers only (small planes' ADS-B timing)
+SETTINGS_V2P1 = {**SETTINGS_V2, "prop": {**SETTINGS_V2["prop"], "slack": np.arange(-1.0, 1.0 + 1e-6, 0.5)}}
+SETTINGS_V2P2 = {**SETTINGS_V2, "prop": {**SETTINGS_V2["prop"], "slack": np.arange(-2.0, 2.0 + 1e-6, 0.5)}}
+VERSIONS = {"v1": SETTINGS_V1, "v2": SETTINGS_V2, "v2p1": SETTINGS_V2P1, "v2p2": SETTINGS_V2P2}
 VERSION = "v2"
 SETTINGS = SETTINGS_V2
 
