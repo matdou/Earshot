@@ -317,8 +317,12 @@ scaled with the pass, W = k x slant / ground speed (median 9.7 s for these jets)
 (best k = 0.75: 50.6 % vs fixed 8 s 49.8 %, fixed 6 s 49.7 %; `scripts/youtube_nyc_jetwindow.py`,
 `results/youtube_nyc20/jetwindow.csv`): the jets' geometry is too uniform here to tell, so a fixed +-6-8 s is kept.
 Blur: 8-16 Hz are equivalent (49-51 %), 4 Hz is worse (46-47 %); 8 Hz is kept. Retained for jets: +-6 s window,
-8 Hz blur, f0 300-3,800 Hz, one line. Not yet applied to the 20-stream pipeline, nor tested on propellers and
-helicopters.
+8 Hz blur, f0 300-3,800 Hz, one line. Not yet applied to the 20-stream pipeline. Propellers and helicopters
+(`scripts/youtube_nyc_classtune.py`, `results/youtube_nyc20/classtune.csv`; 9 streams, 141 propeller and 381 helicopter
+passes, thresholds pooled over streams): the jet settings do not transfer. Frequency blur hurts both (propellers 77 %
+to 55 % at 8 Hz with their default window, helicopters 63 % to 37 %): their lines are steady and the 6 harmonics or
+3 harmonics already integrate them. A shorter window hurts helicopters (63 % default +-40 s, 60 % at +-20 s, 38 % at
++-6 s) and helps propellers slightly (77 % default, 84 % at +-12 s without blur, small sample). Kept: jets only.
 
 ## Limits
 
