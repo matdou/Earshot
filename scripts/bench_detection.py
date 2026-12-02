@@ -159,7 +159,7 @@ def summarize(rows, versions):
             e = dict(passes=len(R), units=len({r["unit"] for r in R}))
             for v in versions:
                 A = np.array([r[v] for r in R], float)
-                W = A[:, 1:][np.isfinite(A[:, 1:])]
+                W = A[:, 1:][~np.isnan(A[:, 1:])]  # -inf (slope rule failed) counts as a test below any threshold
                 thr = float(np.percentile(W, 95)) if len(W) else np.inf
                 e[v] = dict(threshold=thr, detected=float(np.mean(A[:, 0] > thr)), tested=float(np.mean(np.isfinite(A[:, 0]))))
             out[f"{ds}/{cls}"] = e
