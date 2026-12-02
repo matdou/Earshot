@@ -55,6 +55,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `youtube_nyc_jettune.py` | quick tuning of the jet test on cached audio: window x f0 band x frequency blur, thresholds from wrong offsets, per stream |
 | `youtube_nyc_jettype.py` | jet test with an f0 band per aircraft type learned on other streams, vs the wide band |
 | `youtube_nyc_jetwindow.py` | jet window scaled with the pass (k x slant / ground speed) vs fixed windows, and the best frequency blur |
+| `youtube_nyc_classtune.py` | do the jet settings (short window, frequency blur) help propellers and helicopters? thresholds pooled over streams |
 | `viewer_confusion.py` | viewer data for the confusion runs (positive, or negative at +1 h and best point), reusing an existing viewer's tiles and audio |
 | `youtube_nyc_contrast.py` | nyc20 batch: local-contrast tonal test of every close pass at the true position, thresholds per stream and class, ±2 h nulls (`results/youtube_nyc20/contrast_*`) |
 | `youtube_nyc_ablation.py` | nyc20 batch: the three contrast settings (window, f0 grid, clock slack) switched on one at a time (`ablation_contrast.*`) |
