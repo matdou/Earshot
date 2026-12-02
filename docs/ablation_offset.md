@@ -1,5 +1,14 @@
 # Ablation: per-aircraft clock offset
 
+**Update (benchmark, `scripts/bench_detection.py`, `results/bench/`): propellers are the exception.** On the standard
+benchmark (6 NYC streams, 113 A2O hours at exact sensor positions), removing the offset costs propellers 2 points in
+NYC and 6 points in A2O. One constant shift for all propellers recovers part of it, but its best value differs by site
+(A2O +1..+3 s, NYC 0..+1 s): that is a recording clock error, now corrected for A2O (+2 s, `scripts/a2o_clock.py`,
+`results/a2o_clock/`). After that correction a residual gap remains (v2 without offset 70.9 % vs v1 75.7 %), and a
++-2 s search per propeller closes it (74.8 % A2O, 72.3 % NYC vs 70.2 % for v1): small aircraft's ADS-B timing varies
+from one aircraft to the next. Decision: no offset for jets and helicopters, +-2 s for propellers.
+
+
 **Decision: the contrast detector tests each aircraft at the stream clock, with no per-aircraft offset (0 s).** The
 clock itself is found once per recording (one offset shared by every aircraft), not per aircraft.
 

@@ -1,0 +1,28 @@
+{
+ "version": "v2",
+ "best_offset_s": 4.0,
+ "heard_at_best": 98,
+ "heard_at_0": 89,
+ "leave_one_site_out": {
+  "site35": {
+   "best_without": 4.0,
+   "best_alone": -7.5,
+   "heard_at_best_alone": 13
+  },
+  "site53": {
+   "best_without": 4.0,
+   "best_alone": 1.0,
+   "heard_at_best_alone": 9
+  },
+  "site64": {
+   "best_without": 1.0,
+   "best_alone": 4.0,
+   "heard_at_best_alone": 68
+  },
+  "site86": {
+   "best_without": 4.0,
+   "best_alone": -2.0,
+   "heard_at_best_alone": 11
+  }
+ }
+}

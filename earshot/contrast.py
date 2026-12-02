@@ -13,7 +13,8 @@ threshold), so the likelihood terms of earshot.evidence (p_prop / p_chance, fitt
 `llr` uses the false-alarm rate of the threshold and the per-class detection rates measured on the nyc20 batch.
 
 Per-class settings, VERSION "v2" (default; docs/ablation_offset.md, docs/lab_notebook.md "Jets", results/bench/):
-no per-aircraft clock slack (one clock per recording); jets: frames within +-6 s of closest approach, 8 Hz (2 bins)
+no per-aircraft clock slack (one clock per recording) except propellers (+-2 s: small aircraft's ADS-B timing
+varies from one aircraft to the next, results/bench/); jets: frames within +-6 s of closest approach, 8 Hz (2 bins)
 Gaussian blur of the log spectrogram over frequency, one line, f0 300-3800 Hz; props: distance window (frames with
 slant < max(1500 m, 2 x CPA slant)), blade pass (earshot.adsb.blade_pass_range) +-15 %, 6 harmonics (unknown type:
 40-300 Hz); rotors: fixed +-40 s window around closest approach, 60-800 Hz, 6 harmonics; others: distance window,
@@ -47,7 +48,7 @@ SETTINGS_V1 = {
 NO_SLACK = np.array([0.0])
 SETTINGS_V2 = {
     "jet": dict(window="cpa", half=6.0, slack=NO_SLACK, blur=2, f0=(300.0, 3800.0), nh=1),
-    "prop": dict(window="distance", slack=NO_SLACK, blur=0, f0="blade", nh=6),
+    "prop": dict(window="distance", slack=np.arange(-2.0, 2.0 + 1e-6, 0.5), blur=0, f0="blade", nh=6),
     "rotor": dict(window="fixed", slack=NO_SLACK, blur=0, f0=(60.0, 800.0), nh=6),
     "other": dict(window="distance", slack=NO_SLACK, blur=0, f0=(60.0, 800.0), nh=3),
 }
