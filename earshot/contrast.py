@@ -55,6 +55,9 @@ SETTINGS_V2 = {
 SETTINGS_V2P1 = {**SETTINGS_V2, "prop": {**SETTINGS_V2["prop"], "slack": np.arange(-1.0, 1.0 + 1e-6, 0.5)}}
 SETTINGS_V2P2 = {**SETTINGS_V2, "prop": {**SETTINGS_V2["prop"], "slack": np.arange(-2.0, 2.0 + 1e-6, 0.5)}}
 VERSIONS = {"v1": SETTINGS_V1, "v2": SETTINGS_V2, "v2p1": SETTINGS_V2P1, "v2p2": SETTINGS_V2P2}
+# candidates: v2 with ONE constant clock shift for propellers (no search): a systematic ADS-B lag of small aircraft
+for _c in (-3.0, -2.0, -1.0, 1.0, 2.0, 3.0):
+    VERSIONS[f"v2c{_c:+.0f}"] = {**SETTINGS_V2, "prop": {**SETTINGS_V2["prop"], "slack": np.array([_c])}}
 VERSION = "v2"
 SETTINGS = SETTINGS_V2
 
