@@ -4,7 +4,8 @@ audio, every point with the same thresholds, to measure how wide the position pe
 Per point: every close low pass (within 5 km) is tested at clock offsets -10..+10 s (0.5 s) and at 24 wrong offsets
 (150-900 s either side). Thresholds per class = 95th percentile of z at the wrong offsets of all points; score =
 passes heard at the best clock offset. Reported: the best point, and the extent (east-west, north-south) of the points
-within 1 and 2 passes of the best.
+within 1 and 2 passes of the best. Leave one hour out: the place found without an hour, ranked on that
+hour alone among all grid points (p), and the volunteers' point's rank for comparison.
 Output: results/eclipse_compare/fine_<esid>.npz, fine_<esid>.json (offsets in m east/north of the volunteers' point; no
 coordinates); drafts/figures/fig_eclipse_fine_<esid>.png. Rows are cached in data/eclipse_pilot/fine_cache/ (resumable).
 Usage: NUMBA_NUM_THREADS=1 python -I scripts/eclipse_finegrid.py PLACES.json --sites 755,912 [--procs 4]
@@ -56,7 +57,9 @@ def row(i):
     """z of every pass at every point of grid row i (dx = D[i]), cached."""
     f = G["cache"] / f"row_{i:02d}.pkl"
     if f.exists():
-        return pickle.load(open(f, "rb"))
+        out = pickle.load(open(f, "rb"))
+        if all(len(r) == 3 for pt in out for r in pt):  # older caches lack the heard time
+            return out
     import warnings
     warnings.simplefilter("ignore", RuntimeWarning)
     sp, segs, t0 = G["sp"], G["segs"], G["t0"]
@@ -70,7 +73,7 @@ def row(i):
             if c in ("jet", "prop", "rotor"):
                 z = E.zrow(sp, seg, O, t0, c, shifts)
                 if z is not None:
-                    rows.append((c, z.astype(np.float32)))
+                    rows.append((c, z.astype(np.float32), th))
         out.append(rows)
     pickle.dump(out, open(f, "wb"))
     print(f"row {i} done", flush=True)
@@ -87,14 +90,37 @@ def found_gt_row(esid, H, Cb):
     X, Y = np.meshgrid(D, D, indexing="ij")
     c0 = len(D) // 2
     clock = float(np.median(Cb[big]))
-    st = datetime.fromtimestamp(G["t0"] + clock, timezone.utc)
+    st = datetime.fromtimestamp(G.get("t0", 0.0) + clock, timezone.utc)
     return dict(esid=esid, dx_m=round(float(X[big].mean())), dy_m=round(float(Y[big].mean())),
-                start_utc=st.strftime("%Y-%m-%d %H:%M:%S.%f")[:-5] + " UTC", file_start=G["wav"][:15], clock_s=clock, pos_sd_east_m=round(float(X[big].std())),
+                start_utc=st.strftime("%Y-%m-%d %H:%M:%S.%f")[:-5] + " UTC", file_start=G.get("wav", "")[:15], clock_s=clock, pos_sd_east_m=round(float(X[big].std())),
                 pos_sd_north_m=round(float(Y[big].std())),
                 clock_range_s=f"{Cb[big].min():+.1f}..{Cb[big].max():+.1f}", heard=int(np.median(H[big])),
                 heard_volunteers_point=int(H[c0, c0]), cells=int(big.sum()),
                 method="centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",
                 source=f"results/eclipse_compare/fine_{esid}.json")
+
+
+def loho(R, thr):
+    """Leave one hour out: the place found from the other hours (centre of the main region within 1 pass of their
+    best), then judged on the left-out hour alone: its rank among all grid points, p = (1 + points scoring higher) /
+    (points + 1) (ties count for the place), and the volunteers' point's p for comparison."""
+    hours = sorted({int(th // 3600) for rr in R for pt in rr for _, _, th in pt})
+    out = []
+    for h in hours:
+        Hin, Hout = np.zeros((len(D), len(D))), np.zeros((len(D), len(D)))
+        for i, rr in enumerate(R):
+            for j, pt in enumerate(rr):
+                a = [(c, z) for c, z, th in pt if int(th // 3600) != h]
+                b = [(c, z) for c, z, th in pt if int(th // 3600) == h]
+                Hin[i, j] = max(sum((z[:len(NEAR)] > thr[c]).astype(float) for c, z in a)) if a else 0
+                Hout[i, j] = max(sum((z[:len(NEAR)] > thr[c]).astype(float) for c, z in b)) if b else 0
+        g = found_gt_row(0, Hin, np.zeros_like(Hin))
+        i, j = int(np.argmin(np.abs(D - g["dx_m"]))), int(np.argmin(np.abs(D - g["dy_m"])))
+        c0 = len(D) // 2
+        p = lambda v: float((1 + (Hout > v).sum()) / (Hout.size + 1))
+        out.append(dict(hour=h, dx_m=g["dx_m"], dy_m=g["dy_m"], heard_out=int(Hout[i, j]), heard_out_best=int(Hout.max()),
+                        heard_out_volunteers=int(Hout[c0, c0]), p=p(Hout[i, j]), p_volunteers=p(Hout[c0, c0])))
+    return out
 
 
 def extent(mask):
@@ -118,7 +144,7 @@ def one(a, esid):
     load(esid)
     with mp.get_context("fork").Pool(a.procs) as pool:
         R = pool.map(row, range(len(D)), chunksize=1)
-    allrows = [r for rr in R for pt in rr for r in pt]
+    allrows = [r[:2] for rr in R for pt in rr for r in pt]
     thr = {}
     for c in {c for c, _ in allrows}:
         w = np.concatenate([z[len(NEAR):] for k, z in allrows if k == c])
@@ -127,7 +153,7 @@ def one(a, esid):
     Cb = np.zeros((len(D), len(D)))
     for i, rr in enumerate(R):
         for j, pt in enumerate(rr):
-            n = sum((z[:len(NEAR)] > thr[c]).astype(float) for c, z in pt) if pt else np.zeros(len(NEAR))
+            n = sum((z[:len(NEAR)] > thr[c]).astype(float) for c, z, _ in pt) if pt else np.zeros(len(NEAR))
             H[i, j], Cb[i, j] = n.max(), NEAR[int(np.argmax(n))]
     i, j = np.unravel_index(int(np.argmax(H)), H.shape)
     c0 = len(D) // 2
@@ -138,6 +164,7 @@ def one(a, esid):
                within2_east=extent(H >= H.max() - 2)[0], within2_north=extent(H >= H.max() - 2)[1],
                points_within1=int((H >= H.max() - 1).sum()), points_within2=int((H >= H.max() - 2).sum()))
     np.savez(OUT / f"fine_{esid}.npz", offsets_m=D, heard=H, clock_s=Cb)
+    res["leave_one_hour_out"] = loho(R, thr)
     gt = found_gt_row(esid, H, Cb)
     res["found_gt"] = gt
     F = OUT / "found_gt.csv"
