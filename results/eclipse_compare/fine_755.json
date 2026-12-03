@@ -3,9 +3,9 @@
  "grid_m": 100,
  "half_m": 1000,
  "thresholds": {
-  "prop": 15.890448570251465,
+  "rotor": 18.661054611206055,
   "jet": 9.157660484313965,
-  "rotor": 18.661054611206055
+  "prop": 15.890448570251465
  },
  "best_dx_m": -500.0,
  "best_dy_m": 200.0,
@@ -30,13 +30,57 @@
  ],
  "points_within1": 18,
  "points_within2": 42,
+ "leave_one_hour_out": [
+  {
+   "hour": 0,
+   "dx_m": -150,
+   "dy_m": 808,
+   "heard_out": 3,
+   "heard_out_best": 6,
+   "heard_out_volunteers": 5,
+   "p": 0.4457013574660634,
+   "p_volunteers": 0.024886877828054297
+  },
+  {
+   "hour": 1,
+   "dx_m": -236,
+   "dy_m": 336,
+   "heard_out": 7,
+   "heard_out_best": 10,
+   "heard_out_volunteers": 7,
+   "p": 0.2171945701357466,
+   "p_volunteers": 0.2171945701357466
+  },
+  {
+   "hour": 2,
+   "dx_m": 467,
+   "dy_m": 383,
+   "heard_out": 8,
+   "heard_out_best": 12,
+   "heard_out_volunteers": 9,
+   "p": 0.4298642533936652,
+   "p_volunteers": 0.3257918552036199
+  },
+  {
+   "hour": 3,
+   "dx_m": -144,
+   "dy_m": 244,
+   "heard_out": 4,
+   "heard_out_best": 7,
+   "heard_out_volunteers": 5,
+   "p": 0.2828054298642534,
+   "p_volunteers": 0.029411764705882353
+  }
+ ],
  "found_gt": {
   "esid": 755,
   "dx_m": -167,
   "dy_m": 244,
+  "start_utc": "2024-04-08 13:58:04.0 UTC",
+  "file_start": "20240408_135804",
+  "clock_s": 0.0,
   "pos_sd_east_m": 67,
   "pos_sd_north_m": 107,
-  "clock_s": 0.0,
   "clock_range_s": "-3.5..+1.5",
   "heard": 25,
   "heard_volunteers_point": 23,
