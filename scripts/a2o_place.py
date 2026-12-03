@@ -25,6 +25,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import a2o_locate as A  # noqa: E402
 import bench_detection as B  # noqa: E402
+from earshot import datasets as DS  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
 
 ROOT = HERE.parent
@@ -53,9 +54,7 @@ def hour(job):
     import warnings
     warnings.simplefilter("ignore", RuntimeWarning)
     CT.use(version)
-    x, segs, _, start = B.load_a2o(stem)  # segments in the frame of the exact position
-    sp = CT.Spec(x)
-    del x
+    sp, segs, _, start = DS.a2o(stem)  # segments in the frame of the exact position
     c = np.cos(np.radians(ex["lat"]))
     pe = np.array([(pub["lon"] - ex["lon"]) * M_LAT * c, (pub["lat"] - ex["lat"]) * M_LAT])  # public point, m from exact
     S = np.zeros((len(d), len(d)))

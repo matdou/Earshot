@@ -54,7 +54,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `a2o_clock.py` | clock offset of the A2O recordings (one offset for every aircraft, -10..+10 s), the correction used by the benchmark |
 | `detect_v2.py` | detection table out to 5 km (one row per pass with registration, type, distance, height, speed, z at the true clock and 24 wrong offsets), NYC and A2O |
 | `detection_model.py` | detection model on the 5 km table: P(heard) vs log distance (continuous), height, speed, aircraft type, day; grouped cross-validation; chance rate vs distance |
-| `eclipse_search.py` | Eclipse sites: recorder clock (±20 min) and position (±3 km grid) found from the audio with detector v2 | `load_eclipse(esid)` (the one loader of every Eclipse script, spectrogram stored next to the audio) and `found_gt(esid)` (place and corrected start) live here. |
+| `eclipse_search.py` | Eclipse sites: recorder clock (±20 min) and position (±3 km grid) found from the audio with detector v2 | |
 | `eclipse_compare.py` | Eclipse: volunteers' point, earlier joint search and ours judged with detector v2 (clock -30..+30 s) |
 | `eclipse_finegrid.py` | Eclipse: 100 m position grid (±1 km), common thresholds, leave one hour out; writes the found GT (`results/eclipse_compare/found_gt.csv`) |
 | `eclipse_raw.py` | raw audio of the Eclipse sites (first N hours from Zenodo), stored as Opus 8 kHz, one site at a time |

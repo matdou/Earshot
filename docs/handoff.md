@@ -22,7 +22,8 @@ of ORCS E4200 (count, timing and choice models, A/B tests, bandits).
 - `earshot/`: `locate.py` (the score; `detector="legacy" | "contrast"`), `contrast.py` (local-contrast tonal
   test, Numba kernel + numpy reference; per-class settings, `contrast.use("v1" | "v2")`, default v2),
   `evidence.py` (likelihood ratios, fitted laws), `kernel.py`, `numba_grid.py` (compiled loops), `cli.py`,
-  `nnumber.py` (US registration from the ICAO address), and the inputs (`audio`, `loudness`, `adsb`, `traffic`,
+  `nnumber.py` (US registration from the ICAO address), `datasets.py` (one loader per real dataset, `nyc`, `a2o`,
+  `eclipse`, all returning spectrogram, tracks, microphone, true start; `eclipse_found_gt`), and the inputs (`audio`, `loudness`, `adsb`, `traffic`,
   `physics`, `terrain`, `score.predict_curve`).
 - Contrast detector v2: one clock per recording (no per-aircraft offset) except propellers (+-4 s, as v1); jets:
   frames within +-6 s of closest approach, 8 Hz frequency blur, f0 300-3800 Hz, one line; helicopters: +-40 s,

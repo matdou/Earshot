@@ -27,11 +27,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 from earshot import contrast as CT  # noqa: E402
+from earshot import datasets as DS  # noqa: E402
 
 ROOT = HERE.parent
-# A2O clock of each hour (s, ADS-B time aligned with the audio = file start + offset): found on the other hours of the
-# same recording (leave one hour out), scripts/a2o_clock.py -> results/a2o_clock/loho_clocks.json; 0 if absent.
-A2O_CLOCKS = ROOT / "results/a2o_clock/loho_clocks.json"
 NYC = ["81zxtE82Eik", "DL7GYms_1Cw", "dpeogq3Rifs", "4x83QGldqrk", "HYJZpGmovAg", "BL8YNqKGkt0"]
 WRONG = np.r_[np.linspace(150, 900, 12), -np.linspace(150, 900, 12)]
 OFFS = np.r_[0.0, WRONG]
@@ -78,45 +76,6 @@ def zs(sp, seg, O, start, cls, version):
     return zz
 
 
-def load_nyc(vid, k):
-    import pandas as pd
-    import youtube_eval as Y
-    import youtube_heard as H
-    import youtube_nyc_diagnose as N
-    import youtube_nyc_jets as J
-    import youtube_nyc_shift as S
-    Y.configure("nyc20")
-    Y.load(vid, audio=False)
-    G = pd.read_csv(ROOT / "results/youtube_nyc20/found_gt.csv").set_index("id")
-    off = J.pos_offset("truth")
-    O = np.array([off[0], off[1], 1.5])
-    t0 = Y.P["t_start"] + k * Y.PIECE
-    start = t0 + H.loho_clocks(vid, k)["true"] - S.stream_shifts()[vid] + float(G.loc[vid, "clockscan_best_s"])
-    segs = H.candidates(Y.P["props"] + Y.P["jets"], t0, Y.PIECE, start - t0)
-    return N.decode(vid, k * Y.PIECE, (k + 1) * Y.PIECE, CT.FS), segs, O, start
-
-
-def load_a2o(stem, clock=True):
-    """Audio, ADS-B segments, microphone and start of one A2O hour; clock=False: the file clock (no correction)."""
-    import subprocess
-    import a2o_locate as A
-    from earshot.adsb import flights, load_box
-    from earshot.terrain import elevation
-    ex = {s["site"]: s for s in json.load(open(A.DATA / "sites_exact.json"))["sites"]}
-    site, day, _ = stem.split("_")
-    meta = json.load(open(A.DATA / "audio" / stem / "piece.json"))
-    lat, lon = ex[int(site)]["lat"], ex[int(site)]["lon"]
-    t0 = meta["t0"]
-    lo, hi = t0 - 3600.0, t0 + 3600.0 + meta["seconds"]
-    segs = flights(load_box(str(A.adsb_path(day)), lat, lon, 10.0, lo, hi), lat, lon, 10.0, lo, hi,
-                   ground_m=float(elevation(lat, lon)), keep=("prop", "rotor", "unknown", "jet"))
-    x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(A.DATA / "raw" / f"{stem}.opus"), "-ac", "1",
-                                      "-ar", str(CT.FS), "-f", "f32le", "-"], capture_output=True, check=True).stdout,
-                      np.float32).astype(np.float64)
-    clk = json.load(open(A2O_CLOCKS)).get(stem, 0.0) if clock and A2O_CLOCKS.exists() else 0.0
-    return x, segs, np.array([0.0, 0.0, 1.5]), t0 + clk
-
-
 def run_hour(job):
     """job = (dataset, unit, versions, classes) -> one row per close low pass of that hour."""
     ds, unit, versions, classes, far = job
@@ -124,11 +83,9 @@ def run_hour(job):
     warnings.simplefilter("ignore", RuntimeWarning)
     if ds == "nyc":
         vid, k = unit.rsplit("_h", 1)
-        x, segs, O, start = load_nyc(vid, int(k))
+        sp, segs, O, start = DS.nyc(vid, int(k))
     else:
-        x, segs, O, start = load_a2o(unit)
-    sp = CT.Spec(x)
-    del x
+        sp, segs, O, start = DS.a2o(unit)
     rows = []
     for seg, sl, th in CT.passes(segs, O, start, float(sp.t[-1]), **(FAR if far else {})):
         cls = CT.detector_class(seg.type)

@@ -22,6 +22,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import bench_detection as B  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
+from earshot import datasets as DS  # noqa: E402
 from earshot.nnumber import n_number  # noqa: E402
 
 ROOT = HERE.parent
@@ -39,11 +40,9 @@ def hour(job):
     import youtube_eval as Y
     if ds == "nyc":
         vid, k = unit.rsplit("_h", 1)
-        x, segs, O, start = B.load_nyc(vid, int(k))
+        sp, segs, O, start = DS.nyc(vid, int(k))
     else:
-        x, segs, O, start = B.load_a2o(unit)
-    sp = CT.Spec(x)
-    del x
+        sp, segs, O, start = DS.a2o(unit)
     rows = []
     for seg, sl, th in CT.passes(segs, O, start, float(sp.t[-1]), close_m=5000.0, slant_max=5000.0, alt_max=3000.0):
         cls = CT.detector_class(seg.type)

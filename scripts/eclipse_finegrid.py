@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import eclipse_search as E  # noqa: E402
+from earshot import datasets as DS  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
 
 ROOT = HERE.parent
@@ -36,8 +37,8 @@ G = {}
 
 
 def load(esid):
-    sp, segs, t0, wav = E.load_eclipse(esid)
-    G.update(sp=sp, segs=segs, t0=t0, wav=wav)
+    sp, segs, _, t0 = DS.eclipse(esid)
+    G.update(sp=sp, segs=segs, t0=t0, wav=DS.eclipse_audio(esid).name)
 
 
 def row(i):

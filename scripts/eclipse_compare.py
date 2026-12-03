@@ -23,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import eclipse_search as E  # noqa: E402
+from earshot import datasets as DS  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
 
 ROOT = HERE.parent
@@ -44,7 +45,7 @@ def ours(esid):
 def site(esid):
     import warnings
     warnings.simplefilter("ignore", RuntimeWarning)
-    sp, segs, t0, _ = E.load_eclipse(esid)
+    sp, segs, _, t0 = DS.eclipse(esid)
     J = PLACES[str(esid)]
     pts = {"volunteers": (0.0, 0.0), "earlier": tuple(J["all"])}
     o = ours(esid)

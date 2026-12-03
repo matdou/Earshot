@@ -25,6 +25,7 @@ sys.path.insert(0, str(HERE.parent))
 import a2o_locate as A  # noqa: E402
 import a2o_place as PL  # noqa: E402
 import bench_detection as B  # noqa: E402
+from earshot import datasets as DS  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
 
 ROOT = HERE.parent
@@ -37,9 +38,7 @@ def hour(job):
     import warnings
     warnings.simplefilter("ignore", RuntimeWarning)
     CT.use(version)
-    x, segs, O, start = B.load_a2o(stem, clock=False)
-    sp = CT.Spec(x)
-    del x
+    sp, segs, O, start = DS.a2o(stem, clock=False)
     n = np.zeros(len(C))
     for seg, sl, th in CT.passes(segs, O, start, float(sp.t[-1])):
         cls = CT.detector_class(seg.type)
