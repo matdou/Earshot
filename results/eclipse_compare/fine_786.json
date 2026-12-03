@@ -1,0 +1,45 @@
+{
+ "esid": 786,
+ "grid_m": 100,
+ "half_m": 1000,
+ "thresholds": {
+  "prop": 19.373096466064453
+ },
+ "best_dx_m": -500.0,
+ "best_dy_m": -300.0,
+ "heard_best": 9,
+ "clock_best_s": -8.0,
+ "heard_volunteers": 8,
+ "within1_east": [
+  -800.0,
+  1000.0
+ ],
+ "within1_north": [
+  -1000.0,
+  1000.0
+ ],
+ "within2_east": [
+  -1000.0,
+  1000.0
+ ],
+ "within2_north": [
+  -1000.0,
+  1000.0
+ ],
+ "points_within1": 237,
+ "points_within2": 393,
+ "found_gt": {
+  "esid": 786,
+  "dx_m": 306,
+  "dy_m": 34,
+  "pos_sd_east_m": 524,
+  "pos_sd_north_m": 498,
+  "clock_s": -8.5,
+  "clock_range_s": "-10.0..+7.5",
+  "heard": 8,
+  "heard_volunteers_point": 8,
+  "cells": 233,
+  "method": "centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",
+  "source": "results/eclipse_compare/fine_786.json"
+ }
+}
