@@ -40,6 +40,10 @@ CLASSES = ("jet", "prop", "rotor")
 # v2pK: +-K s search per propeller; v2c+K: one constant shift of K s for all propellers, no search.
 for _k in (1, 2, 3, 4):
     CT.VERSIONS[f"v2p{_k}"] = {**CT.SETTINGS_V2, "prop": {**CT.SETTINGS_V2["prop"], "slack": np.arange(-_k, _k + 1e-6, 0.5)}}
+# v4: v2 + the line must be present on both sides of closest approach (z >= HALF_MIN before and after, at the best
+# f0 of the whole window), propellers and helicopters only
+HALF_MIN = 2.0
+CT.VERSIONS["v4"] = {**CT.SETTINGS_V2, **{k: {**CT.SETTINGS_V2[k], "halves": HALF_MIN} for k in ("prop", "rotor")}}
 for _c in (-3, -2, -1, 1, 2, 3):
     CT.VERSIONS[f"v2c{_c:+d}"] = {**CT.SETTINGS_V2, "prop": {**CT.SETTINGS_V2["prop"], "slack": np.array([float(_c)])}}
 
@@ -59,6 +63,17 @@ def zs(sp, seg, O, start, cls, version):
     Z = np.asarray(CT.contrast_z_numba(s, w[0], w[1], F0, nh, -shifts), float)  # slack s = clock -s
     with np.errstate(all="ignore"):
         zz = np.nanmax(np.where(np.isfinite(Z), Z, -np.inf), 1).reshape(len(OFFS), len(sl)).max(1)
+        if st.get("halves") is not None:  # the line must be there before AND after closest approach
+            tc = w[0][int(np.argmax(np.abs(np.gradient(w[1]))))]  # fastest Doppler change = closest approach
+            ib = np.argmax(np.where(np.isfinite(Z), Z, -np.inf), 1)  # best f0 per shift
+            ok = np.ones(len(shifts), bool)
+            for m in (w[0] < tc, w[0] >= tc):
+                if m.sum() < 8:
+                    ok[:] = False
+                    break
+                Zh = np.asarray(CT.contrast_z_numba(s, w[0][m], w[1][m], F0, nh, -shifts), float)
+                ok &= Zh[np.arange(len(shifts)), ib] >= st["halves"]
+            zz = np.where(ok.reshape(len(OFFS), len(sl)).any(1), zz, -np.inf)
         if st.get("slope") is not None:  # the curve must beat a constant-frequency line at the same offset
             Zf = np.asarray(CT.contrast_z_numba(s, w[0], np.full_like(w[1], np.median(w[1])), F0, nh, -shifts), float)
             zf = np.nanmax(np.where(np.isfinite(Zf), Zf, -np.inf), 1).reshape(len(OFFS), len(sl)).max(1)
