@@ -1,0 +1,91 @@
+{
+ "esid": 762,
+ "grid_m": 250.0,
+ "half_m": 3000.0,
+ "clock_center_s": 0.0,
+ "thresholds": {
+  "rotor": 22.915430068969727,
+  "jet": 5.463609218597412,
+  "prop": 19.29707908630371
+ },
+ "best_dx_m": -3000.0,
+ "best_dy_m": 750.0,
+ "heard_best": 4,
+ "clock_best_s": -10.0,
+ "heard_volunteers": 3,
+ "within1_east": [
+  -3000.0,
+  3000.0
+ ],
+ "within1_north": [
+  -2250.0,
+  3000.0
+ ],
+ "within2_east": [
+  -3000.0,
+  3000.0
+ ],
+ "within2_north": [
+  -3000.0,
+  3000.0
+ ],
+ "points_within1": 208,
+ "points_within2": 534,
+ "leave_one_hour_out": [
+  {
+   "hour": 0,
+   "dx_m": -15,
+   "dy_m": 851,
+   "heard_out": 0,
+   "heard_out_best": 0,
+   "heard_out_volunteers": 0,
+   "p": 0.001597444089456869,
+   "p_volunteers": 0.001597444089456869,
+   "p_mid": 0.5,
+   "p_mid_volunteers": 0.5
+  },
+  {
+   "hour": 1,
+   "dx_m": 55,
+   "dy_m": -306,
+   "heard_out": 2,
+   "heard_out_best": 3,
+   "heard_out_volunteers": 2,
+   "p": 0.07827476038338659,
+   "p_volunteers": 0.07827476038338659,
+   "p_mid": 0.347444089456869,
+   "p_mid_volunteers": 0.347444089456869
+  },
+  {
+   "hour": 2,
+   "dx_m": -16,
+   "dy_m": 1036,
+   "heard_out": 0,
+   "heard_out_best": 2,
+   "heard_out_volunteers": 1,
+   "p": 0.6054313099041534,
+   "p_volunteers": 0.012779552715654952,
+   "p_mid": 0.8019169329073482,
+   "p_mid_volunteers": 0.3083067092651757
+  }
+ ],
+ "hours_confirmed": 0,
+ "placed": false,
+ "passes": 6,
+ "found_gt": {
+  "esid": 762,
+  "dx_m": -15,
+  "dy_m": 851,
+  "start_utc": "2024-04-08 16:53:17.000 UTC",
+  "file_start": "20240408_165327",
+  "clock_s": -10.0,
+  "pos_sd_east_m": 1756,
+  "pos_sd_north_m": 1012,
+  "clock_range_s": "-10.0..+4.5",
+  "heard": 3,
+  "heard_volunteers_point": 3,
+  "cells": 194,
+  "method": "centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",
+  "source": "results/eclipse_compare/fine_762.json"
+ }
+}
