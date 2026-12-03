@@ -22,6 +22,8 @@ Recording-site coordinates are never committed: results give offsets (metres eas
 | `a2o_locate/`, `a2o_targeted/` | Australian Acoustic Observatory (exact clocks), first and traffic-targeted site-days | `scripts/a2o_locate.py`, `scripts/a2o_targeted.py` |
 | `bench/` | standard detection benchmark of the contrast detector (v1 vs v2 and experimental variants), NYC and A2O | `scripts/bench_detection.py` |
 | `detect_v2/` | detection table out to 5 km with detector v2, one row per pass (registration, type, class, distance, height, speed, z at the true clock and 24 wrong offsets), NYC and A2O | `scripts/detect_v2.py` |
+| `eclipse_search/` | Eclipse sites with detector v2, 4 h: clock scan and position grid per site | `scripts/eclipse_search.py` |
+| `eclipse_compare/` | Eclipse places judged with v2 (volunteers, earlier joint search, ours), 100 m grid, **found GT** (`found_gt.csv`: 755) | `scripts/eclipse_compare.py`, `scripts/eclipse_finegrid.py` |
 | `detection_model/` | detection model fits (coefficients with group-bootstrap SE, cross-validated log-loss per model, chance-rate model) | `scripts/detection_model.py` |
 | `a2o_clock/`, `a2o_place/` | A2O recording clocks (per recording, leave one hour out) and blind placement of each sensor vs the exact coordinates (offsets in m) | `scripts/a2o_clock.py`, `scripts/a2o_place.py` |
 | `youtube_eval/` | first batch of finished EarthCam streams | `scripts/youtube_eval.py` |
