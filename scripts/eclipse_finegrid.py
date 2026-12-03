@@ -7,7 +7,7 @@ passes heard at the best clock offset. Reported: the best point, and the extent 
 within 1 and 2 passes of the best.
 Output: results/eclipse_compare/fine_<esid>.npz, fine_<esid>.json (offsets in m east/north of the volunteers' point; no
 coordinates); drafts/figures/fig_eclipse_fine_<esid>.png. Rows are cached in data/eclipse_pilot/fine_cache/ (resumable).
-Usage: NUMBA_NUM_THREADS=1 python -I scripts/eclipse_finegrid.py PLACES.json --site 755 [--procs 4]
+Usage: NUMBA_NUM_THREADS=1 python -I scripts/eclipse_finegrid.py PLACES.json --sites 755,912 [--procs 4]
 """
 import argparse
 import json
@@ -77,6 +77,23 @@ def row(i):
     return out
 
 
+def found_gt_row(esid, H, Cb):
+    """The place used as ground truth: centre of the largest connected region within 1 pass of the best (the single
+    best cell is one of many ties); the clock: median of the best clock offsets in that region."""
+    from scipy import ndimage
+    m = H >= H.max() - 1
+    lab, n = ndimage.label(m)
+    big = lab == 1 + int(np.argmax(ndimage.sum(m, lab, range(1, n + 1))))
+    X, Y = np.meshgrid(D, D, indexing="ij")
+    c0 = len(D) // 2
+    return dict(esid=esid, dx_m=round(float(X[big].mean())), dy_m=round(float(Y[big].mean())), pos_sd_east_m=round(float(X[big].std())),
+                pos_sd_north_m=round(float(Y[big].std())), clock_s=float(np.median(Cb[big])),
+                clock_range_s=f"{Cb[big].min():+.1f}..{Cb[big].max():+.1f}", heard=int(np.median(H[big])),
+                heard_volunteers_point=int(H[c0, c0]), cells=int(big.sum()),
+                method="centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",
+                source=f"results/eclipse_compare/fine_{esid}.json")
+
+
 def extent(mask):
     ii, jj = np.nonzero(mask)
     return [float(D[ii].min()), float(D[ii].max())], [float(D[jj].min()), float(D[jj].max())]
@@ -85,10 +102,14 @@ def extent(mask):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("places")
-    ap.add_argument("--site", type=int, default=755)
+    ap.add_argument("--sites", default="755")
     ap.add_argument("--procs", type=int, default=4)
     a = ap.parse_args()
-    esid = a.site
+    for esid in [int(x) for x in a.sites.split(",") if x]:
+        one(a, esid)
+
+
+def one(a, esid):
     G["cache"] = E.DATA / "fine_cache" / str(esid)
     G["cache"].mkdir(parents=True, exist_ok=True)
     load(esid)
@@ -114,6 +135,12 @@ def main():
                within2_east=extent(H >= H.max() - 2)[0], within2_north=extent(H >= H.max() - 2)[1],
                points_within1=int((H >= H.max() - 1).sum()), points_within2=int((H >= H.max() - 2).sum()))
     np.savez(OUT / f"fine_{esid}.npz", offsets_m=D, heard=H, clock_s=Cb)
+    gt = found_gt_row(esid, H, Cb)
+    res["found_gt"] = gt
+    F = OUT / "found_gt.csv"
+    old = pd.read_csv(F) if F.exists() else pd.DataFrame()
+    old = old[old.esid != esid] if len(old) else old
+    pd.concat([old, pd.DataFrame([gt])]).sort_values("esid").to_csv(F, index=False)
     json.dump(res, open(OUT / f"fine_{esid}.json", "w"), indent=1)
     print(json.dumps(res, indent=1))
     import matplotlib

@@ -37,6 +37,18 @@ HOURS = 4  # use <start>_<HOURS>h.opus when scripts/eclipse_raw.py has fetched i
 FAR = dict(close_m=5000.0, slant_max=5000.0, alt_max=3000.0)
 
 
+def found_gt(esid):
+    """The place and clock found from the audio for an Eclipse site (results/eclipse_compare/found_gt.csv, written by
+    scripts/eclipse_finegrid.py): (dx_m, dy_m, clock_s) to use instead of the volunteers' point and the file's clock,
+    i.e. microphone at O = (dx_m, dy_m, 1.5) m east/north of the volunteers' point and recording start t0 + clock_s;
+    None when the site has no found GT."""
+    f = ROOT / "results/eclipse_compare/found_gt.csv"
+    if not f.exists():
+        return None
+    g = pd.read_csv(f).set_index("esid")
+    return (float(g.dx_m[esid]), float(g.dy_m[esid]), float(g.clock_s[esid])) if esid in g.index else None
+
+
 def zrow(sp, seg, O, start, cls, shifts):
     """z of one pass at each clock shift (no per-aircraft search beyond the class settings of v2)."""
     st = CT.SETTINGS[cls]
