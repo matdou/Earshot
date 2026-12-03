@@ -45,7 +45,6 @@ def fetch(row, hours):
     tmp = out.with_suffix(".part.opus")
     ff = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", "48000", "-ac", "1", "-i", "pipe:0", "-ar", "8000",
                            "-c:a", "libopus", "-b:a", "32k", str(tmp)], stdin=subprocess.PIPE)
-    got = 0
     if zkey:
         url = f"https://zenodo.org/api/records/{rid}/files/{zkey[0]}/content"
         with urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers=F.UA), timeout=60) as r:
@@ -61,6 +60,23 @@ def fetch(row, hours):
         dec = None
     else:
         raise RuntimeError(f"no ZIP and no {name} in record {rid}")
+    try:
+        stream(req, ff, want, zkey, dec)
+    except BaseException:
+        ff.kill()
+        ff.wait()
+        tmp.unlink(missing_ok=True)
+        raise
+    got = stream.got
+    if ff.wait() != 0:
+        raise RuntimeError("ffmpeg failed")
+    tmp.rename(out)
+    return f"fetched {got / 96000 / 3600:.2f} h"
+
+
+def stream(req, ff, want, zkey, dec):
+    """Read the WAV bytes of req (skipping a ZIP local header if zkey), inflate if needed, pipe PCM to ffmpeg."""
+    got = 0
     with urllib.request.urlopen(req, timeout=60) as r:
         head = r.read(4096)
         if zkey:  # ZIP local file header: 30 bytes + file name + extra field
@@ -77,10 +93,7 @@ def fetch(row, hours):
             got += len(raw)
             chunk = r.read(1 << 20)
     ff.stdin.close()
-    if ff.wait() != 0:
-        raise RuntimeError("ffmpeg failed")
-    tmp.rename(out)
-    return f"fetched {got / 96000 / 3600:.2f} h"
+    stream.got = got
 
 
 def main():
