@@ -102,16 +102,8 @@ FAR = dict(close_m=5000.0, slant_max=5000.0, alt_max=3000.0)
 
 def jobs_for(ds, versions, classes=CLASSES, far=False):
     if ds == "nyc":
-        import youtube_eval as Y
-        Y.configure("nyc20")
-        out = []
-        for vid in NYC:
-            Y.load(vid, audio=False)
-            out += [("nyc", f"{vid}_h{k}", versions, classes, far) for k in range(Y.n_hours(vid))]
-        return out
-    import a2o_locate as A
-    ex = {s["site"] for s in json.load(open(A.DATA / "sites_exact.json"))["sites"]}
-    return [("a2o", f.stem, versions, classes, far) for f in sorted((A.DATA / "raw").glob("*.opus")) if int(f.stem.split("_")[0]) in ex]
+        return [("nyc", f"{vid}_h{k}", versions, classes, far) for vid in NYC for k in DS.nyc_hours(vid)]
+    return [("a2o", stem, versions, classes, far) for stem in DS.a2o_hours()]
 
 
 BANDS = [(0, 1500), (1500, 2500), (2500, 3500), (3500, 5000)]

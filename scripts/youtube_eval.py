@@ -59,7 +59,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 from earshot import evidence as ev  # noqa: E402
 from earshot import locate as L  # noqa: E402
-from earshot.adsb import _load_icao_table, engine_class, flights, load_box  # noqa: E402
+from earshot.adsb import engine_class, icao_description, flights, load_box  # noqa: E402
 from earshot.audio import Spectrogram, spectrogram  # noqa: E402
 from earshot.config import AudioConfig  # noqa: E402
 from earshot.loudness import Loudness  # noqa: E402
@@ -488,8 +488,7 @@ def clock_stats(S, cs):
 
 
 def kind_of(t):
-    rec = _load_icao_table().get((t or "").strip().upper())
-    return f"{rec[2]}{rec[1]}{rec[0]}" if rec else ""
+    return icao_description(t)
 
 
 LOUD_W = 60.0

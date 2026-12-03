@@ -22,6 +22,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import bench_detection as B  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
+from earshot.adsb import icao_description  # noqa: E402
 from earshot import datasets as DS  # noqa: E402
 from earshot.nnumber import n_number  # noqa: E402
 
@@ -37,7 +38,6 @@ def hour(job):
     import warnings
     warnings.simplefilter("ignore", RuntimeWarning)
     sys.path.insert(0, str(HERE))
-    import youtube_eval as Y
     if ds == "nyc":
         vid, k = unit.rsplit("_h", 1)
         sp, segs, O, start = DS.nyc(vid, int(k))
@@ -53,7 +53,7 @@ def hour(job):
         spd = float(np.linalg.norm(seg.xyz[j1, :2] - seg.xyz[j0, :2]) / max(seg.t[j1] - seg.t[j0], 1e-3))
         z = B.zs(sp, seg, O, start, cls, version)
         rows.append(dict(dataset=ds, unit=unit, hex=seg.hex, registration=n_number(seg.hex), type=seg.type,
-                         icao_description=Y.kind_of(seg.type or ""), cls=cls, slant_m=round(sl), alt_m=round(float(seg.xyz[i, 2] - O[2])),
+                         icao_description=icao_description(seg.type), cls=cls, slant_m=round(sl), alt_m=round(float(seg.xyz[i, 2] - O[2])),
                          speed_ms=round(spd, 1), th_s=round(th, 1), z=float(z[0]), z_wrong=z[1:].astype(np.float32)))
     print(ds, unit, len(rows), flush=True)
     return rows

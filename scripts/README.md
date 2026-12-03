@@ -44,6 +44,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `youtube_heard.py` | nyc20 batch: more close passes heard, against ±2 h nulls (`results/youtube_nyc20/`) |
 | `youtube_nyc_confusion.py` | one nyc20 stream: TP / FP / TN / FN of the contrast test against human labels (untracked), per-flight clock slack ±1 s vs ±4 s; negative run = ADS-B +1 h with the camera at the best point of a ±1 km square |
 | `youtube_nyc_clockscan.py` | one nyc20 stream at the true position: one clock for all aircraft (no per-flight slack) scanned over ±3 h; score, best / second best clock, TP / FN / FP / TN at the best clock |
+| `youtube_nyc_clocks.py` | freezes the nyc20 ground-truth clock per hour (stream start + leave-one-hour-out clock - jet residual + zero-offset clock scan) into `results/youtube_nyc20/clocks.csv`, read by `earshot.datasets.nyc` |
 | `youtube_nyc_jointscan.py` | one nyc20 stream: joint position (±R m) + clock (±W s) search with no per-flight slack, at the right time and +1 h; best / second best and chance |
 | `report_figures.py` | figures and count test of the progress report (drafts/figures/), from saved results |
 | `youtube_nyc_llr.py` | likelihood-ratio score (missed passes count against the claim) vs count of heard, for finding the clock; duration curve of both |

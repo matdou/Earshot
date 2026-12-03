@@ -4,8 +4,8 @@
   O      microphone position in that frame (m)
   start  UTC start of the audio (Unix s) on the ADS-B clock: the clock used as ground truth
 
-nyc      one hour of a nyc20 stream (one public railcam in New York): known position, clock found from the audio
-         (results/youtube_nyc20/found_gt.csv). Helpers still live in scripts/ (youtube_eval, youtube_heard, ...).
+nyc      one hour of a nyc20 stream (one public railcam in New York): known position, clock found from the audio,
+         frozen per hour in results/youtube_nyc20/clocks.csv (scripts/youtube_nyc_clocks.py).
 a2o      one A2O hour at the exact sensor position (data/a2o/sites_exact.json, untracked), GPS clock corrected per
          recording, leave one hour out (results/a2o_clock/loho_clocks.json).
 eclipse  one Eclipse Soundscapes site, 4 h: the volunteers' point; with gt=True the corrected start of
@@ -14,7 +14,6 @@ eclipse  one Eclipse Soundscapes site, 4 h: the volunteers' point; with gt=True 
 """
 import json
 import subprocess
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -22,11 +21,14 @@ import numpy as np
 import pandas as pd
 
 from earshot import contrast as CT
-from earshot.adsb import flights, load_box
+from earshot.adsb import engine_class, flights, load_box
 from earshot.terrain import elevation
 
 ROOT = Path(__file__).resolve().parents[1]
 KEEP = ("prop", "rotor", "unknown", "jet")
+NYC = ROOT / "data/youtube"
+NYC_CAM = "nyc_spuyten_duyvil"
+NYC_CLOCKS = ROOT / "results/youtube_nyc20/clocks.csv"
 A2O = ROOT / "data/a2o"
 A2O_CLOCKS = ROOT / "results/a2o_clock/loho_clocks.json"
 ECLIPSE = ROOT / "data/eclipse_pilot"
@@ -34,9 +36,10 @@ ECLIPSE_ADSB = ROOT / "data/adsb_20240408_conus_low.parquet"
 ECLIPSE_HOURS = 4
 
 
-def decode(path):
-    """Audio file -> mono float64 at the contrast test's rate."""
-    out = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(path), "-ac", "1", "-ar", str(CT.FS), "-f", "f32le", "-"],
+def decode(path, offset=None, duration=None):
+    """Audio file (or the part from offset, duration s) -> mono float64 at the contrast test's rate."""
+    cut = ["-ss", str(offset), "-t", str(duration)] if offset is not None else []
+    out = subprocess.run(["ffmpeg", "-loglevel", "error", *cut, "-i", str(path), "-ac", "1", "-ar", str(CT.FS), "-f", "f32le", "-"],
                          capture_output=True, check=True).stdout
     return np.frombuffer(out, np.float32).astype(np.float64)
 
@@ -47,22 +50,42 @@ def _tracks(path, lat, lon, half_km, lo, hi):
 
 
 def nyc(vid, k):
-    """Hour k of nyc20 stream vid."""
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import youtube_eval as Y
-    import youtube_heard as H
-    import youtube_nyc_diagnose as N
-    import youtube_nyc_jets as J
-    import youtube_nyc_shift as S
-    Y.configure("nyc20")
-    Y.load(vid, audio=False)
-    G = pd.read_csv(ROOT / "results/youtube_nyc20/found_gt.csv").set_index("id")
-    off = J.pos_offset("truth")
-    O = np.array([off[0], off[1], 1.5])
-    t0 = Y.P["t_start"] + k * Y.PIECE
-    start = t0 + H.loho_clocks(vid, k)["true"] - S.stream_shifts()[vid] + float(G.loc[vid, "clockscan_best_s"])
-    segs = H.candidates(Y.P["props"] + Y.P["jets"], t0, Y.PIECE, start - t0)
-    return CT.Spec(N.decode(vid, k * Y.PIECE, (k + 1) * Y.PIECE, CT.FS)), segs, O, start
+    """Hour k of nyc20 stream vid: microphone at the camera's surveyed place (cams.json nyc_spuyten_duyvil_truth, as
+    an offset from the reference point nyc_spuyten_duyvil, the centre of the ADS-B frame), start from clocks.csv."""
+    C = pd.read_csv(NYC_CLOCKS).set_index(["id", "hour"])
+    r = C.loc[(vid, k)]
+    start, t_start, audio_s = float(r.start_unix), float(r.stream_start_unix), float(r.audio_s)
+    cams = json.load(open(NYC / "cams.json"))
+    c, ct = cams[NYC_CAM], cams[NYC_CAM + "_truth"]
+    O = np.array([(ct["lon"] - c["lon"]) * 111320.0 * np.cos(np.radians(c["lat"])), (ct["lat"] - c["lat"]) * 111320.0, 1.5])
+    # ADS-B: the stream's whole window, as the nyc20 evaluation fetched and cut it (youtube_eval.load, days_of)
+    nh = int(min(audio_s, 10 * 3600.0 + 1) // 3600.0)
+    lo, hi = t_start - 9000.0 - 2300, t_start + nh * 3600.0 + 9000.0 + 2300
+    d0, d1 = t_start - 9000.0 - 2400, t_start + min(audio_s, 10 * 3600.0) + 9000.0 + 2400
+    days = sorted({datetime.fromtimestamp(t, timezone.utc).strftime("%Y%m%d") for t in np.arange(d0, d1 + 1, 3600.0)})
+    half = max(1000.0, 1000.0 * c["radius_km"]) / 1000.0 + 9.0
+    try:
+        ground = float(elevation(c["lat"], c["lon"]))
+    except Exception:
+        ground = 0.0
+    df = pd.concat([load_box(str(NYC / "adsb" / f"adsb_{d}_{NYC_CAM}.parquet"), c["lat"], c["lon"], half, lo, hi) for d in days],
+                   ignore_index=True)
+    segs = flights(df, c["lat"], c["lon"], half, lo, hi, ground_m=ground, keep=KEEP) if len(df) else []
+    segs = [x for x in segs if engine_class(x.type) != "jet"] + [x for x in segs if engine_class(x.type) == "jet"]
+    segs = [x for x in segs if x.t[-1] >= start - 600.0 and x.t[0] <= start + 3600.0 + 600.0]
+    x = decode(NYC / "nyc20/audio" / f"{vid}.opus", k * 3600.0, 3600.0)
+    return CT.Spec(x), segs, O, start
+
+
+def nyc_hours(vid):
+    """Analysed hours of a nyc20 stream (those with a frozen clock)."""
+    return sorted(pd.read_csv(NYC_CLOCKS).query("id == @vid").hour.astype(int))
+
+
+def a2o_hours():
+    """Every A2O hour with raw audio at a sensor whose exact position A2O shared (stems <site>_<day>_<hour>)."""
+    ex = {s["site"] for s in json.load(open(A2O / "sites_exact.json"))["sites"]}
+    return [f.stem for f in sorted((A2O / "raw").glob("*.opus")) if int(f.stem.split("_")[0]) in ex]
 
 
 def a2o(stem, clock=True):

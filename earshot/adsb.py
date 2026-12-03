@@ -57,6 +57,12 @@ def _load_icao_table() -> dict[str, tuple[str, str, str, str]]:
     return _ICAO_TABLE
 
 
+def icao_description(type_code: str) -> str:
+    """ICAO Doc 8643 description of a type designator (e.g. L2J: landplane, 2 engines, jet); "" if unknown."""
+    rec = _load_icao_table().get((type_code or "").strip().upper())
+    return f"{rec[2]}{rec[1]}{rec[0]}" if rec else ""
+
+
 def engine_class_8643(type_code: str) -> str:
     """Classify aircraft as 'jet', 'prop', 'rotor', or 'unknown' using ICAO Doc 8643.
 
