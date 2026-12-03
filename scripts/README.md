@@ -64,6 +64,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `detect_v2.py` | detection table out to 5 km (one row per pass with registration, type, distance, height, speed, z at the true clock and 24 wrong offsets), NYC and A2O |
 | `detection_model.py` | detection model on the 5 km table: P(heard) vs log distance (continuous), height, speed, aircraft type, day; grouped cross-validation; chance rate vs distance |
 | `eclipse_search.py` | Eclipse sites: recorder clock (±20 min) and position (±3 km grid) found from the audio with detector v2 |
+| `eclipse_raw.py` | raw audio of the Eclipse sites (first N hours from Zenodo), stored as Opus 8 kHz, one site at a time |
 | `viewer_confusion.py` | viewer data for the confusion runs (positive, or negative at +1 h and best point), reusing an existing viewer's tiles and audio |
 | `youtube_nyc_contrast.py` | nyc20 batch: local-contrast tonal test of every close pass at the true position, thresholds per stream and class, ±2 h nulls (`results/youtube_nyc20/contrast_*`) |
 | `youtube_nyc_ablation.py` | nyc20 batch: the three contrast settings (window, f0 grid, clock slack) switched on one at a time (`ablation_contrast.*`) |
