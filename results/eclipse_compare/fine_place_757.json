@@ -1,0 +1,103 @@
+{
+ "esid": 757,
+ "grid_m": 250.0,
+ "half_m": 3000.0,
+ "clock_center_s": -3.0,
+ "thresholds": {
+  "rotor": 14.567869186401367,
+  "jet": 7.699906826019287,
+  "prop": 11.480010032653809
+ },
+ "best_dx_m": -250.0,
+ "best_dy_m": -250.0,
+ "heard_best": 18,
+ "clock_best_s": -4.5,
+ "heard_volunteers": 16,
+ "within1_east": [
+  -500.0,
+  250.0
+ ],
+ "within1_north": [
+  -500.0,
+  0.0
+ ],
+ "within2_east": [
+  -1000.0,
+  1250.0
+ ],
+ "within2_north": [
+  -750.0,
+  750.0
+ ],
+ "points_within1": 6,
+ "points_within2": 28,
+ "leave_one_hour_out": [
+  {
+   "hour": 0,
+   "dx_m": 167,
+   "dy_m": -417,
+   "heard_out": 7,
+   "heard_out_best": 9,
+   "heard_out_volunteers": 9,
+   "p": 0.052715654952076675,
+   "p_volunteers": 0.001597444089456869,
+   "p_mid": 0.11022364217252396,
+   "p_mid_volunteers": 0.007987220447284345
+  },
+  {
+   "hour": 1,
+   "dx_m": -479,
+   "dy_m": -208,
+   "heard_out": 3,
+   "heard_out_best": 6,
+   "heard_out_volunteers": 4,
+   "p": 0.15175718849840256,
+   "p_volunteers": 0.06549520766773163,
+   "p_mid": 0.21405750798722045,
+   "p_mid_volunteers": 0.10782747603833866
+  },
+  {
+   "hour": 2,
+   "dx_m": -125,
+   "dy_m": -250,
+   "heard_out": 3,
+   "heard_out_best": 5,
+   "heard_out_volunteers": 3,
+   "p": 0.19169329073482427,
+   "p_volunteers": 0.19169329073482427,
+   "p_mid": 0.42971246006389774,
+   "p_mid_volunteers": 0.42971246006389774
+  },
+  {
+   "hour": 3,
+   "dx_m": 393,
+   "dy_m": -312,
+   "heard_out": 3,
+   "heard_out_best": 4,
+   "heard_out_volunteers": 3,
+   "p": 0.007987220447284345,
+   "p_volunteers": 0.007987220447284345,
+   "p_mid": 0.15814696485623003,
+   "p_mid_volunteers": 0.15814696485623003
+  }
+ ],
+ "hours_confirmed": 0,
+ "placed": false,
+ "passes": 42,
+ "found_gt": {
+  "esid": 757,
+  "dx_m": -125,
+  "dy_m": -250,
+  "start_utc": "2024-04-08 18:11:47.250 UTC",
+  "file_start": "20240408_181154",
+  "clock_s": -6.75,
+  "pos_sd_east_m": 315,
+  "pos_sd_north_m": 144,
+  "clock_range_s": "-4.5..-1.5",
+  "heard": 17,
+  "heard_volunteers_point": 16,
+  "cells": 6,
+  "method": "centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",
+  "source": "results/eclipse_compare/fine_757.json"
+ }
+}
