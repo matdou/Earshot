@@ -31,7 +31,7 @@ of ORCS E4200 (count, timing and choice models, A/B tests, bandits).
   frames within +-6 s of closest approach, 8 Hz frequency blur, f0 300-3800 Hz, one line; helicopters: +-40 s,
   6 harmonics; propellers: as v1 plus the line required on both sides of closest approach.
 - `scripts/`: evaluations and studies, one per results folder; `scripts/archive/`: finished studies and the old
-  detector's NYC chain (still importable, not maintained). `scripts/archive/viewer_build.py` + `scripts/viewer/`:
+  detector's NYC chain (still importable, not maintained). `scripts/archive/viewer_build.py` + `scripts/archive/viewer/` (archived):
   HTML viewer (rolling spectrogram, Doppler curves, map, audio) of one stream.
 
 ## Detection benchmark (run it before changing the detector)

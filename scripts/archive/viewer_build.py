@@ -2,7 +2,7 @@
 
 Usage: python -I scripts/viewer_build.py 81zxtE82Eik --hours 6,7 --out /path/to/outdir [--batch nyc20]
        (--hours all builds every hour of the stream; ~2 MB of PNG per hour.)
-Output (never commit it): index.html (copied from scripts/viewer/index.html), data.json, tiles/{lin,log}_<t0>.png, audio/<t0>.mp4 (AAC in an mp4 container; --audio, default on).
+Output (never commit it): index.html (copied from scripts/archive/viewer/index.html), data.json, tiles/{lin,log}_<t0>.png, audio/<t0>.mp4 (AAC in an mp4 container; --audio, default on).
 
 data.json fields:
   vid, t_start (UTC of video second 0), hours [..], tile_s, tile_cols_per_s, f_max, f_min_log, tiles [{t0, lin, log}]
@@ -135,7 +135,7 @@ def write(out, vid, hours, flights, notiles=False, audio=True, **extra):
     (out / "data.json").write_text(json.dumps(data, separators=(",", ":")))
     # also embed as data.js so index.html works from file:// without a server
     (out / "data.js").write_text("window.VIEWER_DATA=" + json.dumps(data, separators=(",", ":")) + ";")
-    shutil.copy(ROOT / "scripts/viewer/index.html", out / "index.html")
+    shutil.copy(ROOT / "scripts/archive/viewer/index.html", out / "index.html")
     print("wrote", out, len(flights), "flights", len(tl), "tiles")
 
 

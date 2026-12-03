@@ -64,7 +64,7 @@ def main():
     data = {**src, "flights": flights, "run": a.run, "slack_s": s, "hypothesis": hyp}
     (out / "data.json").write_text(json.dumps(data, separators=(",", ":")))
     (out / "data.js").write_text("window.VIEWER_DATA=" + json.dumps(data, separators=(",", ":")) + ";")
-    (out / "index.html").write_text((ROOT / "scripts/viewer/index.html").read_text())
+    (out / "index.html").write_text((ROOT / "scripts/archive/viewer/index.html").read_text())
     print("wrote", out, len(flights), "flights,", int(sum(f["heard"] for f in flights)), "heard")
 
 

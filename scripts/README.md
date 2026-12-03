@@ -107,4 +107,4 @@ evaluation of the nyc20 streams; its result used by v2, the per-hour clocks, is 
 | `archive/youtube_nyc_shift.py` | nyc20 batch: per-stream clock from the jet residuals on top of the leave-one-hour-out clock (`shift_*`) |
 | `archive/youtube_nyc_truth.py` | nyc20 batch: heard and locate at the first truth estimate (historical, `truth_*`) |
 | `archive/youtube_nyc_jets.py`, `archive/youtube_nyc_diagnose.py` | nyc20 helpers: jet ridge test, position offsets, audio decoding; diagnosis of misses (`diagnosis.json`) |
-| `archive/viewer_build.py` | builds the HTML viewer (rolling spectrogram, Doppler curves, map, audio) of one stream from a contrast passes CSV (`viewer/index.html`) |
+| `archive/viewer_build.py` | builds the HTML viewer (rolling spectrogram, Doppler curves, map, audio) of one stream from a contrast passes CSV (`archive/viewer/index.html`) |
