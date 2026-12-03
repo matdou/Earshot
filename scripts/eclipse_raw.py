@@ -36,7 +36,9 @@ def fetch(row, hours):
     rid = int(row["zenodo_record_id"])
     day = f"{name[:4]}_{name[4:6]}_{name[6:8]}"
     with urllib.request.urlopen(urllib.request.Request(f"https://zenodo.org/api/records/{rid}", headers=F.UA), timeout=60) as r:
-        key = [f["key"] for f in json.load(r)["files"] if f["key"].endswith(f"_{day}.zip")][0]
+        keys = [f["key"] for f in json.load(r)["files"] if f["key"].endswith(".zip")]
+    # pilot sites: one ZIP per day (..._<YYYY_MM_DD>.zip); later records: one ESID_<id>.zip for the whole deployment
+    key = ([k for k in keys if k.endswith(f"_{day}.zip")] or [k for k in keys if k == f"ESID_{esid}.zip"])[0]
     url = f"https://zenodo.org/api/records/{rid}/files/{key}/content"
     with urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers=F.UA), timeout=60) as r:
         size = int(r.headers["Content-Length"])

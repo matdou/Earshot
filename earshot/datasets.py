@@ -141,11 +141,14 @@ def eclipse(esid, gt=False):
 
 
 def units(ds, nyc_ids=None):
-    """Units (one hour each) of a dataset: nyc -> "<vid>_h<k>" over nyc_ids (default NYC_BENCH), a2o -> stems."""
+    """Units of a dataset: nyc -> "<vid>_h<k>" over nyc_ids (default NYC_BENCH), a2o -> stems (one hour each), eclipse ->
+    site ids (4 h each)."""
     if ds == "nyc":
         return [f"{vid}_h{k}" for vid in (nyc_ids or NYC_BENCH) for k in nyc_hours(vid)]
     if ds == "a2o":
         return a2o_hours()
+    if ds == "eclipse":  # one unit per site (4 h), at the volunteers' point and the file's clock
+        return [p.parent.name.split("_")[1] for p in sorted(ECLIPSE.glob(f"ESID_*/*_{ECLIPSE_HOURS}h.opus"))]
     raise ValueError(ds)
 
 
@@ -154,6 +157,8 @@ def load(ds, unit):
     if ds == "nyc":
         vid, k = unit.rsplit("_h", 1)
         return nyc(vid, int(k))
+    if ds == "eclipse":
+        return eclipse(int(unit))
     return a2o(unit)
 
 

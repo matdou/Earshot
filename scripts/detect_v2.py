@@ -1,11 +1,13 @@
 """Detection table of the contrast detector out to 5 km, for the detection model (one row per pass, with identifiers).
 
 Datasets as scripts/bench_detection.py: all 20 nyc20 streams (clock from found_gt.csv) and the A2O hours at the exact
-sensor positions (clocks per recording, leave one hour out). Passes: closest approach within 5 km horizontally, slant
+sensor positions (clocks per recording, leave one hour out); eclipse (--datasets eclipse): every Eclipse Soundscapes
+site with 4 h of audio, at the volunteers' point and the file's own clock (Delta t = 0: not chosen by the detector, so
+the rates are not flattered; results/eclipse_compare/README.md). Passes: closest approach within 5 km horizontally, slant
 < 5 km, height <= 3 km (earshot.contrast.passes). Per pass: z of the chosen version at the true clock and at 24 wrong
 offsets (150-900 s either side), so that thresholds (5 % false alarm per dataset and class) and chance rates can be
 computed afterwards.
-Output: results/detect_v2/passes.parquet (dataset, unit, hex, registration, type, icao_description, cls, slant_m,
+Output: results/detect_v2/passes_<version>.parquet (nyc,a2o) or passes_<version>_<datasets>.parquet (dataset, unit, hex, registration, type, icao_description, cls, slant_m,
 alt_m, speed_ms, th_s, z, z_wrong [24]); no coordinates.
 Usage: NUMBA_NUM_THREADS=1 python -I scripts/detect_v2.py [--version v2] [--datasets nyc,a2o] [--procs 4]
 """
@@ -65,7 +67,8 @@ def main():
         rows = sum(pool.map(hour, jobs, chunksize=1), [])
     D = pd.DataFrame(rows)
     OUT.mkdir(parents=True, exist_ok=True)
-    D.to_parquet(OUT / f"passes_{a.version}.parquet", index=False)
+    tag = "" if a.datasets == "nyc,a2o" else "_" + a.datasets.replace(",", "_")
+    D.to_parquet(OUT / f"passes_{a.version}{tag}.parquet", index=False)
     print(D.groupby(["dataset", "cls"]).size())
 
 

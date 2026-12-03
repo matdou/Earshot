@@ -34,6 +34,7 @@ ADSB = ROOT / "data/adsb_20240408_conus_low.parquet"
 OUT = ROOT / "results/eclipse_search"
 C = np.arange(-1200.0, 1200.0 + 1e-6, 0.5)
 HOURS = DS.ECLIPSE_HOURS
+OPT = {}
 def site(esid):
     import warnings
     warnings.simplefilter("ignore", RuntimeWarning)
@@ -61,6 +62,12 @@ def site(esid):
     away = np.abs(C - C[ib]) >= 60
     pd.DataFrame({"offset_s": C, "heard": best0}).to_csv(OUT / f"clock_{esid}.csv", index=False)
     clock = float(C[ib])
+    if OPT.get("clock_only"):  # step 1 only: site_<esid>_clock.json
+        out = dict(esid=esid, passes=len(rows), clock_s=clock, heard_at_clock=int(best0[ib]), best_60s_away=int(best0[away].max()),
+                   heard_at_0=int(best0[int(np.argmin(np.abs(C)))]), clear=bool(best0[ib] - best0[away].max() >= 3))
+        pd.Series(out).to_json(OUT / f"site_{esid}_clock.json")
+        print(out, flush=True)
+        return out
     # 2. position at the best clock (+-5 s): grid of +-3 km at 500 m, then 250 m around the best coarse point
     cl = np.arange(-5.0, 5.0 + 1e-6, 0.5) + clock
 
@@ -98,14 +105,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--sites", default="")
+    ap.add_argument("--clock-only", action="store_true", help="step 1 only (clock_<esid>.csv, site_<esid>_clock.json); "
+                    "clear = the best clock beats every clock >= 60 s away by >= 3 passes")
     a = ap.parse_args()
+    OPT["clock_only"] = a.clock_only
     OUT.mkdir(parents=True, exist_ok=True)
     have = sorted(int(p.parent.name.split("_")[1]) for p in DATA.glob(f"ESID_*/*_{HOURS}h.opus"))
     sites = [int(s) for s in a.sites.split(",") if s] or have
     with mp.get_context("fork").Pool(a.procs) as pool:
         res = pool.map(site, sites, chunksize=1)
     D = pd.DataFrame(res)
-    D.to_csv(OUT / f"per_site_{HOURS}h.csv", index=False)
+    D.to_csv(OUT / ("per_site_clock.csv" if a.clock_only else f"per_site_{HOURS}h.csv"), index=False)
     print(D.to_string(index=False))
 
 

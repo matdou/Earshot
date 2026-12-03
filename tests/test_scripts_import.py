@@ -10,7 +10,7 @@ sys.path[:0] = [os.path.join(ROOT, "scripts", "archive"), os.path.join(ROOT, "sc
 
 SCRIPTS = ["a2o_clock", "a2o_locate", "a2o_place", "a2o_raw", "ab_detection_law", "bench_detection", "chance_by_recording",
            "common", "count_models", "detect_v2", "detection_model", "detection_models", "eclipse_compare", "eclipse_finegrid",
-           "eclipse_joint", "eclipse_more", "eclipse_raw", "eclipse_search", "explain", "exposure_map", "extract_adsblol",
+           "eclipse_joint", "eclipse_more", "eclipse_raw", "eclipse_search", "eclipse_triage", "explain", "exposure_map", "extract_adsblol",
            "fetch_adsblol_day", "fetch_eclipse_audio", "fit_likelihoods", "flyby_dispersion", "locate_eval", "plot_explain",
            "rank_eval", "rank_live_cams", "real_flybys", "record_streams", "render_e5_cases", "site_failures",
            "synth_recording", "timing_error_law", "timing_models", "triage_model", "youtube_data", "youtube_sources"]
