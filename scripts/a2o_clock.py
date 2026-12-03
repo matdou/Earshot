@@ -22,9 +22,6 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
-import a2o_locate as A  # noqa: E402
-import a2o_place as PL  # noqa: E402
-import bench_detection as B  # noqa: E402
 from earshot import datasets as DS  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
 
@@ -44,15 +41,9 @@ def hour(job):
         cls = CT.detector_class(seg.type)
         if cls not in thr:
             continue
-        st = CT.SETTINGS[cls]
-        w = CT._window(sp, seg, O, start, st["window"], st.get("half"))
-        if w is None:
+        z = CT.z_at(sp, seg, O, start, cls, C, rules=False)
+        if z is None:
             continue
-        s = sp.blurred(st["blur"]) if st.get("blur") else sp
-        F0, nh = CT.f0_grid(cls, seg.type)
-        Z = np.asarray(CT.contrast_z_numba(s, w[0], w[1], F0, nh, -C), float)  # slack s = clock -s, so -C gives clock +C
-        with np.errstate(all="ignore"):
-            z = np.nanmax(np.where(np.isfinite(Z), Z, -np.inf), 1)
         n += z > thr[cls]
     print(stem, int(n.max()), flush=True)
     return stem, n
@@ -63,11 +54,11 @@ def main():
     ap.add_argument("--version", default="v2")
     ap.add_argument("--procs", type=int, default=4)
     a = ap.parse_args()
-    thr = PL.thresholds(a.version)
-    jobs = [(j[1], a.version, thr) for j in B.jobs_for("a2o", [a.version])]
+    thr = DS.bench_thresholds(a.version)
+    jobs = [(u, a.version, thr) for u in DS.units("a2o")]
     with mp.get_context("fork").Pool(a.procs) as pool:
         res = pool.map(hour, jobs, chunksize=1)
-    sites = {s["site"]: s["region"] for s in json.load(open(A.DATA / "sites_exact.json"))["sites"]}
+    sites = {s["site"]: s["region"] for s in json.load(open(DS.A2O / "sites_exact.json"))["sites"]}
     D = {"all": sum(n for _, n in res)}
     for st, n in res:
         sen = int(st.split("_")[0])

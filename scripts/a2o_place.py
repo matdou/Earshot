@@ -23,30 +23,12 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
-import a2o_locate as A  # noqa: E402
-import bench_detection as B  # noqa: E402
 from earshot import datasets as DS  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
 
 ROOT = HERE.parent
 OUT = ROOT / "results/a2o_place"
 M_LAT = 111320.0
-
-
-def thresholds(version):
-    th = {}
-    for f in sorted((ROOT / "results/bench").glob("detection_*.json")):
-        r = json.load(open(f))["results"]
-        for k, e in r.items():
-            if version in e:
-                ds, cls = k.split("/")
-                if ds == "a2o" and e["passes"] >= 30:
-                    th[cls] = e[version]["threshold"]
-                elif cls not in th and ds == "nyc":
-                    th.setdefault("_nyc_" + cls, e[version]["threshold"])
-    for c in B.CLASSES:
-        th.setdefault(c, th.get("_nyc_" + c, np.inf))
-    return {c: th[c] for c in B.CLASSES}
 
 
 def hour(job):
@@ -77,12 +59,12 @@ def main():
     ap.add_argument("--G", type=float, default=100.0)
     ap.add_argument("--procs", type=int, default=4)
     a = ap.parse_args()
-    thr = thresholds(a.version)
-    ex = {s["site"]: s for s in json.load(open(A.DATA / "sites_exact.json"))["sites"]}
-    pub = {s["site"]: s for s in json.load(open(A.DATA / "sites.json"))}
+    thr = DS.bench_thresholds(a.version)
+    ex = {s["site"]: s for s in json.load(open(DS.A2O / "sites_exact.json"))["sites"]}
+    pub = {s["site"]: s for s in json.load(open(DS.A2O / "sites.json"))}
     d = np.arange(-a.R, a.R + 1e-6, a.G)
     jobs = [(f.stem, ex[int(f.stem.split("_")[0])], pub[int(f.stem.split("_")[0])], d, a.version, thr)
-            for f in sorted((A.DATA / "raw").glob("*.opus")) if int(f.stem.split("_")[0]) in ex]
+            for f in sorted((DS.A2O / "raw").glob("*.opus")) if int(f.stem.split("_")[0]) in ex]
     with mp.get_context("fork").Pool(a.procs) as pool:
         res = pool.map(hour, jobs, chunksize=1)
     rows = []

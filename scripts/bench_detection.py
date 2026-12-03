@@ -30,10 +30,8 @@ from earshot import contrast as CT  # noqa: E402
 from earshot import datasets as DS  # noqa: E402
 
 ROOT = HERE.parent
-NYC = ["81zxtE82Eik", "DL7GYms_1Cw", "dpeogq3Rifs", "4x83QGldqrk", "HYJZpGmovAg", "BL8YNqKGkt0"]
-WRONG = np.r_[np.linspace(150, 900, 12), -np.linspace(150, 900, 12)]
-OFFS = np.r_[0.0, WRONG]
-CLASSES = ("jet", "prop", "rotor")
+OFFS = np.r_[0.0, CT.WRONG]
+CLASSES = CT.CLASSES
 # Experimental variants (v2 with another propeller clock search), kept so that results/bench/*_prop.json can be rerun:
 # v2pK: +-K s search per propeller; v2c+K: one constant shift of K s for all propellers, no search.
 for _k in (1, 2, 3, 4):
@@ -45,35 +43,7 @@ for _c in (-3, -2, -1, 1, 2, 3):
 def zs(sp, seg, O, start, cls, version):
     """z at the true clock and at the wrong offsets for one pass under one version (NaN when no window)."""
     CT.use(version)
-    st = CT.SETTINGS[cls]
-    w = CT._window(sp, seg, O, start, st["window"], st.get("half"))
-    out = np.full(len(OFFS), np.nan)
-    if w is None:
-        return out
-    s = sp.blurred(st["blur"]) if st.get("blur") else sp
-    F0, nh = CT.f0_grid(cls, seg.type)
-    sl = np.asarray(st["slack"], float)
-    shifts = (OFFS[:, None] + sl[None, :]).ravel()
-    Z = np.asarray(CT.contrast_z_numba(s, w[0], w[1], F0, nh, -shifts), float)  # slack s = clock -s
-    with np.errstate(all="ignore"):
-        zz = np.nanmax(np.where(np.isfinite(Z), Z, -np.inf), 1).reshape(len(OFFS), len(sl)).max(1)
-        if st.get("halves") is not None:  # the line must be there before AND after closest approach
-            tc = w[0][int(np.argmax(np.abs(np.gradient(w[1]))))]  # fastest Doppler change = closest approach
-            ib = np.argmax(np.where(np.isfinite(Z), Z, -np.inf), 1)  # best f0 per shift
-            ok = np.ones(len(shifts), bool)
-            for m in (w[0] < tc, w[0] >= tc):
-                if m.sum() < 8:
-                    ok[:] = False
-                    break
-                Zh = np.asarray(CT.contrast_z_numba(s, w[0][m], w[1][m], F0, nh, -shifts), float)
-                ok &= Zh[np.arange(len(shifts)), ib] >= st["halves"]
-            zz = np.where(ok.reshape(len(OFFS), len(sl)).any(1), zz, -np.inf)
-        if st.get("slope") is not None:  # the curve must beat a constant-frequency line at the same offset
-            Zf = np.asarray(CT.contrast_z_numba(s, w[0], np.full_like(w[1], np.median(w[1])), F0, nh, -shifts), float)
-            zf = np.nanmax(np.where(np.isfinite(Zf), Zf, -np.inf), 1).reshape(len(OFFS), len(sl)).max(1)
-            zz = np.where(zz - zf >= st["slope"], zz, -np.inf)
-    zz[np.isnan(zz) | (zz == np.inf)] = np.nan  # -inf (slope rule failed) stays: tested, not heard
-    return zz
+    return CT.z_at(sp, seg, O, start, cls, OFFS)
 
 
 def run_hour(job):
@@ -81,13 +51,9 @@ def run_hour(job):
     ds, unit, versions, classes, far = job
     import warnings
     warnings.simplefilter("ignore", RuntimeWarning)
-    if ds == "nyc":
-        vid, k = unit.rsplit("_h", 1)
-        sp, segs, O, start = DS.nyc(vid, int(k))
-    else:
-        sp, segs, O, start = DS.a2o(unit)
+    sp, segs, O, start = DS.load(ds, unit)
     rows = []
-    for seg, sl, th in CT.passes(segs, O, start, float(sp.t[-1]), **(FAR if far else {})):
+    for seg, sl, th in CT.passes(segs, O, start, float(sp.t[-1]), **(CT.FAR if far else {})):
         cls = CT.detector_class(seg.type)
         if cls not in classes:
             continue
@@ -97,13 +63,8 @@ def run_hour(job):
     return rows
 
 
-FAR = dict(close_m=5000.0, slant_max=5000.0, alt_max=3000.0)
-
-
 def jobs_for(ds, versions, classes=CLASSES, far=False):
-    if ds == "nyc":
-        return [("nyc", f"{vid}_h{k}", versions, classes, far) for vid in NYC for k in DS.nyc_hours(vid)]
-    return [("a2o", stem, versions, classes, far) for stem in DS.a2o_hours()]
+    return [(ds, u, versions, classes, far) for u in DS.units(ds)]
 
 
 BANDS = [(0, 1500), (1500, 2500), (2500, 3500), (3500, 5000)]

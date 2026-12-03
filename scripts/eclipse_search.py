@@ -34,32 +34,16 @@ ADSB = ROOT / "data/adsb_20240408_conus_low.parquet"
 OUT = ROOT / "results/eclipse_search"
 C = np.arange(-1200.0, 1200.0 + 1e-6, 0.5)
 HOURS = DS.ECLIPSE_HOURS
-FAR = dict(close_m=5000.0, slant_max=5000.0, alt_max=3000.0)
-
-
-def zrow(sp, seg, O, start, cls, shifts):
-    """z of one pass at each clock shift (no per-aircraft search beyond the class settings of v2)."""
-    st = CT.SETTINGS[cls]
-    w = CT._window(sp, seg, O, start, st["window"], st.get("half"))
-    if w is None:
-        return None
-    s = sp.blurred(st["blur"]) if st.get("blur") else sp
-    F0, nh = CT.f0_grid(cls, seg.type)
-    Z = np.asarray(CT.contrast_z_numba(s, w[0], w[1], F0, nh, -shifts), float)
-    with np.errstate(all="ignore"):
-        return np.nanmax(np.where(np.isfinite(Z), Z, -np.inf), 1)
-
-
 def site(esid):
     import warnings
     warnings.simplefilter("ignore", RuntimeWarning)
     sp, segs, O0, t0 = DS.eclipse(esid)
     # 1. clock
     rows = []
-    for seg, sl, th in CT.passes(segs, O0, t0, float(sp.t[-1]), **FAR):
+    for seg, sl, th in CT.passes(segs, O0, t0, float(sp.t[-1]), **CT.FAR):
         cls = CT.detector_class(seg.type)
         if cls in ("jet", "prop", "rotor"):
-            z = zrow(sp, seg, O0, t0, cls, C)
+            z = CT.z_at(sp, seg, O0, t0, cls, C, rules=False)
             if z is not None:
                 rows.append((cls, z))
     if not rows:
@@ -83,10 +67,10 @@ def site(esid):
     def heard_at(dx, dy):
         O = np.array([dx, dy, 1.5])
         n = np.zeros(len(cl))
-        for seg, sl, th in CT.passes(segs, O, t0 + clock, float(sp.t[-1]), **FAR):
+        for seg, sl, th in CT.passes(segs, O, t0 + clock, float(sp.t[-1]), **CT.FAR):
             c = CT.detector_class(seg.type)
             if c in thr:
-                z = zrow(sp, seg, O, t0, c, cl)
+                z = CT.z_at(sp, seg, O, t0, c, cl, rules=False)
                 if z is not None:
                     n += z > thr[c]
         return n.max()

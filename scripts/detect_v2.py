@@ -20,7 +20,6 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
-import bench_detection as B  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
 from earshot.adsb import icao_description  # noqa: E402
 from earshot import datasets as DS  # noqa: E402
@@ -37,21 +36,17 @@ def hour(job):
     ds, unit, version = job
     import warnings
     warnings.simplefilter("ignore", RuntimeWarning)
-    sys.path.insert(0, str(HERE))
-    if ds == "nyc":
-        vid, k = unit.rsplit("_h", 1)
-        sp, segs, O, start = DS.nyc(vid, int(k))
-    else:
-        sp, segs, O, start = DS.a2o(unit)
+    sp, segs, O, start = DS.load(ds, unit)
     rows = []
-    for seg, sl, th in CT.passes(segs, O, start, float(sp.t[-1]), close_m=5000.0, slant_max=5000.0, alt_max=3000.0):
+    for seg, sl, th in CT.passes(segs, O, start, float(sp.t[-1]), **CT.FAR):
         cls = CT.detector_class(seg.type)
-        if cls not in B.CLASSES:
+        if cls not in CT.CLASSES:
             continue
         i = int(np.argmin(np.linalg.norm(seg.xyz - O, axis=1)))
         j0, j1 = max(i - 3, 0), min(i + 3, len(seg.t) - 1)
         spd = float(np.linalg.norm(seg.xyz[j1, :2] - seg.xyz[j0, :2]) / max(seg.t[j1] - seg.t[j0], 1e-3))
-        z = B.zs(sp, seg, O, start, cls, version)
+        CT.use(version)
+        z = CT.z_at(sp, seg, O, start, cls, np.r_[0.0, CT.WRONG])
         rows.append(dict(dataset=ds, unit=unit, hex=seg.hex, registration=n_number(seg.hex), type=seg.type,
                          icao_description=icao_description(seg.type), cls=cls, slant_m=round(sl), alt_m=round(float(seg.xyz[i, 2] - O[2])),
                          speed_ms=round(spd, 1), th_s=round(th, 1), z=float(z[0]), z_wrong=z[1:].astype(np.float32)))
@@ -65,8 +60,7 @@ def main():
     ap.add_argument("--datasets", default="nyc,a2o")
     ap.add_argument("--procs", type=int, default=4)
     a = ap.parse_args()
-    B.NYC[:] = NYC_ALL  # every nyc20 stream, not only the benchmark's six
-    jobs = [(ds, u, a.version) for ds in a.datasets.split(",") for _, u, *_ in B.jobs_for(ds, [a.version])]
+    jobs = [(ds, u, a.version) for ds in a.datasets.split(",") for u in DS.units(ds, NYC_ALL)]  # every nyc20 stream
     with mp.get_context("fork").Pool(a.procs) as pool:
         rows = sum(pool.map(hour, jobs, chunksize=1), [])
     D = pd.DataFrame(rows)

@@ -168,6 +168,48 @@ def _window(sp, seg, O, start, window, half=None):
     return tw[ok], np.exp(lr[ok])
 
 
+CLASSES = ("jet", "prop", "rotor")  # the classes the contrast test is run on
+WRONG = np.r_[np.linspace(150, 900, 12), -np.linspace(150, 900, 12)]  # wrong clock offsets (s) giving the chance level
+FAR = dict(close_m=5000.0, slant_max=5000.0, alt_max=3000.0)  # passes(): every low pass within 5 km, not only close ones
+
+
+def z_at(sp, seg, O, start, cls, offsets, rules=True):
+    """z of one pass at each clock offset (s; the audio is heard at start + offset), under the current SETTINGS of cls.
+    rules=True: the class's own clock slack around each offset and its halves / slope rules (NaN when no window, -inf
+    when a rule fails: tested, not heard); rules=False: plain z at exactly these offsets (None when no window)."""
+    st = SETTINGS[cls]
+    offsets = np.asarray(offsets, float)
+    w = _window(sp, seg, O, start, st["window"], st.get("half"))
+    if w is None:
+        return np.full(len(offsets), np.nan) if rules else None
+    s = sp.blurred(st["blur"]) if st.get("blur") else sp
+    F0, nh = f0_grid(cls, seg.type)
+    sl = np.asarray(st["slack"], float) if rules else np.zeros(1)
+    shifts = (offsets[:, None] + sl[None, :]).ravel()
+    Z = np.asarray(contrast_z_numba(s, w[0], w[1], F0, nh, -shifts), float)  # slack s = clock -s
+    with np.errstate(all="ignore"):
+        zz = np.nanmax(np.where(np.isfinite(Z), Z, -np.inf), 1).reshape(len(offsets), len(sl)).max(1)
+        if not rules:
+            return zz
+        if st.get("halves") is not None:  # the line must be there before AND after closest approach
+            tc = w[0][int(np.argmax(np.abs(np.gradient(w[1]))))]  # fastest Doppler change = closest approach
+            ib = np.argmax(np.where(np.isfinite(Z), Z, -np.inf), 1)  # best f0 per shift
+            ok = np.ones(len(shifts), bool)
+            for m in (w[0] < tc, w[0] >= tc):
+                if m.sum() < 8:
+                    ok[:] = False
+                    break
+                Zh = np.asarray(contrast_z_numba(s, w[0][m], w[1][m], F0, nh, -shifts), float)
+                ok &= Zh[np.arange(len(shifts)), ib] >= st["halves"]
+            zz = np.where(ok.reshape(len(offsets), len(sl)).any(1), zz, -np.inf)
+        if st.get("slope") is not None:  # the curve must beat a constant-frequency line at the same offset
+            Zf = np.asarray(contrast_z_numba(s, w[0], np.full_like(w[1], np.median(w[1])), F0, nh, -shifts), float)
+            zf = np.nanmax(np.where(np.isfinite(Zf), Zf, -np.inf), 1).reshape(len(offsets), len(sl)).max(1)
+            zz = np.where(zz - zf >= st["slope"], zz, -np.inf)
+    zz[np.isnan(zz) | (zz == np.inf)] = np.nan  # -inf (slope rule failed) stays: tested, not heard
+    return zz
+
+
 def contrast(sp, seg, O, start, cls=None, window=None, slack=None):
     """(z, f0, shift) of the local-contrast test of one pass; NaN if fewer than 8 usable frames. `cls` picks the
     f0 grid and the defaults of `window` and `slack` (SETTINGS)."""

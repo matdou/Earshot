@@ -20,14 +20,13 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
-import eclipse_search as E  # noqa: E402
 from earshot import datasets as DS  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
 
 ROOT = HERE.parent
 OUT = ROOT / "results/eclipse_compare"
+SEARCH = ROOT / "results/eclipse_search"  # scripts/eclipse_search.py
 NEAR = np.arange(-30.0, 30.0 + 1e-6, 0.5)
 WRONG = np.concatenate([-np.linspace(150, 900, 12), np.linspace(150, 900, 12)])
 SITES = "912,921,756,910,917,755"
@@ -35,7 +34,7 @@ PLACES = {}
 
 
 def ours(esid):
-    f = E.OUT / f"site_{esid}_{E.HOURS}h.json"
+    f = SEARCH / f"site_{esid}_{DS.ECLIPSE_HOURS}h.json"
     j = json.load(open(f)) if f.exists() else {}
     if "clock_s" not in j:
         return None
@@ -56,10 +55,10 @@ def site(esid):
     for name, (dx, dy) in pts.items():
         O = np.array([dx, dy, 1.5])
         rows = []
-        for seg, sl, th in CT.passes(segs, O, t0, float(sp.t[-1]), **E.FAR):
+        for seg, sl, th in CT.passes(segs, O, t0, float(sp.t[-1]), **CT.FAR):
             c = CT.detector_class(seg.type)
             if c in ("jet", "prop", "rotor"):
-                z = E.zrow(sp, seg, O, t0, c, shifts)
+                z = CT.z_at(sp, seg, O, t0, c, shifts, rules=False)
                 if z is not None:
                     rows.append((c, z))
         per[name] = rows
@@ -97,7 +96,7 @@ def plot(sites):
         if not f.exists():
             continue
         z = np.load(f)
-        g = E.OUT / f"grid_{esid}.npy"
+        g = SEARCH / f"grid_{esid}.npy"
         if g.exists():
             G = np.load(g)
             step = 6000.0 / (G.shape[0] - 1)

@@ -34,6 +34,8 @@ A2O_CLOCKS = ROOT / "results/a2o_clock/loho_clocks.json"
 ECLIPSE = ROOT / "data/eclipse_pilot"
 ECLIPSE_ADSB = ROOT / "data/adsb_20240408_conus_low.parquet"
 ECLIPSE_HOURS = 4
+# the benchmark's six nyc20 streams (scripts/bench_detection.py)
+NYC_BENCH = ["81zxtE82Eik", "DL7GYms_1Cw", "dpeogq3Rifs", "4x83QGldqrk", "HYJZpGmovAg", "BL8YNqKGkt0"]
 
 
 def decode(path, offset=None, duration=None):
@@ -136,3 +138,38 @@ def eclipse(esid, gt=False):
     lat, lon = float(S.lat), float(S.lon)
     segs = _tracks(ECLIPSE_ADSB, lat, lon, 12.0, start - 3600.0, start + float(sp.t[-1]) + 3600.0)
     return sp, segs, O, start
+
+
+def units(ds, nyc_ids=None):
+    """Units (one hour each) of a dataset: nyc -> "<vid>_h<k>" over nyc_ids (default NYC_BENCH), a2o -> stems."""
+    if ds == "nyc":
+        return [f"{vid}_h{k}" for vid in (nyc_ids or NYC_BENCH) for k in nyc_hours(vid)]
+    if ds == "a2o":
+        return a2o_hours()
+    raise ValueError(ds)
+
+
+def load(ds, unit):
+    """(sp, segs, O, start) of one unit of units(ds)."""
+    if ds == "nyc":
+        vid, k = unit.rsplit("_h", 1)
+        return nyc(vid, int(k))
+    return a2o(unit)
+
+
+def bench_thresholds(version, ds="a2o"):
+    """Per-class z thresholds (5 % false alarm) of a detector version measured by the standard benchmark (close passes,
+    results/bench/detection_*.json without _far): the dataset's own where it has >= 30 passes of the class, else nyc's;
+    inf when neither."""
+    th = {}
+    for f in sorted((ROOT / "results/bench").glob("detection_*.json")):
+        if f.stem.endswith("_far"):
+            continue
+        for k, e in json.load(open(f))["results"].items():
+            if version in e and k.count("/") == 1:
+                d, cls = k.split("/")
+                if d == ds and e["passes"] >= 30:
+                    th[cls] = e[version]["threshold"]
+                elif cls not in th and d == "nyc":
+                    th.setdefault("_nyc_" + cls, e[version]["threshold"])
+    return {c: th.get(c, th.get("_nyc_" + c, np.inf)) for c in CT.CLASSES}

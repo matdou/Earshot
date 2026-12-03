@@ -22,14 +22,13 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
-import eclipse_search as E  # noqa: E402
 from earshot import datasets as DS  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
 
 ROOT = HERE.parent
 OUT = ROOT / "results/eclipse_compare"
+SEARCH = ROOT / "results/eclipse_search"  # scripts/eclipse_search.py
 NEAR = np.arange(-10.0, 10.0 + 1e-6, 0.5)
 WRONG = np.concatenate([-np.linspace(150, 900, 12), np.linspace(150, 900, 12)])
 D = np.arange(-1000.0, 1000.0 + 1e-6, 100.0)
@@ -56,10 +55,10 @@ def row(i):
     for dy in D:
         O = np.array([D[i], dy, 1.5])
         rows = []
-        for seg, sl, th in CT.passes(segs, O, t0, float(sp.t[-1]), **E.FAR):
+        for seg, sl, th in CT.passes(segs, O, t0, float(sp.t[-1]), **CT.FAR):
             c = CT.detector_class(seg.type)
             if c in ("jet", "prop", "rotor"):
-                z = E.zrow(sp, seg, O, t0, c, shifts)
+                z = CT.z_at(sp, seg, O, t0, c, shifts, rules=False)
                 if z is not None:
                     rows.append((c, z.astype(np.float32), th))
         out.append(rows)
@@ -127,7 +126,7 @@ def main():
 
 
 def one(a, esid):
-    G["cache"] = E.DATA / "fine_cache" / str(esid)
+    G["cache"] = DS.ECLIPSE / "fine_cache" / str(esid)
     G["cache"].mkdir(parents=True, exist_ok=True)
     load(esid)
     with mp.get_context("fork").Pool(a.procs) as pool:
@@ -170,7 +169,7 @@ def one(a, esid):
     ax.contour(D, D, H.T, levels=[H.max() - 2.5, H.max() - 1.5], colors=["#f4b400", "#e8432e"], linewidths=1.2)
     ax.plot(0, 0, "o", ms=9, mfc="#7f8c8d", mec="white", label=f"volunteers' point: {int(H[c0, c0])}")
     ax.plot(D[i], D[j], "*", ms=14, mfc="#e8432e", mec="white", label=f"best: {int(H[i, j])} ({D[i]:+.0f}, {D[j]:+.0f} m)")
-    o = E.OUT / f"site_{esid}_{E.HOURS}h.json"
+    o = SEARCH / f"site_{esid}_{DS.ECLIPSE_HOURS}h.json"
     oo = json.load(open(o)) if o.exists() else None
     if oo and max(abs(oo["best_dx_m"]), abs(oo["best_dy_m"])) <= 1000:
         ax.plot(oo["best_dx_m"], oo["best_dy_m"], "o", ms=9, mfc="#f47230", mec="white", label="our coarse search")
