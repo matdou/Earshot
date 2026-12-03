@@ -113,6 +113,16 @@ class Spec:
         self.nf = P.shape[1]
         self._blur = {0: self}
 
+    @classmethod
+    def from_arrays(cls, t, f, P):
+        """A Spec from a stored spectrogram (log power with the per-bin median removed, frames x bins)."""
+        b = object.__new__(cls)
+        b.t, b.f, b.df, b.P = t, f, f[1] - f[0], np.asarray(P, np.float32)
+        b.C = np.concatenate([np.zeros((len(t), 1), np.float32), np.cumsum(b.P, 1, dtype=np.float32)], 1)
+        b.nf = b.P.shape[1]
+        b._blur = {0: b}
+        return b
+
     def blurred(self, sigma):
         """The same spectrogram with a Gaussian blur of `sigma` bins over frequency (cached)."""
         if sigma not in self._blur:

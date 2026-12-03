@@ -206,7 +206,7 @@ and at the fit alike. Per stream most streams sit at -2 to -4 s; three sit at +5
 leave-one-hour-out clocks (16 s step) are off by that much. Related work: AircraftWitness (arXiv 2611.08791) measures how often this kind
 of locating works; this project focuses on the decisions built on it.
 
-Ablation of the local-contrast tonal test (`scripts/youtube_nyc_ablation.py`, `results/youtube_nyc20/ablation_contrast.*`;
+Ablation of the local-contrast tonal test (`scripts/archive/youtube_nyc_ablation.py`, `results/youtube_nyc20/ablation_contrast.*`;
 20 streams, truth, corrected clock; A = local contrast vs best-minus-median over f0, B = slant < max(1500 m, 2 x CPA)
 vs +-40 s, C = clock slack +-4 s vs 0; threshold per stream/class at 5 % false alarm on wrong moments, same max over
 shifts there). Tonal only, heard / null rate (+-2 h) / above chance; passes rotor 700, prop 193, jet 1,855, all 2,775:
@@ -277,7 +277,7 @@ estimate: +100 m east, +89 m north; 299 m from the first guess). Everything at "
 - The Numba contrast kernel misaligned the Doppler ratio when frames fell before the spectrogram at a shift (hour
   starts); fixed and 3x faster (heard count unchanged: 652.4 -> 651.9).
 
-False detections (`scripts/youtube_nyc_falsedet.py`, 20 streams; outputs and example spectrograms stay local). The
+False detections (`scripts/archive/youtube_nyc_falsedet.py`, 20 streams; outputs and example spectrograms stay local). The
 same tonal test and thresholds at wrong hypotheses: truth at +-2 h and at the 8 wrong moments; 1, 3, 8 km from truth
 in 8 directions plus 8 random places (1-8 km), at the right time and at +-2 h (the ADS-B box ends ~10 km out; +-1 day
 is not loaded). Heard rate: truth, right time 786 / 2,732 (28.8 %); truth +-2 h 5.0 %; truth, wrong moments 5.1 %;
@@ -306,24 +306,24 @@ for every typed pass, 26 untyped). Jet detection depends on the engine, not the 
 weak, visible only a few seconds around closest approach and sit inside the engine's broadband noise
 (`results/youtube_nyc20/jetband_81zxtE82Eik.*`). Things that did not help: widening the f0 band to 3,800 Hz alone
 (+1-2 points), three harmonics (worse: 17 % vs 30 % on 81zx; jet lines are not one harmonic series), whitening.
-Tuning (`scripts/youtube_nyc_jettune.py`, `results/youtube_nyc20/jettune.csv`; tuned on 81zx, checked on DL7G and dpeo,
+Tuning (`scripts/archive/youtube_nyc_jettune.py`, `results/youtube_nyc20/jettune.csv`; tuned on 81zx, checked on DL7G and dpeo,
 threshold re-fitted on wrong offsets each time, 5 % false alarm per stream). Share of jets detected, mean of the three
 streams: current (whole distance window, 300-2000 Hz, no blur) 26 %; frames within +-6 s of closest approach only
 36 %; 8 Hz frequency blur only 29 %; band to 3,800 Hz only 28 %; all three 49 % (81zx 51 %, DL7G 47 %, dpeo 48 %).
 Removing one from the best: no short window 33 %, no blur 38 %, band 2000 Hz 45 %. Short window and blur work
 together. An f0 band per aircraft type learned on the other two streams adds +2 to +5 points
-(`scripts/youtube_nyc_jettype.py`, `results/youtube_nyc20/jettype_*`): not worth the extra table, dropped. A window
+(`scripts/archive/youtube_nyc_jettype.py`, `results/youtube_nyc20/jettype_*`): not worth the extra table, dropped. A window
 scaled with the pass, W = k x slant / ground speed (median 9.7 s for these jets), does no better than a fixed one
-(best k = 0.75: 50.6 % vs fixed 8 s 49.8 %, fixed 6 s 49.7 %; `scripts/youtube_nyc_jetwindow.py`,
+(best k = 0.75: 50.6 % vs fixed 8 s 49.8 %, fixed 6 s 49.7 %; `scripts/archive/youtube_nyc_jetwindow.py`,
 `results/youtube_nyc20/jetwindow.csv`): the jets' geometry is too uniform here to tell, so a fixed +-6-8 s is kept.
 Blur: 8-16 Hz are equivalent (49-51 %), 4 Hz is worse (46-47 %); 8 Hz is kept. Retained for jets: +-6 s window,
 8 Hz blur, f0 300-3,800 Hz, one line. Not yet applied to the 20-stream pipeline. Propellers and helicopters
-(`scripts/youtube_nyc_classtune.py`, `results/youtube_nyc20/classtune.csv`; 9 streams, 141 propeller and 381 helicopter
+(`scripts/archive/youtube_nyc_classtune.py`, `results/youtube_nyc20/classtune.csv`; 9 streams, 141 propeller and 381 helicopter
 passes, thresholds pooled over streams): the jet settings do not transfer. Frequency blur hurts both (propellers 77 %
 to 55 % at 8 Hz with their default window, helicopters 63 % to 37 %): their lines are steady and the 6 harmonics or
 3 harmonics already integrate them. A shorter window hurts helicopters (63 % default +-40 s, 60 % at +-20 s, 38 % at
 +-6 s) and helps propellers slightly (77 % default, 84 % at +-12 s without blur, small sample). Kept: jets only.
-Number of harmonics (`scripts/youtube_nyc_harmonics.py`, `results/youtube_nyc20/harmonics.csv`, thresholds re-fitted per
+Number of harmonics (`scripts/archive/youtube_nyc_harmonics.py`, `results/youtube_nyc20/harmonics.csv`, thresholds re-fitted per
 variant): more harmonics detect more. Propellers 1 / 2 / 3 / 6 harmonics: 45 / 67 / 71 / 77 % (6 is the current
 setting). Helicopters: 37 / 54 / 63 / 67 % (3 is the current setting; 6 gains 4.5 points). Taking the best of
 {1, 2, 3, 6} per pass is worse (propellers 58 %, helicopters 50 %): the choice raises the threshold more than it adds

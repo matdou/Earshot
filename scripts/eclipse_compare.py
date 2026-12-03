@@ -13,9 +13,7 @@ Usage: NUMBA_NUM_THREADS=1 python -I scripts/eclipse_compare.py PLACES.json [--s
 import argparse
 import json
 import multiprocessing as mp
-import subprocess
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -26,8 +24,6 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import eclipse_search as E  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
-from earshot.adsb import flights, load_box  # noqa: E402
-from earshot.terrain import elevation  # noqa: E402
 
 ROOT = HERE.parent
 OUT = ROOT / "results/eclipse_compare"
@@ -48,17 +44,7 @@ def ours(esid):
 def site(esid):
     import warnings
     warnings.simplefilter("ignore", RuntimeWarning)
-    S = pd.read_csv(E.DATA / "sites.csv").set_index("esid").loc[esid]
-    wav = sorted((E.DATA / f"ESID_{esid}").glob(f"*_{E.HOURS}h.opus"))[0]
-    x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(wav), "-ac", "1", "-ar", str(CT.FS), "-f", "f32le", "-"],
-                                     capture_output=True, check=True).stdout, np.float32).astype(np.float64)
-    t0 = datetime.strptime(wav.name[:15], "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
-    sp = CT.Spec(x)
-    del x
-    lat, lon = float(S.lat), float(S.lon)
-    lo, hi = t0 - 3600.0, t0 + float(sp.t[-1]) + 3600.0
-    segs = flights(load_box(str(E.ADSB), lat, lon, 12.0, lo, hi), lat, lon, 12.0, lo, hi,
-                   ground_m=float(elevation(lat, lon)), keep=("prop", "rotor", "unknown", "jet"))
+    sp, segs, t0, _ = E.load_eclipse(esid)
     J = PLACES[str(esid)]
     pts = {"volunteers": (0.0, 0.0), "earlier": tuple(J["all"])}
     o = ours(esid)

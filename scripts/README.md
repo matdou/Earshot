@@ -42,32 +42,23 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `a2o_locate.py` | Australian Acoustic Observatory sites with GPS clocks (`results/a2o_locate/`) |
 | `a2o_targeted.py` | A2O site-days picked by ADS-B traffic (`results/a2o_targeted/`) |
 | `youtube_heard.py` | nyc20 batch: more close passes heard, against ±2 h nulls (`results/youtube_nyc20/`) |
-| `youtube_nyc_verify.py` | nyc20 batch: verify (stated clock vs offsets, ±2 h nulls) at the true position with the contrast detector (`earshot/contrast.py`) |
-| `youtube_nyc_jointfit.py` | nyc20 batch: joint position (±600 m, 50 m) + clock (±10 s, 0.5 s) fit per stream and pooled from the contrast z of tonally heard passes (selected at truth, or truth-blind from the old first guess), leave-one-hour-out spread and clocks |
-| `youtube_nyc_falsedet.py` | nyc20 batch: false detections of the contrast test at wrong places (1-8 km) and wrong times (±2 h, random moments), diagnosed causes (other / own aircraft, stationary line, transient, noise) and remedies (stationary / slope / transient vetoes, cross-aircraft exclusion, slack) |
 | `youtube_nyc_confusion.py` | one nyc20 stream: TP / FP / TN / FN of the contrast test against human labels (untracked), per-flight clock slack ±1 s vs ±4 s; negative run = ADS-B +1 h with the camera at the best point of a ±1 km square |
 | `youtube_nyc_clockscan.py` | one nyc20 stream at the true position: one clock for all aircraft (no per-flight slack) scanned over ±3 h; score, best / second best clock, TP / FN / FP / TN at the best clock |
 | `youtube_nyc_jointscan.py` | one nyc20 stream: joint position (±R m) + clock (±W s) search with no per-flight slack, at the right time and +1 h; best / second best and chance |
 | `report_figures.py` | figures and count test of the progress report (drafts/figures/), from saved results |
 | `youtube_nyc_llr.py` | likelihood-ratio score (missed passes count against the claim) vs count of heard, for finding the clock; duration curve of both |
 | `youtube_nyc_llr_check.py` | checks of the likelihood-ratio score: stream-bootstrap CIs, tolerance and reference of the duration curve, calibration of p, empirical threshold vs KL |
-| `youtube_nyc_jetband.py` | one nyc20 stream: jet detection variants (f0 band 300-2000 vs 300-3800 Hz, 3 harmonics, frames within 12 s of closest approach), per ICAO type |
-| `youtube_nyc_jettune.py` | quick tuning of the jet test on cached audio: window x f0 band x frequency blur, thresholds from wrong offsets, per stream |
-| `youtube_nyc_jettype.py` | jet test with an f0 band per aircraft type learned on other streams, vs the wide band |
-| `youtube_nyc_jetwindow.py` | jet window scaled with the pass (k x slant / ground speed) vs fixed windows, and the best frequency blur |
-| `youtube_nyc_classtune.py` | do the jet settings (short window, frequency blur) help propellers and helicopters? thresholds pooled over streams |
-| `youtube_nyc_harmonics.py` | number of harmonics for propellers and helicopters: fixed 1, 2, 3, 6 or the best of them, thresholds re-fitted |
 | `bench_detection.py` | standard detection benchmark (v1 vs v2 of earshot.contrast) on 6 NYC streams and the A2O hours at exact coordinates; `--check` against benchmarks/detection_floor.json |
 | `a2o_raw.py` | raw audio (Opus, 8 kHz) of the cached A2O hours, for the benchmark |
 | `a2o_place.py` | blind placement of each A2O sensor (grid around the public point) with the contrast detector, compared with the exact coordinates |
 | `a2o_clock.py` | clock offset of the A2O recordings (one offset for every aircraft, -10..+10 s), the correction used by the benchmark |
 | `detect_v2.py` | detection table out to 5 km (one row per pass with registration, type, distance, height, speed, z at the true clock and 24 wrong offsets), NYC and A2O |
 | `detection_model.py` | detection model on the 5 km table: P(heard) vs log distance (continuous), height, speed, aircraft type, day; grouped cross-validation; chance rate vs distance |
-| `eclipse_search.py` | Eclipse sites: recorder clock (±20 min) and position (±3 km grid) found from the audio with detector v2 |
+| `eclipse_search.py` | Eclipse sites: recorder clock (±20 min) and position (±3 km grid) found from the audio with detector v2 | `load_eclipse(esid)` (the one loader of every Eclipse script, spectrogram stored next to the audio) and `found_gt(esid)` (place and corrected start) live here. |
+| `eclipse_compare.py` | Eclipse: volunteers' point, earlier joint search and ours judged with detector v2 (clock -30..+30 s) |
+| `eclipse_finegrid.py` | Eclipse: 100 m position grid (±1 km), common thresholds, leave one hour out; writes the found GT (`results/eclipse_compare/found_gt.csv`) |
 | `eclipse_raw.py` | raw audio of the Eclipse sites (first N hours from Zenodo), stored as Opus 8 kHz, one site at a time |
 | `viewer_confusion.py` | viewer data for the confusion runs (positive, or negative at +1 h and best point), reusing an existing viewer's tiles and audio |
-| `youtube_nyc_contrast.py` | nyc20 batch: local-contrast tonal test of every close pass at the true position, thresholds per stream and class, ±2 h nulls (`results/youtube_nyc20/contrast_*`) |
-| `youtube_nyc_ablation.py` | nyc20 batch: the three contrast settings (window, f0 grid, clock slack) switched on one at a time (`ablation_contrast.*`) |
 | `youtube_nyc_shift.py` | nyc20 batch: per-stream clock from the jet residuals on top of the leave-one-hour-out clock (`shift_*`) |
 | `youtube_nyc_truth.py` | nyc20 batch: heard and locate at the first truth estimate (historical, `truth_*`) |
 | `youtube_nyc_jets.py`, `youtube_nyc_diagnose.py` | nyc20 helpers: jet ridge test, position offsets, audio decoding; diagnosis of misses (`diagnosis.json`) |
@@ -90,6 +81,25 @@ it and explain its answers. `common.py` holds what several of them share (test r
 
 ## Archive
 
-`scripts/archive/` is for retired one-off scripts. It is empty for now: every script above is still referenced by
-results or docs and imported by `tests/test_scripts_import.py` (add new scripts to its list). Older removed
-scripts (e.g. `eclipse_split.py`, the unknown-hour search) live in git history (commit `1735228`).
+`scripts/archive/` holds finished one-off studies (listed below). Every script above is imported by
+`tests/test_scripts_import.py` (add new scripts to its list). Older removed scripts (e.g. `eclipse_split.py`, the
+unknown-hour search) live in git history (commit `1735228`).
+
+### Archived scripts
+
+Finished studies whose results are recorded (docs/lab_notebook.md, results/youtube_nyc20/); kept for reference, not
+maintained. They import their neighbours from `scripts/`: to rerun one, move it back to `scripts/`.
+
+| script | what |
+|---|---|
+| `archive/youtube_nyc_verify.py` | nyc20 batch: verify (stated clock vs offsets, ±2 h nulls) at the true position with the contrast detector (`earshot/contrast.py`) |
+| `archive/youtube_nyc_jointfit.py` | nyc20 batch: joint position (±600 m, 50 m) + clock (±10 s, 0.5 s) fit per stream and pooled from the contrast z of tonally heard passes (selected at truth, or truth-blind from the old first guess), leave-one-hour-out spread and clocks |
+| `archive/youtube_nyc_falsedet.py` | nyc20 batch: false detections of the contrast test at wrong places (1-8 km) and wrong times (±2 h, random moments), diagnosed causes (other / own aircraft, stationary line, transient, noise) and remedies (stationary / slope / transient vetoes, cross-aircraft exclusion, slack) |
+| `archive/youtube_nyc_jetband.py` | one nyc20 stream: jet detection variants (f0 band 300-2000 vs 300-3800 Hz, 3 harmonics, frames within 12 s of closest approach), per ICAO type |
+| `archive/youtube_nyc_jettune.py` | quick tuning of the jet test on cached audio: window x f0 band x frequency blur, thresholds from wrong offsets, per stream |
+| `archive/youtube_nyc_jettype.py` | jet test with an f0 band per aircraft type learned on other streams, vs the wide band |
+| `archive/youtube_nyc_jetwindow.py` | jet window scaled with the pass (k x slant / ground speed) vs fixed windows, and the best frequency blur |
+| `archive/youtube_nyc_classtune.py` | do the jet settings (short window, frequency blur) help propellers and helicopters? thresholds pooled over streams |
+| `archive/youtube_nyc_harmonics.py` | number of harmonics for propellers and helicopters: fixed 1, 2, 3, 6 or the best of them, thresholds re-fitted |
+| `archive/youtube_nyc_contrast.py` | nyc20 batch: local-contrast tonal test of every close pass at the true position, thresholds per stream and class, ±2 h nulls (`results/youtube_nyc20/contrast_*`) |
+| `archive/youtube_nyc_ablation.py` | nyc20 batch: the three contrast settings (window, f0 grid, clock slack) switched on one at a time (`ablation_contrast.*`) |

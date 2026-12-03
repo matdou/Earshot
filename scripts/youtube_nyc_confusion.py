@@ -2,7 +2,7 @@
 slack +-1 s and +-4 s.
 
 Positive run: the true camera position at the corrected clock (leave-one-hour-out - per-stream jet residual, as
-youtube_nyc_jointfit). Every close low pass (slant <= 1.5 km, altitude <= 1.5 km) is tested; its label comes from a
+archive/youtube_nyc_jointfit). Every close low pass (slant <= 1.5 km, altitude <= 1.5 km) is tested; its label comes from a
 human annotation file (--labels, json {hex_thvideo: "pos" | "neg" | "unsure"}, untracked, under data/youtube/).
 Unlabelled passes are reported but not scored.
 Negative run: the same audio with the ADS-B one hour later (+3600 s), and the camera placed at the best point of a

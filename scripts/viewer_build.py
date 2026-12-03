@@ -9,7 +9,7 @@ data.json fields:
   flights: list, one per (hex, hour) piece:
     hex, type, cls (rotor/prop/jet/unknown), callsign (null: not in the ADS-B parquet), hour,
     clock_s (stream clock used: video t -> UTC = t_start + t + clock_s: leave-one-hour-out clock - stream jet shift),
-    z (z_contrast of contrast_passes.csv, scripts/youtube_nyc_contrast.py), thr (its per-stream/class threshold),
+    z (z_contrast of contrast_passes.csv, scripts/archive/youtube_nyc_contrast.py), thr (its per-stream/class threshold),
     slant_m, alt_m, th_video_s (predicted CPA heard time, video s), f0_hz (contrast best f0, null if none),
     best_shift_s (contrast best clock slack, s; the curve is already drawn shifted by it),
     heard (z_contrast > thr; tonal only), loud_mid (broadband rise; not counted as heard), cause (diagnosed cause of a

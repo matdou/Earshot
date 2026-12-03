@@ -37,6 +37,35 @@ HOURS = 4  # use <start>_<HOURS>h.opus when scripts/eclipse_raw.py has fetched i
 FAR = dict(close_m=5000.0, slant_max=5000.0, alt_max=3000.0)
 
 
+def load_eclipse(esid, gt=False):
+    """One Eclipse site, for every Eclipse script: (sp, segs, t0, wav name). sp = the contrast spectrogram of the
+    <start>_<HOURS>h.opus audio, stored as float16 next to it (<start>_<HOURS>h_spec.npz: decoding 4 h of Opus takes about
+    a minute, loading the stored spectrogram about a second); segs = ADS-B tracks around the volunteers' point; t0 =
+    the file name's start, or with gt=True the corrected start of found_gt() (then O = found_gt()[:2])."""
+    import subprocess
+    S = pd.read_csv(DATA / "sites.csv").set_index("esid").loc[esid]
+    wav = sorted((DATA / f"ESID_{esid}").glob(f"*_{HOURS}h.opus"))[0]
+    cache = wav.with_name(wav.stem + "_spec.npz")
+    if cache.exists():
+        z = np.load(cache)
+        sp = CT.Spec.from_arrays(z["t"], z["f"], z["P"])
+    else:
+        x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(wav), "-ac", "1", "-ar", str(CT.FS), "-f", "f32le", "-"],
+                                         capture_output=True, check=True).stdout, np.float32).astype(np.float64)
+        sp = CT.Spec(x)
+        del x
+        np.savez(cache, t=sp.t, f=sp.f, P=sp.P.astype(np.float16))
+        sp = CT.Spec.from_arrays(sp.t, sp.f, sp.P.astype(np.float16))  # the same values as when loaded from the cache
+    t0 = datetime.strptime(wav.name[:15], "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
+    if gt:
+        t0 = found_gt(esid)[2]
+    lat, lon = float(S.lat), float(S.lon)
+    lo, hi = t0 - 3600.0, t0 + float(sp.t[-1]) + 3600.0
+    segs = flights(load_box(str(ADSB), lat, lon, 12.0, lo, hi), lat, lon, 12.0, lo, hi,
+                   ground_m=float(elevation(lat, lon)), keep=("prop", "rotor", "unknown", "jet"))
+    return sp, segs, t0, wav.name
+
+
 def found_gt(esid):
     """The place and recording start found from the audio for an Eclipse site (results/eclipse_compare/found_gt.csv,
     written by scripts/eclipse_finegrid.py): (dx_m, dy_m, start) with start the corrected UTC start of the recording
@@ -70,24 +99,20 @@ def site(esid):
     warnings.simplefilter("ignore", RuntimeWarning)
     import soundfile as sf
     from scipy.signal import resample_poly
-    S = pd.read_csv(DATA / "sites.csv").set_index("esid").loc[esid]
-    long = sorted((DATA / f"ESID_{esid}").glob(f"*_{HOURS}h.opus"))
-    if long:  # scripts/eclipse_raw.py: Opus at 8 kHz
-        import subprocess
-        wav = long[0]
-        x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(wav), "-ac", "1", "-ar", str(CT.FS), "-f", "f32le", "-"],
-                                         capture_output=True, check=True).stdout, np.float32).astype(np.float64)
-    else:
+    if sorted((DATA / f"ESID_{esid}").glob(f"*_{HOURS}h.opus")):
+        sp, segs, t0, _ = load_eclipse(esid)
+    else:  # the cached hour only (before scripts/eclipse_raw.py)
+        import soundfile as sf
+        from scipy.signal import resample_poly
+        S = pd.read_csv(DATA / "sites.csv").set_index("esid").loc[esid]
         wav = sorted((DATA / f"ESID_{esid}").glob("*_1h.wav"))[0]
         x, fs = sf.read(str(wav), dtype="float32")
-        x = resample_poly(x if x.ndim == 1 else x.mean(1), CT.FS, fs).astype(np.float64)
-    t0 = datetime.strptime(wav.name[:15], "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
-    sp = CT.Spec(x)
-    del x
-    lat, lon = float(S.lat), float(S.lon)
-    lo, hi = t0 - 3600.0, t0 + float(sp.t[-1]) + 3600.0
-    segs = flights(load_box(str(ADSB), lat, lon, 12.0, lo, hi), lat, lon, 12.0, lo, hi,
-                   ground_m=float(elevation(lat, lon)), keep=("prop", "rotor", "unknown", "jet"))
+        sp = CT.Spec(resample_poly(x if x.ndim == 1 else x.mean(1), CT.FS, fs).astype(np.float64))
+        t0 = datetime.strptime(wav.name[:15], "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
+        lat, lon = float(S.lat), float(S.lon)
+        lo, hi = t0 - 3600.0, t0 + float(sp.t[-1]) + 3600.0
+        segs = flights(load_box(str(ADSB), lat, lon, 12.0, lo, hi), lat, lon, 12.0, lo, hi,
+                       ground_m=float(elevation(lat, lon)), keep=("prop", "rotor", "unknown", "jet"))
     O0 = np.array([0.0, 0.0, 1.5])
     # 1. clock
     rows = []
