@@ -14,7 +14,7 @@ SCRIPTS = ["common", "fetch_adsblol_day", "extract_adsblol", "fetch_eclipse_audi
            "locate_eval", "rank_live_cams",
            "a2o_raw", "bench_detection", "report_figures", "viewer_confusion", "youtube_nyc_classtune", "youtube_nyc_clockscan",
            "youtube_nyc_confusion", "youtube_nyc_harmonics", "youtube_nyc_jetband", "youtube_nyc_jettune", "youtube_nyc_jettype",
-           "youtube_nyc_jetwindow", "youtube_nyc_jointscan", "youtube_nyc_llr", "youtube_nyc_llr_check", "youtube_nyc_llr_decision", "a2o_place", "a2o_clock", "detect_v2", "detection_model", "eclipse_search", "eclipse_raw", "eclipse_compare"]
+           "youtube_nyc_jetwindow", "youtube_nyc_jointscan", "youtube_nyc_llr", "youtube_nyc_llr_check", "youtube_nyc_llr_decision", "a2o_place", "a2o_clock", "detect_v2", "detection_model", "eclipse_search", "eclipse_raw", "eclipse_compare", "eclipse_finegrid"]
 
 
 def test_list_is_complete():
