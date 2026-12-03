@@ -32,6 +32,7 @@ DATA = ROOT / "data/eclipse_pilot"
 ADSB = ROOT / "data/adsb_20240408_conus_low.parquet"
 OUT = ROOT / "results/eclipse_search"
 C = np.arange(-1200.0, 1200.0 + 1e-6, 0.5)
+HOURS = 4  # use <start>_<HOURS>h.opus when scripts/eclipse_raw.py has fetched it, else the cached hour
 FAR = dict(close_m=5000.0, slant_max=5000.0, alt_max=3000.0)
 
 
@@ -54,14 +55,21 @@ def site(esid):
     import soundfile as sf
     from scipy.signal import resample_poly
     S = pd.read_csv(DATA / "sites.csv").set_index("esid").loc[esid]
-    wav = sorted((DATA / f"ESID_{esid}").glob("*_1h.wav"))[0]
-    x, fs = sf.read(str(wav), dtype="float32")
-    x = resample_poly(x if x.ndim == 1 else x.mean(1), CT.FS, fs).astype(np.float64)
+    long = sorted((DATA / f"ESID_{esid}").glob(f"*_{HOURS}h.opus"))
+    if long:  # scripts/eclipse_raw.py: Opus at 8 kHz
+        import subprocess
+        wav = long[0]
+        x = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(wav), "-ac", "1", "-ar", str(CT.FS), "-f", "f32le", "-"],
+                                         capture_output=True, check=True).stdout, np.float32).astype(np.float64)
+    else:
+        wav = sorted((DATA / f"ESID_{esid}").glob("*_1h.wav"))[0]
+        x, fs = sf.read(str(wav), dtype="float32")
+        x = resample_poly(x if x.ndim == 1 else x.mean(1), CT.FS, fs).astype(np.float64)
     t0 = datetime.strptime(wav.name[:15], "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
     sp = CT.Spec(x)
     del x
     lat, lon = float(S.lat), float(S.lon)
-    lo, hi = t0 - 3600.0, t0 + 2 * 3600.0
+    lo, hi = t0 - 3600.0, t0 + float(sp.t[-1]) + 3600.0
     segs = flights(load_box(str(ADSB), lat, lon, 12.0, lo, hi), lat, lon, 12.0, lo, hi,
                    ground_m=float(elevation(lat, lon)), keep=("prop", "rotor", "unknown", "jet"))
     O0 = np.array([0.0, 0.0, 1.5])
@@ -117,14 +125,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--sites", default="")
+    ap.add_argument("--long", action="store_true", help=f"only sites with {HOURS} h of audio fetched")
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
-    have = sorted(int(p.parent.name.split("_")[1]) for p in DATA.glob("ESID_*/*_1h.wav"))
+    have = sorted(int(p.parent.name.split("_")[1]) for p in DATA.glob(f"ESID_*/*_{HOURS}h.opus" if a.long else "ESID_*/*_1h.wav"))
     sites = [int(s) for s in a.sites.split(",") if s] or have
     with mp.get_context("fork").Pool(a.procs) as pool:
         res = pool.map(site, sites, chunksize=1)
     D = pd.DataFrame(res)
-    D.to_csv(OUT / "per_site.csv", index=False)
+    D.to_csv(OUT / f"per_site_{HOURS}h.csv" if a.long else OUT / "per_site.csv", index=False)
     print(D.to_string(index=False))
 
 
