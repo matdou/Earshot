@@ -104,7 +104,7 @@ def plot(sites):
     D = pd.read_csv(OUT / "summary.csv")
     col = {"volunteers": "#7f8c8d", "earlier": "#257de0", "ours": "#f47230"}
     lab = {"volunteers": "volunteers' point", "earlier": "earlier search (joint, props)", "ours": "ours (v2)"}
-    fig, axs = plt.subplots(len(sites), 2, figsize=(10, 3.1 * len(sites)), gridspec_kw=dict(width_ratios=[1, 1.5]))
+    fig, axs = plt.subplots(len(sites), 2, figsize=(10, 3.1 * len(sites)), gridspec_kw=dict(width_ratios=[1, 1.5]), squeeze=False)
     for (axm, axc), esid in zip(axs, sites):
         f = OUT / f"curves_{esid}.npz"
         if not f.exists():
