@@ -62,6 +62,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `a2o_place.py` | blind placement of each A2O sensor (grid around the public point) with the contrast detector, compared with the exact coordinates |
 | `a2o_clock.py` | clock offset of the A2O recordings (one offset for every aircraft, -10..+10 s), the correction used by the benchmark |
 | `detect_v2.py` | detection table out to 5 km (one row per pass with registration, type, distance, height, speed, z at the true clock and 24 wrong offsets), NYC and A2O |
+| `detection_model.py` | detection model on the 5 km table: P(heard) vs log distance (continuous), height, speed, aircraft type, day; grouped cross-validation; chance rate vs distance |
 | `viewer_confusion.py` | viewer data for the confusion runs (positive, or negative at +1 h and best point), reusing an existing viewer's tiles and audio |
 | `youtube_nyc_contrast.py` | nyc20 batch: local-contrast tonal test of every close pass at the true position, thresholds per stream and class, ±2 h nulls (`results/youtube_nyc20/contrast_*`) |
 | `youtube_nyc_ablation.py` | nyc20 batch: the three contrast settings (window, f0 grid, clock slack) switched on one at a time (`ablation_contrast.*`) |
