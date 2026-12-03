@@ -79,7 +79,7 @@ def found_gt_row(esid, H, Cb):
     clock = float(np.median(Cb[big]))
     st = datetime.fromtimestamp(G.get("t0", 0.0) + clock, timezone.utc)
     return dict(esid=esid, dx_m=round(float(X[big].mean())), dy_m=round(float(Y[big].mean())),
-                start_utc=st.strftime("%Y-%m-%d %H:%M:%S.%f")[:-5] + " UTC", file_start=G.get("wav", "")[:15], clock_s=clock, pos_sd_east_m=round(float(X[big].std())),
+                start_utc=st.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3] + " UTC", file_start=G.get("wav", "")[:15], clock_s=clock, pos_sd_east_m=round(float(X[big].std())),
                 pos_sd_north_m=round(float(Y[big].std())),
                 clock_range_s=f"{Cb[big].min():+.1f}..{Cb[big].max():+.1f}", heard=int(np.median(H[big])),
                 heard_volunteers_point=int(H[c0, c0]), cells=int(big.sum()),

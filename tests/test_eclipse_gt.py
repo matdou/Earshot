@@ -20,7 +20,7 @@ def test_found_gt_reads_start(tmp_path, monkeypatch):
     import eclipse_search as E
     (tmp_path / "results/eclipse_compare").mkdir(parents=True)
     (tmp_path / "results/eclipse_compare/found_gt.csv").write_text(
-        "esid,dx_m,dy_m,start_utc,file_start,clock_s\n757,100,-275,2024-04-08 18:11:50.7 UTC,20240408_181154,-3.25\n")
+        "esid,dx_m,dy_m,start_utc,file_start,clock_s\n757,100,-275,2024-04-08 18:11:50.750 UTC,20240408_181154,-3.25\n")
     monkeypatch.setattr(E, "ROOT", tmp_path)
     dx, dy, st = E.found_gt(757)
     assert (dx, dy) == (100.0, -275.0)
