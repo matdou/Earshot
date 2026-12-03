@@ -8,10 +8,12 @@ Usage: python -I scripts/eclipse_raw.py [--hours 4] [--sites 175,231]
 import argparse
 import io
 import json
+import struct
 import subprocess
 import sys
 import urllib.request
 import zipfile
+import zlib
 from pathlib import Path
 
 import pandas as pd
@@ -31,7 +33,6 @@ def fetch(row, hours):
     out = d / f"{name[:-4]}_{hours}h.opus"
     if out.exists():
         return "cached"
-    wav = d / f"{name[:-4]}_{hours}h_tmp.wav"
     rid = int(row["zenodo_record_id"])
     day = f"{name[:4]}_{name[4:6]}_{name[6:8]}"
     with urllib.request.urlopen(urllib.request.Request(f"https://zenodo.org/api/records/{rid}", headers=F.UA), timeout=60) as r:
@@ -41,11 +42,31 @@ def fetch(row, hours):
         size = int(r.headers["Content-Length"])
     with zipfile.ZipFile(io.BufferedReader(F.HttpRangeFile(url, size), buffer_size=65536)) as zf:
         zi = [z for z in zf.infolist() if z.filename.endswith(name) and z.file_size > 1_000_000][0]
-        got = F.extract_wav_excerpt(url, size, zi, wav, max_seconds=hours * 3600)
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(wav), "-ac", "1", "-ar", "8000", "-c:a", "libopus", "-b:a", "32k",
-                    str(out)], check=True)
-    wav.unlink()
-    return f"fetched {got / 3600:.2f} h"
+    # stream the entry: range request read in 1 MB chunks, inflated on the fly, PCM piped to ffmpeg (no WAV on disk)
+    want = 48000 * 2 * hours * 3600
+    req = urllib.request.Request(url, headers={"Range": f"bytes={zi.header_offset}-{zi.header_offset + zi.compress_size + 1024}", **F.UA})
+    tmp = out.with_suffix(".part.opus")
+    ff = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", "48000", "-ac", "1", "-i", "pipe:0", "-ar", "8000",
+                           "-c:a", "libopus", "-b:a", "32k", str(tmp)], stdin=subprocess.PIPE)
+    got, dec = 0, (zlib.decompressobj(-15) if zi.compress_type else None)
+    with urllib.request.urlopen(req, timeout=60) as r:
+        head = r.read(4096)  # ZIP local file header: 30 bytes + file name + extra field
+        fl, el = struct.unpack("<HH", head[26:30])
+        chunk, first = head[30 + fl + el:], True
+        while got < want and chunk:
+            raw = dec.decompress(chunk) if dec else chunk
+            if first and raw:
+                k = raw.find(b"data")  # skip the WAV header
+                raw, first = (raw[k + 8:] if k >= 0 else raw[44:]), False
+            raw = raw[:want - got]
+            ff.stdin.write(raw)
+            got += len(raw)
+            chunk = r.read(1 << 20)
+    ff.stdin.close()
+    if ff.wait() != 0:
+        raise RuntimeError("ffmpeg failed")
+    tmp.rename(out)
+    return f"fetched {got / 96000 / 3600:.2f} h"
 
 
 def main():
