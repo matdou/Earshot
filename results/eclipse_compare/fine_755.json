@@ -1,0 +1,33 @@
+{
+ "esid": 755,
+ "grid_m": 100,
+ "half_m": 1000,
+ "thresholds": {
+  "jet": 9.157660484313965,
+  "prop": 15.890448570251465,
+  "rotor": 18.661054611206055
+ },
+ "best_dx_m": -500.0,
+ "best_dy_m": 200.0,
+ "heard_best": 26,
+ "clock_best_s": 0.0,
+ "heard_volunteers": 23,
+ "within1_east": [
+  -500.0,
+  500.0
+ ],
+ "within1_north": [
+  100.0,
+  700.0
+ ],
+ "within2_east": [
+  -500.0,
+  500.0
+ ],
+ "within2_north": [
+  0.0,
+  900.0
+ ],
+ "points_within1": 18,
+ "points_within2": 42
+}
