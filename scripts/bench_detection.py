@@ -40,10 +40,6 @@ CLASSES = ("jet", "prop", "rotor")
 # v2pK: +-K s search per propeller; v2c+K: one constant shift of K s for all propellers, no search.
 for _k in (1, 2, 3, 4):
     CT.VERSIONS[f"v2p{_k}"] = {**CT.SETTINGS_V2, "prop": {**CT.SETTINGS_V2["prop"], "slack": np.arange(-_k, _k + 1e-6, 0.5)}}
-# v4: v2 + the line must be present on both sides of closest approach (z >= HALF_MIN before and after, at the best
-# f0 of the whole window), propellers and helicopters only
-HALF_MIN = 2.0
-CT.VERSIONS["v4"] = {**CT.SETTINGS_V2, **{k: {**CT.SETTINGS_V2[k], "halves": HALF_MIN} for k in ("prop", "rotor")}}
 for _c in (-3, -2, -1, 1, 2, 3):
     CT.VERSIONS[f"v2c{_c:+d}"] = {**CT.SETTINGS_V2, "prop": {**CT.SETTINGS_V2["prop"], "slack": np.array([float(_c)])}}
 

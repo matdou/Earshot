@@ -17,7 +17,8 @@ no per-aircraft clock slack (one clock per recording) except propellers (unchang
 aircraft's ADS-B timing varies from one aircraft to the next, results/bench/); jets: frames within +-6 s of closest approach, 8 Hz (2 bins)
 Gaussian blur of the log spectrogram over frequency, one line, f0 300-3800 Hz; props: distance window (frames with
 slant < max(1500 m, 2 x CPA slant)), blade pass (earshot.adsb.blade_pass_range) +-15 %, 6 harmonics (unknown type:
-40-300 Hz); rotors: fixed +-40 s window around closest approach, 60-800 Hz, 6 harmonics; others: distance window,
+40-300 Hz), the line required on both sides of closest approach (z >= 2 before and after, at the best f0; rejects
+matches of a steady line on the flat part of a far pass); rotors: fixed +-40 s window around closest approach, 60-800 Hz, 6 harmonics; others: distance window,
 60-800 Hz, 3 harmonics. VERSION "v1" (nyc20 ablation, scripts/youtube_nyc_ablation.py) keeps the earlier settings:
 slack -4..+4 s for all classes, jets on the distance window, 300-2000 Hz, no blur, rotors 3 harmonics.
 """
@@ -48,7 +49,7 @@ SETTINGS_V1 = {
 NO_SLACK = np.array([0.0])
 SETTINGS_V2 = {
     "jet": dict(window="cpa", half=6.0, slack=NO_SLACK, blur=2, f0=(300.0, 3800.0), nh=1),
-    "prop": dict(window="distance", slack=SLACK, blur=0, f0="blade", nh=6),
+    "prop": dict(window="distance", slack=SLACK, blur=0, f0="blade", nh=6, halves=2.0),
     "rotor": dict(window="fixed", slack=NO_SLACK, blur=0, f0=(60.0, 800.0), nh=6),
     "other": dict(window="distance", slack=NO_SLACK, blur=0, f0=(60.0, 800.0), nh=3),
 }
@@ -173,6 +174,18 @@ def contrast(sp, seg, O, start, cls=None, window=None, slack=None):
     F0, nh = f0_grid(cls, seg.type)
     zfun = contrast_z_numba if ENGINE == "numba" else contrast_z_numpy
     Z = zfun(sp, tw, r, F0, nh, np.asarray(slack, float))
+    if st.get("halves") is not None:  # the line must be there before AND after closest approach
+        Z = np.asarray(Z, float)
+        tc = tw[int(np.argmax(np.abs(np.gradient(r))))]  # fastest Doppler change = closest approach
+        ib = np.argmax(np.where(np.isfinite(Z), Z, -np.inf), 1)
+        ok = np.ones(len(slack), bool)
+        for m in (tw < tc, tw >= tc):
+            if m.sum() < 8:
+                ok[:] = False
+                break
+            Zh = np.asarray(zfun(sp, tw[m], r[m], F0, nh, np.asarray(slack, float)), float)
+            ok &= Zh[np.arange(len(slack)), ib] >= st["halves"]
+        Z = np.where(ok[:, None], Z, np.nan)
     if st.get("slope") is not None:
         Zf = zfun(sp, tw, np.full_like(r, np.median(r)), F0, nh, np.asarray(slack, float))
         Z = np.where(Z - np.nanmax(Zf) >= st["slope"], Z, np.nan)
