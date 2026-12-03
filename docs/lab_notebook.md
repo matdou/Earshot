@@ -342,6 +342,13 @@ recording beats per site). Propeller search +-2 / +-3 / +-4 s: A2O 72.8 / 73.8 /
 them. Blind placement of the A2O sensors (`scripts/a2o_place.py`, grid around the public point): median 668 m from
 the exact point against 157 m for the public point; only Samford (20+ passes heard) puts the exact point at the
 maximum (`results/a2o_place/`): too few aircraft per sensor elsewhere.
+Far passes (to 5 km, `bench_detection.py --far`): A2O propellers stay detected at about 66 % out to 5 km; by eye some
+are real (a Saab 340 at 3.8 km, all harmonics on the curve), others only match a steady line on the flat part of the
+curve. The Doppler-slope rule (curve must beat a flat line by 1 in z, candidate v3) kills jets (NYC 27.7 % -> 0 %) and
+leaves those far matches. Requiring the line on both sides of closest approach (z >= 2 before and after, candidate
+v4) helps propellers (near +3..+6 points, A2O beyond 2.5 km -5..-7) but costs NYC helicopters 5 points: adopted for
+propellers only. Final benchmark (thresholds now count passes rejected by a rule as tested, not heard): NYC jets
+19.5 -> 44.8 %, helicopters 70.4 -> 76.7 %, propellers NYC 73.4 % (=), A2O 77.7 -> 79.6 %; PASSED.
 
 ## Limits
 

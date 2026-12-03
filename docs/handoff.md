@@ -26,7 +26,7 @@ of ORCS E4200 (count, timing and choice models, A/B tests, bandits).
   `physics`, `terrain`, `score.predict_curve`).
 - Contrast detector v2: one clock per recording (no per-aircraft offset) except propellers (+-4 s, as v1); jets:
   frames within +-6 s of closest approach, 8 Hz frequency blur, f0 300-3800 Hz, one line; helicopters: +-40 s,
-  6 harmonics; propellers: unchanged.
+  6 harmonics; propellers: as v1 plus the line required on both sides of closest approach.
 - `scripts/`: evaluations and studies, one per results folder. `scripts/viewer_build.py` + `scripts/viewer/`:
   HTML viewer (rolling spectrogram, Doppler curves, map, audio) of one stream.
 
@@ -35,8 +35,8 @@ of ORCS E4200 (count, timing and choice models, A/B tests, bandits).
 and 113 A2O hours at exact sensor positions (raw audio: `scripts/a2o_raw.py`; A2O clocks per recording, leave one
 hour out: `scripts/a2o_clock.py`). Share of close low passes detected per dataset and class at 5 % false alarm, v1
 vs v2; FAIL if a class (>= 30 passes) loses more than 2 points or NYC jets fall under 40 %
-(`benchmarks/detection_floor.json`). Current: NYC jets 17.7 % -> 43.0 %, NYC helicopters 66.9 % -> 73.5 %,
-propellers unchanged (NYC 70.2 %, A2O 76.7 %); PASSED (`results/bench/detection_v1_v2_jet_prop_rotor.json`).
+(`benchmarks/detection_floor.json`). Current: NYC jets 19.5 % -> 44.8 %, NYC helicopters 70.4 % -> 76.7 %,
+propellers 73.4 % (NYC, unchanged) and 77.7 % -> 79.6 % (A2O); PASSED (`results/bench/detection_v1_v2_jet_prop_rotor.json`).
 
 ## Numbers (current)
 - Rendered recordings: 3 % false claims supported (9 of 300); verify 10 of 10; locate 10 of 10 at the true start
