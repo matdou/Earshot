@@ -1,0 +1,132 @@
+"""Eclipse Soundscapes sites: find the recorder's clock and position from the audio, with contrast detector v2.
+
+Per site (data/eclipse_pilot/sites.csv, the hour of raw audio <ESID>/<start>_1h.wav, ADS-B data/adsb_20240408_conus_
+low.parquet): the volunteers' coordinates may be km off and the clock unchecked.
+1. Clock: at the volunteers' position, every close low pass (within 5 km) is tested at clock offsets -1200..+1200 s
+   (0.5 s); threshold per class = 95th percentile of z at offsets more than 300 s from the best; score(c) = passes
+   heard. Best offset, and the best offset at least 60 s away (for the margin).
+2. Position: at the best clock (+-5 s, 0.5 s), a grid of +-3 km (250 m) around the volunteers' point; score = passes
+   heard (thresholds of step 1). Best point, its distance from the volunteers' point, ties within 1.
+Output: results/eclipse_search/per_site.csv, clock_<esid>.csv (offsets in s, positions as m east/north of the
+volunteers' point; no coordinates).
+Usage: NUMBA_NUM_THREADS=1 python -I scripts/eclipse_search.py [--procs 4] [--sites 175,231]
+"""
+import argparse
+import multiprocessing as mp
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
+from earshot import contrast as CT  # noqa: E402
+from earshot.adsb import flights, load_box  # noqa: E402
+from earshot.terrain import elevation  # noqa: E402
+
+ROOT = HERE.parent
+DATA = ROOT / "data/eclipse_pilot"
+ADSB = ROOT / "data/adsb_20240408_conus_low.parquet"
+OUT = ROOT / "results/eclipse_search"
+C = np.arange(-1200.0, 1200.0 + 1e-6, 0.5)
+FAR = dict(close_m=5000.0, slant_max=5000.0, alt_max=3000.0)
+
+
+def zrow(sp, seg, O, start, cls, shifts):
+    """z of one pass at each clock shift (no per-aircraft search beyond the class settings of v2)."""
+    st = CT.SETTINGS[cls]
+    w = CT._window(sp, seg, O, start, st["window"], st.get("half"))
+    if w is None:
+        return None
+    s = sp.blurred(st["blur"]) if st.get("blur") else sp
+    F0, nh = CT.f0_grid(cls, seg.type)
+    Z = np.asarray(CT.contrast_z_numba(s, w[0], w[1], F0, nh, -shifts), float)
+    with np.errstate(all="ignore"):
+        return np.nanmax(np.where(np.isfinite(Z), Z, -np.inf), 1)
+
+
+def site(esid):
+    import warnings
+    warnings.simplefilter("ignore", RuntimeWarning)
+    import soundfile as sf
+    from scipy.signal import resample_poly
+    S = pd.read_csv(DATA / "sites.csv").set_index("esid").loc[esid]
+    wav = sorted((DATA / f"ESID_{esid}").glob("*_1h.wav"))[0]
+    x, fs = sf.read(str(wav), dtype="float32")
+    x = resample_poly(x if x.ndim == 1 else x.mean(1), CT.FS, fs).astype(np.float64)
+    t0 = datetime.strptime(wav.name[:15], "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc).timestamp()
+    sp = CT.Spec(x)
+    del x
+    lat, lon = float(S.lat), float(S.lon)
+    lo, hi = t0 - 3600.0, t0 + 2 * 3600.0
+    segs = flights(load_box(str(ADSB), lat, lon, 12.0, lo, hi), lat, lon, 12.0, lo, hi,
+                   ground_m=float(elevation(lat, lon)), keep=("prop", "rotor", "unknown", "jet"))
+    O0 = np.array([0.0, 0.0, 1.5])
+    # 1. clock
+    rows = []
+    for seg, sl, th in CT.passes(segs, O0, t0, float(sp.t[-1]), **FAR):
+        cls = CT.detector_class(seg.type)
+        if cls in ("jet", "prop", "rotor"):
+            z = zrow(sp, seg, O0, t0, cls, C)
+            if z is not None:
+                rows.append((cls, z))
+    if not rows:
+        return dict(esid=esid, passes=0)
+    Z = np.array([z for _, z in rows])
+    cls = np.array([c for c, _ in rows])
+    best0 = np.zeros(len(C))
+    thr = {}
+    for it in range(2):  # thresholds from offsets far from the current best clock
+        cb = C[int(np.argmax(best0))] if it else 0.0
+        far = np.abs(C - cb) > 300
+        thr = {c: float(np.nanpercentile(Z[cls == c][:, far][np.isfinite(Z[cls == c][:, far])], 95)) for c in set(cls)}
+        best0 = sum((Z[cls == c] > thr[c]).sum(0) for c in thr)
+    ib = int(np.argmax(best0))
+    away = np.abs(C - C[ib]) >= 60
+    pd.DataFrame({"offset_s": C, "heard": best0}).to_csv(OUT / f"clock_{esid}.csv", index=False)
+    clock = float(C[ib])
+    # 2. position at the best clock (+-5 s)
+    d = np.arange(-3000.0, 3000.0 + 1e-6, 250.0)
+    cl = np.arange(-5.0, 5.0 + 1e-6, 0.5) + clock
+    G = np.zeros((len(d), len(d)))
+    for i, dx in enumerate(d):
+        for j, dy in enumerate(d):
+            O = np.array([dx, dy, 1.5])
+            n = np.zeros(len(cl))
+            for seg, sl, th in CT.passes(segs, O, t0 + clock, float(sp.t[-1]), **FAR):
+                c = CT.detector_class(seg.type)
+                if c in thr:
+                    z = zrow(sp, seg, O, t0, c, cl)
+                    if z is not None:
+                        n += z > thr[c]
+            G[i, j] = n.max()
+    i, j = np.unravel_index(int(np.argmax(G)), G.shape)
+    np.save(OUT / f"grid_{esid}.npy", G)
+    out = dict(esid=esid, passes=len(rows), clock_s=clock, heard_at_clock=int(best0[ib]), best_60s_away=int(best0[away].max()),
+               heard_at_0=int(best0[int(np.argmin(np.abs(C)))]), best_dx_m=float(d[i]), best_dy_m=float(d[j]),
+               best_dist_m=round(float(np.hypot(d[i], d[j]))), heard_best_point=int(G.max()),
+               heard_volunteer_point=int(G[len(d) // 2, len(d) // 2]), ties_within_1=int((G >= G.max() - 1).sum()))
+    print(out, flush=True)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--procs", type=int, default=4)
+    ap.add_argument("--sites", default="")
+    a = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    have = sorted(int(p.parent.name.split("_")[1]) for p in DATA.glob("ESID_*/*_1h.wav"))
+    sites = [int(s) for s in a.sites.split(",") if s] or have
+    with mp.get_context("fork").Pool(a.procs) as pool:
+        res = pool.map(site, sites, chunksize=1)
+    D = pd.DataFrame(res)
+    D.to_csv(OUT / "per_site.csv", index=False)
+    print(D.to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
