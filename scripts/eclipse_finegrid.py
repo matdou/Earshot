@@ -49,7 +49,7 @@ def load(esid):
     lo, hi = t0 - 3600.0, t0 + float(sp.t[-1]) + 3600.0
     segs = flights(load_box(str(E.ADSB), lat, lon, 12.0, lo, hi), lat, lon, 12.0, lo, hi,
                    ground_m=float(elevation(lat, lon)), keep=("prop", "rotor", "unknown", "jet"))
-    G.update(sp=sp, segs=segs, t0=t0)
+    G.update(sp=sp, segs=segs, t0=t0, wav=wav.name)
 
 
 def row(i):
@@ -86,8 +86,11 @@ def found_gt_row(esid, H, Cb):
     big = lab == 1 + int(np.argmax(ndimage.sum(m, lab, range(1, n + 1))))
     X, Y = np.meshgrid(D, D, indexing="ij")
     c0 = len(D) // 2
-    return dict(esid=esid, dx_m=round(float(X[big].mean())), dy_m=round(float(Y[big].mean())), pos_sd_east_m=round(float(X[big].std())),
-                pos_sd_north_m=round(float(Y[big].std())), clock_s=float(np.median(Cb[big])),
+    clock = float(np.median(Cb[big]))
+    st = datetime.fromtimestamp(G["t0"] + clock, timezone.utc)
+    return dict(esid=esid, dx_m=round(float(X[big].mean())), dy_m=round(float(Y[big].mean())),
+                start_utc=st.strftime("%Y-%m-%d %H:%M:%S.%f")[:-5] + " UTC", file_start=G["wav"][:15], clock_s=clock, pos_sd_east_m=round(float(X[big].std())),
+                pos_sd_north_m=round(float(Y[big].std())),
                 clock_range_s=f"{Cb[big].min():+.1f}..{Cb[big].max():+.1f}", heard=int(np.median(H[big])),
                 heard_volunteers_point=int(H[c0, c0]), cells=int(big.sum()),
                 method="centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",

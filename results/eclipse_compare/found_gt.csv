@@ -1,6 +1,7 @@
-esid,dx_m,dy_m,pos_sd_east_m,pos_sd_north_m,clock_s,clock_range_s,heard,heard_volunteers_point,method,source,cells
-755,-167,244,67,107,0.0,-3.5..+1.5,25,23,"centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",results/eclipse_compare/fine_755.json,9.0
-757,100,-275,71,43,-3.25,-4.0..-1.5,17,15,"centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",results/eclipse_compare/fine_757.json,4.0
-786,306,34,524,498,-8.5,-10.0..+7.5,8,8,"centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",results/eclipse_compare/fine_786.json,233.0
-912,128,168,236,380,-3.0,-6.0..+5.0,12,12,"centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",results/eclipse_compare/fine_912.json,74.0
-921,30,30,203,203,-0.5,-4.5..+2.5,27,26,"centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",results/eclipse_compare/fine_921.json,20.0
+esid,dx_m,dy_m,start_utc,file_start,clock_s,pos_sd_east_m,pos_sd_north_m,clock_range_s,heard,heard_volunteers_point,method,source,cells
+755,-167,244,2024-04-08 13:58:04.0 UTC,20240408_135804,0.0,67,107,-3.5..+1.5,25,23,"centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",results/eclipse_compare/fine_755.json,9.0
+756,-218,212,2024-04-08 18:21:36.0 UTC,20240408_182138,-2.0,142,123,-3.5..-1.0,18,18,"centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",results/eclipse_compare/fine_756.json,17.0
+757,100,-275,2024-04-08 18:11:50.7 UTC,20240408_181154,-3.25,71,43,-4.0..-1.5,17,15,"centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",results/eclipse_compare/fine_757.json,4.0
+786,306,34,2024-04-08 17:41:17.5 UTC,20240408_174126,-8.5,524,498,-10.0..+7.5,8,8,"centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",results/eclipse_compare/fine_786.json,233.0
+912,128,168,2024-04-08 15:06:00.0 UTC,20240408_150603,-3.0,236,380,-6.0..+5.0,12,12,"centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",results/eclipse_compare/fine_912.json,74.0
+921,30,30,2024-04-08 18:08:48.5 UTC,20240408_180849,-0.5,203,203,-4.5..+2.5,27,26,"centre of the main region within 1 pass of the best, 100 m grid +-1 km; clock = median of its best clock offsets",results/eclipse_compare/fine_921.json,20.0
