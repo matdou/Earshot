@@ -67,7 +67,7 @@ def main():
     ap.add_argument("--procs", type=int, default=4)
     a = ap.parse_args()
     B.NYC[:] = NYC_ALL  # every nyc20 stream, not only the benchmark's six
-    jobs = [(ds, u, a.version) for ds in a.datasets.split(",") for _, u, _, _ in B.jobs_for(ds, [a.version])]
+    jobs = [(ds, u, a.version) for ds in a.datasets.split(",") for _, u, *_ in B.jobs_for(ds, [a.version])]
     with mp.get_context("fork").Pool(a.procs) as pool:
         rows = sum(pool.map(hour, jobs, chunksize=1), [])
     D = pd.DataFrame(rows)
