@@ -9,6 +9,6 @@
   pos_sd_* is the spread of that region. Read it with `found_gt(esid)` in scripts/eclipse_search.py. Sites: 755, 756, 757, 786, 912, 921.
 
 Leave one hour out (fine_<esid>.json): the place found from 3 hours did not beat the volunteers' point on the 4th
-hour at any of the 6 sites (held-out passes heard: place <= volunteers' point in 20 of 24 hours), and the per-hour
+hour at any of the 6 sites (held-out passes heard: place <= volunteers' point in 23 of 24 hours), and the per-hour
 places scatter by 170-520 m. So dx_m, dy_m = 0 (the volunteers' point); the audio's place is kept as audio_dx_m,
 audio_dy_m for reference. The clocks (start_utc) are kept: they are far above chance at every site.
