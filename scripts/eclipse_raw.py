@@ -36,25 +36,37 @@ def fetch(row, hours):
     rid = int(row["zenodo_record_id"])
     day = f"{name[:4]}_{name[4:6]}_{name[6:8]}"
     with urllib.request.urlopen(urllib.request.Request(f"https://zenodo.org/api/records/{rid}", headers=F.UA), timeout=60) as r:
-        keys = [f["key"] for f in json.load(r)["files"] if f["key"].endswith(".zip")]
-    # pilot sites: one ZIP per day (..._<YYYY_MM_DD>.zip); later records: one ESID_<id>.zip for the whole deployment
-    key = ([k for k in keys if k.endswith(f"_{day}.zip")] or [k for k in keys if k == f"ESID_{esid}.zip"])[0]
-    url = f"https://zenodo.org/api/records/{rid}/files/{key}/content"
-    with urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers=F.UA), timeout=60) as r:
-        size = int(r.headers["Content-Length"])
-    with zipfile.ZipFile(io.BufferedReader(F.HttpRangeFile(url, size), buffer_size=65536)) as zf:
-        zi = [z for z in zf.infolist() if z.filename.endswith(name) and z.file_size > 1_000_000][0]
-    # stream the entry: range request read in 1 MB chunks, inflated on the fly, PCM piped to ffmpeg (no WAV on disk)
+        allkeys = [f["key"] for f in json.load(r)["files"]]
+    keys = [k for k in allkeys if k.endswith(".zip")]
+    # pilot sites: one ZIP per day (..._<YYYY_MM_DD>.zip); later records: one ESID_<id>.zip (or ESID_<0id>.zip) for the
+    # whole deployment; some records hold the WAV files themselves, unzipped
+    zkey = ([k for k in keys if k.endswith(f"_{day}.zip")] or [k for k in keys if k in (f"ESID_{esid}.zip", f"ESID_{esid:03d}.zip")])
     want = 48000 * 2 * hours * 3600
-    req = urllib.request.Request(url, headers={"Range": f"bytes={zi.header_offset}-{zi.header_offset + zi.compress_size + 1024}", **F.UA})
     tmp = out.with_suffix(".part.opus")
     ff = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", "48000", "-ac", "1", "-i", "pipe:0", "-ar", "8000",
                            "-c:a", "libopus", "-b:a", "32k", str(tmp)], stdin=subprocess.PIPE)
-    got, dec = 0, (zlib.decompressobj(-15) if zi.compress_type else None)
+    got = 0
+    if zkey:
+        url = f"https://zenodo.org/api/records/{rid}/files/{zkey[0]}/content"
+        with urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers=F.UA), timeout=60) as r:
+            size = int(r.headers["Content-Length"])
+        with zipfile.ZipFile(io.BufferedReader(F.HttpRangeFile(url, size), buffer_size=65536)) as zf:
+            zi = [z for z in zf.infolist() if z.filename.endswith(name) and z.file_size > 1_000_000][0]
+        # stream the entry: range request read in 1 MB chunks, inflated on the fly, PCM piped to ffmpeg (no WAV on disk)
+        req = urllib.request.Request(url, headers={"Range": f"bytes={zi.header_offset}-{zi.header_offset + zi.compress_size + 1024}", **F.UA})
+        dec = zlib.decompressobj(-15) if zi.compress_type else None
+    elif name in allkeys:
+        url = f"https://zenodo.org/api/records/{rid}/files/{name}/content"
+        req = urllib.request.Request(url, headers={"Range": f"bytes=0-{want + 65536}", **F.UA})
+        dec = None
+    else:
+        raise RuntimeError(f"no ZIP and no {name} in record {rid}")
     with urllib.request.urlopen(req, timeout=60) as r:
-        head = r.read(4096)  # ZIP local file header: 30 bytes + file name + extra field
-        fl, el = struct.unpack("<HH", head[26:30])
-        chunk, first = head[30 + fl + el:], True
+        head = r.read(4096)
+        if zkey:  # ZIP local file header: 30 bytes + file name + extra field
+            fl, el = struct.unpack("<HH", head[26:30])
+            head = head[30 + fl + el:]
+        chunk, first = head, True
         while got < want and chunk:
             raw = dec.decompress(chunk) if dec else chunk
             if first and raw:
