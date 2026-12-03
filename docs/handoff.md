@@ -20,16 +20,18 @@ of ORCS E4200 (count, timing and choice models, A/B tests, bandits).
 
 ## Code
 - `earshot/`: `locate.py` (the score; `detector="legacy" | "contrast"`), `contrast.py` (local-contrast tonal
-  test, Numba kernel + numpy reference; per-class settings, `contrast.use("v1" | "v2")`, default v2),
+  test, Numba kernel + numpy reference; per-class settings, `contrast.use("v1" | "v2")`, default v2; `z_at` = z of one pass at given clock offsets, `FAR` / `WRONG` / `CLASSES`),
   `evidence.py` (likelihood ratios, fitted laws), `kernel.py`, `numba_grid.py` (compiled loops), `cli.py`,
   `nnumber.py` (US registration from the ICAO address), `datasets.py` (one loader per real dataset, `nyc`, `a2o`,
   `eclipse`, all returning spectrogram, tracks, microphone, true start; ground-truth clocks in committed tables:
-  `results/youtube_nyc20/clocks.csv`, `results/a2o_clock/loho_clocks.json`, `results/eclipse_compare/found_gt.csv`), and the inputs (`audio`, `loudness`, `adsb`, `traffic`,
+  `results/youtube_nyc20/clocks.csv`, `results/a2o_clock/loho_clocks.json`, `results/eclipse_compare/found_gt.csv`; `units` / `load` / `bench_thresholds` for the benchmark scripts),
+  `adsblol.py` (stream a day of the adsb.lol archive into a parquet), and the inputs (`audio`, `loudness`, `adsb`, `traffic`,
   `physics`, `terrain`, `score.predict_curve`).
 - Contrast detector v2: one clock per recording (no per-aircraft offset) except propellers (+-4 s, as v1); jets:
   frames within +-6 s of closest approach, 8 Hz frequency blur, f0 300-3800 Hz, one line; helicopters: +-40 s,
   6 harmonics; propellers: as v1 plus the line required on both sides of closest approach.
-- `scripts/`: evaluations and studies, one per results folder. `scripts/viewer_build.py` + `scripts/viewer/`:
+- `scripts/`: evaluations and studies, one per results folder; `scripts/archive/`: finished studies and the old
+  detector's NYC chain (still importable, not maintained). `scripts/archive/viewer_build.py` + `scripts/viewer/`:
   HTML viewer (rolling spectrogram, Doppler curves, map, audio) of one stream.
 
 ## Detection benchmark (run it before changing the detector)

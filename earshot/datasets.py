@@ -5,7 +5,7 @@
   start  UTC start of the audio (Unix s) on the ADS-B clock: the clock used as ground truth
 
 nyc      one hour of a nyc20 stream (one public railcam in New York): known position, clock found from the audio,
-         frozen per hour in results/youtube_nyc20/clocks.csv (scripts/youtube_nyc_clocks.py).
+         frozen per hour in results/youtube_nyc20/clocks.csv (scripts/archive/youtube_nyc_clocks.py).
 a2o      one A2O hour at the exact sensor position (data/a2o/sites_exact.json, untracked), GPS clock corrected per
          recording, leave one hour out (results/a2o_clock/loho_clocks.json).
 eclipse  one Eclipse Soundscapes site, 4 h: the volunteers' point; with gt=True the corrected start of

@@ -19,7 +19,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[1])]  # scripts/, repo root
 import youtube_eval as Y  # noqa: E402
 import youtube_heard as H  # noqa: E402
 import youtube_nyc_diagnose as N  # noqa: E402
@@ -28,7 +28,7 @@ import youtube_nyc_shift as S  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
 from earshot.nnumber import n_number  # noqa: E402
 
-ROOT = HERE.parent
+ROOT = HERE.parents[1]
 BANDS = {"300-2000": (CT.grid(300.0, 2000.0), 1), "300-3800": (CT.grid(300.0, 3800.0), 1),
          "h3_100-1300": (CT.grid(100.0, 1300.0), 3),
          "short12_300-3800": (CT.grid(300.0, 3800.0), 1)}  # (f0 grid, harmonics); short12: frames within 12 s of CPA

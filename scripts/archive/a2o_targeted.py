@@ -40,7 +40,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[1])]  # scripts/, repo root
 import a2o_locate as A  # noqa: E402
 from youtube_eval import rank_at, release_parts, stream_extract  # noqa: E402
 from earshot.adsb import flights  # noqa: E402

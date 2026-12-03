@@ -14,8 +14,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "scripts"), str(ROOT)]
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "scripts/archive"), str(ROOT / "scripts"), str(ROOT)]
 import viewer_build as V  # noqa: E402
 import youtube_eval as Y  # noqa: E402
 import youtube_heard as H  # noqa: E402

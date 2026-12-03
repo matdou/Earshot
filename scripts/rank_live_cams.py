@@ -4,7 +4,7 @@ Inputs (local only, never in git): data/youtube/vr_live.txt (first line a summar
 stream) and data/youtube/vr_cams.json (town-level camera positions estimated from the title, with the time zone;
 "lat": null for an unknown or ambiguous town).
 
-Per adsb.lol day: the globe_history archive is streamed (scripts/youtube_eval.py, no tarball on disk; a copy left by
+Per adsb.lol day: the globe_history archive is streamed (earshot/adsblol.py, no tarball on disk; a copy left by
 fetch_adsblol_day.py in data/adsblol_<year> is read instead) into a temporary low-altitude extraction that is deleted
 once counted. Per camera and local day: passes of props and helicopters (engine_class prop or rotor) within 3 km /
 5 km horizontally of the camera, below MAX_AGL_M above its ground, between 7:00 and 19:00 local time; a pass is one
@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 from earshot.adsb import flights, load_box  # noqa: E402
 from earshot.terrain import elevation  # noqa: E402
-from youtube_eval import release_parts, stream_extract  # noqa: E402
+from earshot.adsblol import release_parts, stream_extract  # noqa: E402
 
 YT = ROOT / "data/youtube"
 CAMS = YT / "vr_cams.json"

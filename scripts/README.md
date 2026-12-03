@@ -36,19 +36,10 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `real_flybys.py` | real recordings: found or not, distance and type of every aircraft tested at the placed sites (data of the detection model) |
 | `detection_models.py` | binary choice, model selection on the real flybys (`results/detection_models/`): rendered law, constant, logit ladder (log r, altitude, elevation, speed, type groups with Firth, interaction, extra columns), probit / cloglog / capped forms, chance mixture, site random intercept, beta site ceiling, 2 site classes; log-lik, AIC, BIC, LRT, leave-one-site-out log-lik and Brier, calibration, site bootstrap of the choice. Rerun when `flybys.csv` grows. `fit` is imported by `ab_detection_law.py` |
 | `triage_model.py` | which site-hours confirm, from ADS-B traffic: logit ladder with site-clustered SEs, leave-one-site-out log-loss and AUC, failure decomposition, decision curve (`results/triage/`) |
-| `youtube_eval.py` | finished YouTube webcam streams: keep/drop, ADS-B days streamed from adsb.lol, audio QC, clock scan + verify against ±2 h nulls, locate in the position's uncertainty box, close passes heard (tonal and loudness) (`results/youtube_eval/`); `--batch nyc20`: 20 streams of one New York camera, first 10 h each (`results/youtube_nyc20/`); `rotor`: helicopter / broadband tests (`earshot/rotor.py`: band-level rise and blade-passage modulation at the predicted closest approach, threshold = 5 % chance at random times) with heard and ±2 h null rates, clock scan and locate |
+| `youtube_data.py` | YouTube webcam streams, data steps: keep/drop each stream (`select`), its ADS-B days streamed from adsb.lol (`fetch`, `earshot/adsblol.py`); the files `earshot.datasets.nyc` reads |
 | `ab_detection_law.py` | A/B test of the detection law (rendered vs refitted on real flybys) on Eclipse sites and rendered cases (`results/ab_law*/`) |
 | `site_failures.py` | why whole Eclipse sites fail: clock, box size, background (`results/site_failures/`) |
 | `a2o_locate.py` | Australian Acoustic Observatory sites with GPS clocks (`results/a2o_locate/`) |
-| `a2o_targeted.py` | A2O site-days picked by ADS-B traffic (`results/a2o_targeted/`) |
-| `youtube_heard.py` | nyc20 batch: more close passes heard, against ±2 h nulls (`results/youtube_nyc20/`) |
-| `youtube_nyc_confusion.py` | one nyc20 stream: TP / FP / TN / FN of the contrast test against human labels (untracked), per-flight clock slack ±1 s vs ±4 s; negative run = ADS-B +1 h with the camera at the best point of a ±1 km square |
-| `youtube_nyc_clockscan.py` | one nyc20 stream at the true position: one clock for all aircraft (no per-flight slack) scanned over ±3 h; score, best / second best clock, TP / FN / FP / TN at the best clock |
-| `youtube_nyc_clocks.py` | freezes the nyc20 ground-truth clock per hour (stream start + leave-one-hour-out clock - jet residual + zero-offset clock scan) into `results/youtube_nyc20/clocks.csv`, read by `earshot.datasets.nyc` |
-| `youtube_nyc_jointscan.py` | one nyc20 stream: joint position (±R m) + clock (±W s) search with no per-flight slack, at the right time and +1 h; best / second best and chance |
-| `report_figures.py` | figures and count test of the progress report (drafts/figures/), from saved results |
-| `youtube_nyc_llr.py` | likelihood-ratio score (missed passes count against the claim) vs count of heard, for finding the clock; duration curve of both |
-| `youtube_nyc_llr_check.py` | checks of the likelihood-ratio score: stream-bootstrap CIs, tolerance and reference of the duration curve, calibration of p, empirical threshold vs KL |
 | `bench_detection.py` | standard detection benchmark (v1 vs v2 of earshot.contrast) on 6 NYC streams and the A2O hours at exact coordinates; `--check` against benchmarks/detection_floor.json |
 | `a2o_raw.py` | raw audio (Opus, 8 kHz) of the cached A2O hours, for the benchmark |
 | `a2o_place.py` | blind placement of each A2O sensor (grid around the public point) with the contrast detector, compared with the exact coordinates |
@@ -59,11 +50,6 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `eclipse_compare.py` | Eclipse: volunteers' point, earlier joint search and ours judged with detector v2 (clock -30..+30 s) |
 | `eclipse_finegrid.py` | Eclipse: 100 m position grid (±1 km), common thresholds, leave one hour out; writes the found GT (`results/eclipse_compare/found_gt.csv`) |
 | `eclipse_raw.py` | raw audio of the Eclipse sites (first N hours from Zenodo), stored as Opus 8 kHz, one site at a time |
-| `viewer_confusion.py` | viewer data for the confusion runs (positive, or negative at +1 h and best point), reusing an existing viewer's tiles and audio |
-| `youtube_nyc_shift.py` | nyc20 batch: per-stream clock from the jet residuals on top of the leave-one-hour-out clock (`shift_*`) |
-| `youtube_nyc_truth.py` | nyc20 batch: heard and locate at the first truth estimate (historical, `truth_*`) |
-| `youtube_nyc_jets.py`, `youtube_nyc_diagnose.py` | nyc20 helpers: jet ridge test, position offsets, audio decoding; diagnosis of misses (`diagnosis.json`) |
-| `viewer_build.py` | builds the HTML viewer (rolling spectrogram, Doppler curves, map, audio) of one stream from a contrast passes CSV (`viewer/index.html`) |
 | `locate_eval.py` | the `locate` command on the rendered cases: true start, and a wrong start that must give "no match" |
 
 ## 5. Figures and explanations
@@ -89,7 +75,9 @@ unknown-hour search) live in git history (commit `1735228`).
 ### Archived scripts
 
 Finished studies whose results are recorded (docs/lab_notebook.md, results/youtube_nyc20/); kept for reference, not
-maintained. They import their neighbours from `scripts/`: to rerun one, move it back to `scripts/`.
+maintained, but they still import and run in place (`python -I scripts/archive/<name>.py`; tests/test_scripts_import.py
+checks the imports). The NYC chain (`youtube_heard` → `youtube_nyc_diagnose` → `jets` → `shift` → …) is the old detector's
+evaluation of the nyc20 streams; its result used by v2, the per-hour clocks, is frozen in `results/youtube_nyc20/clocks.csv`.
 
 | script | what |
 |---|---|
@@ -104,3 +92,19 @@ maintained. They import their neighbours from `scripts/`: to rerun one, move it 
 | `archive/youtube_nyc_harmonics.py` | number of harmonics for propellers and helicopters: fixed 1, 2, 3, 6 or the best of them, thresholds re-fitted |
 | `archive/youtube_nyc_contrast.py` | nyc20 batch: local-contrast tonal test of every close pass at the true position, thresholds per stream and class, ±2 h nulls (`results/youtube_nyc20/contrast_*`) |
 | `archive/youtube_nyc_ablation.py` | nyc20 batch: the three contrast settings (window, f0 grid, clock slack) switched on one at a time (`ablation_contrast.*`) |
+| `archive/youtube_eval.py` | old detector on finished YouTube webcam streams (select / fetch now in `youtube_data.py`): audio QC, clock scan + verify against ±2 h nulls, locate in the position's uncertainty box, close passes heard (tonal and loudness) (`results/youtube_eval/`); `--batch nyc20`: 20 streams of one New York camera, first 10 h each (`results/youtube_nyc20/`); `rotor`: helicopter / broadband tests (`earshot/rotor.py`: band-level rise and blade-passage modulation at the predicted closest approach, threshold = 5 % chance at random times) with heard and ±2 h null rates, clock scan and locate |
+| `archive/a2o_targeted.py` | A2O site-days picked by ADS-B traffic (`results/a2o_targeted/`) |
+| `archive/youtube_heard.py` | nyc20 batch: more close passes heard, against ±2 h nulls (`results/youtube_nyc20/`) |
+| `archive/youtube_nyc_confusion.py` | one nyc20 stream: TP / FP / TN / FN of the contrast test against human labels (untracked), per-flight clock slack ±1 s vs ±4 s; negative run = ADS-B +1 h with the camera at the best point of a ±1 km square |
+| `archive/youtube_nyc_clockscan.py` | one nyc20 stream at the true position: one clock for all aircraft (no per-flight slack) scanned over ±3 h; score, best / second best clock, TP / FN / FP / TN at the best clock |
+| `archive/youtube_nyc_clocks.py` | freezes the nyc20 ground-truth clock per hour (stream start + leave-one-hour-out clock - jet residual + zero-offset clock scan) into `results/youtube_nyc20/clocks.csv`, read by `earshot.datasets.nyc` |
+| `archive/youtube_nyc_jointscan.py` | one nyc20 stream: joint position (±R m) + clock (±W s) search with no per-flight slack, at the right time and +1 h; best / second best and chance |
+| `archive/report_figures.py` | figures and count test of the progress report (drafts/figures/), from saved results |
+| `archive/youtube_nyc_llr.py` | likelihood-ratio score (missed passes count against the claim) vs count of heard, for finding the clock; duration curve of both |
+| `archive/youtube_nyc_llr_check.py` | checks of the likelihood-ratio score: stream-bootstrap CIs, tolerance and reference of the duration curve, calibration of p, empirical threshold vs KL |
+| `archive/youtube_nyc_llr_decision.py` | decision rule of the likelihood-ratio score, checked out of sample per window of d hours |
+| `archive/viewer_confusion.py` | viewer data for the confusion runs (positive, or negative at +1 h and best point), reusing an existing viewer's tiles and audio |
+| `archive/youtube_nyc_shift.py` | nyc20 batch: per-stream clock from the jet residuals on top of the leave-one-hour-out clock (`shift_*`) |
+| `archive/youtube_nyc_truth.py` | nyc20 batch: heard and locate at the first truth estimate (historical, `truth_*`) |
+| `archive/youtube_nyc_jets.py`, `archive/youtube_nyc_diagnose.py` | nyc20 helpers: jet ridge test, position offsets, audio decoding; diagnosis of misses (`diagnosis.json`) |
+| `archive/viewer_build.py` | builds the HTML viewer (rolling spectrogram, Doppler curves, map, audio) of one stream from a contrast passes CSV (`viewer/index.html`) |

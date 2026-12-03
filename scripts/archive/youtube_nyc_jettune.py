@@ -22,7 +22,7 @@ from scipy import ndimage
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[1])]  # scripts/, repo root
 import youtube_eval as Y  # noqa: E402
 import youtube_heard as H  # noqa: E402
 import youtube_nyc_diagnose as N  # noqa: E402
@@ -30,7 +30,7 @@ import youtube_nyc_jets as J  # noqa: E402
 import youtube_nyc_shift as S  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
 
-ROOT = HERE.parent
+ROOT = HERE.parents[1]
 WINDOWS = ["full", 20.0, 12.0, 6.0]
 BANDS = {"2000": CT.grid(300.0, 2000.0), "3800": CT.grid(300.0, 3800.0)}
 BLURS = [0, 2]

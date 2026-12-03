@@ -16,7 +16,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[1])]  # scripts/, repo root
 import youtube_eval as Y  # noqa: E402
 import youtube_heard as H  # noqa: E402
 import youtube_nyc_diagnose as N  # noqa: E402
@@ -25,7 +25,7 @@ import youtube_nyc_shift as S  # noqa: E402
 import youtube_nyc_jettune as T  # noqa: E402
 from earshot import contrast as CT  # noqa: E402
 
-ROOT = HERE.parent
+ROOT = HERE.parents[1]
 WINS = [("fixed", 4.0), ("fixed", 6.0), ("fixed", 8.0), ("tau", 0.2), ("tau", 0.35), ("tau", 0.5), ("tau", 0.75)]
 BLURS = [1, 2, 3, 4]
 F0 = CT.grid(300.0, 3800.0)

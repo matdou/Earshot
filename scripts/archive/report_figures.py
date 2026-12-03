@@ -17,7 +17,7 @@ from scipy import optimize, special, stats
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 R, OUT = ROOT / "results/youtube_nyc20", ROOT / "drafts/figures"
 COL = {"jet": "#257de0", "prop": "#f47230", "rotor": "#00b894"}
 INK, MUTED = "#191919", "#9c9c9c"
@@ -39,7 +39,7 @@ def one_clock_passes():
     """(class, slant km, detected) at each stream's clock and at wrong clocks (> 120 s), one clock per stream, no
     per-aircraft offset (clock scans of youtube_nyc_clockscan)."""
     import sys
-    sys.path[:0] = [str(ROOT / "scripts"), str(ROOT)]
+    sys.path[:0] = [str(ROOT / "scripts/archive"), str(ROOT / "scripts"), str(ROOT)]
     import youtube_eval as Yv
     import youtube_nyc_llr as Ml
     Yv.configure("nyc20")
@@ -207,7 +207,7 @@ def identified():
     """One row per close low pass at the true clock with the aircraft's identifiers: ICAO address, US registration
     (computed from the address), ICAO type designator, ICAO description (L2J = landplane, 2 engines, jet...), class."""
     import sys
-    sys.path[:0] = [str(ROOT / "scripts"), str(ROOT)]
+    sys.path[:0] = [str(ROOT / "scripts/archive"), str(ROOT / "scripts"), str(ROOT)]
     import youtube_eval as Yv
     from earshot.nnumber import n_number
     D = pd.read_csv(R / "contrast_passes_loho1.csv")

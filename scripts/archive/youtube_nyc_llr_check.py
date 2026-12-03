@@ -19,11 +19,11 @@ from scipy import special
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE.parent), str(HERE.parents[1])]  # scripts/, repo root
 import youtube_eval as Y  # noqa: E402
 import youtube_nyc_llr as M  # noqa: E402
 
-ROOT = HERE.parent
+ROOT = HERE.parents[1]
 
 
 def main():

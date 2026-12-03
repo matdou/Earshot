@@ -20,8 +20,8 @@ data.json fields:
 import argparse, json, shutil, sys
 from pathlib import Path
 import numpy as np, pandas as pd
-ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "scripts"), str(ROOT)]
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "scripts/archive"), str(ROOT / "scripts"), str(ROOT)]
 import youtube_eval as Y, youtube_heard as H, youtube_nyc_diagnose as N, youtube_nyc_jets as J  # noqa: E402
 from earshot import locate as L  # noqa: E402
 from earshot.adsb import engine_class_8643  # noqa: E402
