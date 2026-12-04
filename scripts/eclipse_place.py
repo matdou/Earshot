@@ -7,7 +7,8 @@ kept as `count`; on the 14 pilot sites the count threw most of the information a
 2026-12-04 before the 18 newer sites were scored). No weights, no fitted model.
 Test (Jules' rule, as scripts/eclipse_joint.py): leave one hour out: best cell of the other hours, ranked in the
 left-out hour's map (p_mid, ties half); hour confirmed when p_mid <= 0.05, site placed when >= 3 of its 4 hours are.
-Clock centre per site: results/eclipse_compare/fine_place_<esid>.json clock_center_s (clear clock-scan peak, else 0).
+Clock per site: scripts/eclipse_search.py --clock-only (passes heard at the volunteers' point vs clock offset, +-20 min):
+the peak if it beats every clock >= 60 s away by >= 3 passes, else 0 s.
 Output: results/eclipse_v2/place_<version>_<esid>.json, place_<version>_summary.csv (offsets in m, no coordinates);
 rows cached in data/eclipse_pilot/place_cache/<version>_<esid>/.
 Usage: NUMBA_NUM_THREADS=1 python -I scripts/eclipse_place.py [--sites 755,921] [--procs 4] [--version v2.1]
@@ -30,7 +31,7 @@ from earshot import contrast as CT  # noqa: E402
 from earshot import datasets as DS  # noqa: E402
 
 OUT = ROOT / "results/eclipse_v2"
-CLOCKS = ROOT / "results/eclipse_compare"
+CLOCKS = ROOT / "results/eclipse_search"
 HALF, STEP = 3000.0, 250.0
 D = np.arange(-HALF, HALF + 1e-6, STEP)
 SHIFTS = np.r_[0.0, CT.WRONG]
@@ -39,8 +40,12 @@ G = {}
 
 
 def clock_centre(esid):
-    f = CLOCKS / f"fine_place_{esid}.json"
-    return float(json.load(open(f))["clock_center_s"]) if f.exists() else 0.0
+    f = CLOCKS / f"clock_{esid}.csv"
+    if not f.exists():
+        return 0.0
+    d = pd.read_csv(f).set_index("offset_s").heard
+    b = float(d.idxmax())
+    return b if d.max() - d[np.abs(d.index - b) >= 60].max() >= 3 else 0.0
 
 
 def row(i):
