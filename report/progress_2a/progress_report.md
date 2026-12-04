@@ -178,7 +178,7 @@ third, against 27 minutes for a first flyby at a random place.
 ![](figures/fig_waiting.png){width=100%}
 
 *Figure 3. Probability of no close flyby yet (left) and of fewer than 3 (right), over 600 place-days: Kaplan–Meier
-and the fitted exponential, Weibull and Pareto II models.*
+(black: all places; grey: busiest quarter) and the fitted exponential, Weibull, Pareto II and Weibull-gamma models.*
 
 ![](figures/fig_counts3.png){width=100%}
 
