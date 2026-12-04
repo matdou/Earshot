@@ -89,11 +89,11 @@ def cliplength():
     Ls = [int(k.split()[0]) for k in J]
     fig, ax = plt.subplots(figsize=(5.2, 3.4))
     for ds in ("nyc", "a2o"):
-        for n, ls, off in (("hinge", "-", -0.03), ("sum_z", "--", 0.03)):
+        for n, ls, off in (("sum_z", "-", 0.0),):
             v = np.array([J[f"{L} min"][ds][n] for L in Ls])
             x = np.array(Ls) * np.exp(off)
             ax.errorbar(x, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt="o" + ls, color=COL[ds], lw=1.5,
-                        capsize=2, ms=4, label=f"{ds.upper()}, {'hinge' if n == 'hinge' else 'sum of z'}")
+                        capsize=2, ms=4, label=ds.upper())
     ax.set_xscale("log"); ax.minorticks_off(); ax.set_xticks(Ls); ax.set_xticklabels(Ls)
     ax.set_xlabel("clip length (min)"); ax.set_ylabel("true claims supported"); ax.set_ylim(0, 1)
     ax.grid(alpha=0.3); ax.legend(fontsize=7, frameon=False); clean(ax)

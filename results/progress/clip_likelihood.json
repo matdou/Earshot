@@ -1,0 +1,46 @@
+{
+ "5 min": {
+  "nyc": {
+   "clips": 2196,
+   "true_supported": 0.36,
+   "wrong_supported": 0.05,
+   "coef_all": [
+    0.41,
+    0.814,
+    -0.434
+   ]
+  },
+  "a2o": {
+   "clips": 1344,
+   "true_supported": 0.2,
+   "wrong_supported": 0.05,
+   "coef_all": [
+    0.27,
+    0.637,
+    -0.101
+   ]
+  }
+ },
+ "60 min": {
+  "nyc": {
+   "clips": 183,
+   "true_supported": 0.907,
+   "wrong_supported": 0.054,
+   "coef_all": [
+    2.111,
+    1.554,
+    -0.499
+   ]
+  },
+  "a2o": {
+   "clips": 112,
+   "true_supported": 0.688,
+   "wrong_supported": 0.054,
+   "coef_all": [
+    1.879,
+    0.735,
+    -0.644
+   ]
+  }
+ }
+}
