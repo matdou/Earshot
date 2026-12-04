@@ -84,13 +84,20 @@ def sharpness():
 
 
 def cliplength():
-    J = json.load(open(ROOT / "results/progress/summary_v2.1.json"))["verify_by_clip_minutes"]
+    """Share of true claims supported by clip length, symmetric thresholds (results/progress/verify_symmetric.json),
+    with 95 % bootstrap intervals over recordings."""
+    J = json.load(open(ROOT / "results/progress/verify_symmetric.json"))
+    Ls = [int(k.split()[0]) for k in J]
     fig, ax = plt.subplots(figsize=(5.2, 3.4))
     for ds in ("nyc", "a2o"):
-        ax.plot(PF.CLIPS, [J[str(L)][ds]["supported"] for L in PF.CLIPS], "o-", color=COL[ds], lw=2, label=ds.upper())
-    ax.set_xscale("log"); ax.minorticks_off(); ax.set_xticks(PF.CLIPS); ax.set_xticklabels(PF.CLIPS)
-    ax.set_xlabel("clip length (min)"); ax.set_ylabel("true claims supported (p <= 0.05)"); ax.set_ylim(0, 1)
-    ax.grid(alpha=0.3); ax.legend(frameon=False); clean(ax)
+        for n, ls, off in (("hinge", "-", -0.03), ("sum_z", "--", 0.03)):
+            v = np.array([J[f"{L} min"][ds][n] for L in Ls])
+            x = np.array(Ls) * np.exp(off)
+            ax.errorbar(x, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt="o" + ls, color=COL[ds], lw=1.5,
+                        capsize=2, ms=4, label=f"{ds.upper()}, {'hinge' if n == 'hinge' else 'sum of z'}")
+    ax.set_xscale("log"); ax.minorticks_off(); ax.set_xticks(Ls); ax.set_xticklabels(Ls)
+    ax.set_xlabel("clip length (min)"); ax.set_ylabel("true claims supported"); ax.set_ylim(0, 1)
+    ax.grid(alpha=0.3); ax.legend(fontsize=7, frameon=False); clean(ax)
     fig.tight_layout(); fig.savefig(FIG / "fig_cliplength.png", dpi=150); plt.close(fig)
 
 
