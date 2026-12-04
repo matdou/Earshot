@@ -1,0 +1,37 @@
+{
+ "esid": 278,
+ "version": "v2.1",
+ "hours": 4,
+ "hours_confirmed": 3,
+ "placed": true,
+ "leave_one_hour_out": [
+  {
+   "hour": 0,
+   "clock_s": -4.0,
+   "dx_m": -250.0,
+   "dy_m": 0.0,
+   "p_mid": 0.0048
+  },
+  {
+   "hour": 1,
+   "clock_s": -4.0,
+   "dx_m": -250.0,
+   "dy_m": 0.0,
+   "p_mid": 0.0096
+  },
+  {
+   "hour": 2,
+   "clock_s": -4.0,
+   "dx_m": -250.0,
+   "dy_m": 0.0,
+   "p_mid": 0.2045
+  },
+  {
+   "hour": 3,
+   "clock_s": -4.0,
+   "dx_m": 250.0,
+   "dy_m": -250.0,
+   "p_mid": 0.0415
+  }
+ ]
+}
