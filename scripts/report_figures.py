@@ -27,6 +27,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 FIG = ROOT / "drafts/figures"
+RNG = np.random.default_rng(0)
 COL = {"nyc": "#1f6feb", "a2o": "#d97706"}
 
 
@@ -93,6 +94,46 @@ def cliplength():
     fig.tight_layout(); fig.savefig(FIG / "fig_cliplength.png", dpi=150); plt.close(fig)
 
 
+def counts():
+    """Close propeller flybys per 30 min (200 places x 60 windows): distribution, places, hours."""
+    J = json.load(open(ROOT / "results/count_models/count_models.json"))
+    M = {m["model"]: m for m in J["models"]}
+    D = pd.read_csv(ROOT / "results/exposure/dispersion_counts.csv")
+    fig, axs = plt.subplots(1, 3, figsize=(11, 3.3))
+    a = axs[0]
+    k = np.arange(11)
+    a.bar(k, J["observed"], color="0.75", label="observed")
+    for name, lab, col in (("Poisson", "Poisson", "#dc2626"), ("NBD", "NBD", "#d97706"),
+                           ("gamma over places, NBD windows, regression: hour + region + day", "best (AIC, BIC)", "#1f6feb")):
+        a.plot(k, M[name]["expected"], "o-", ms=3, color=col, lw=1.5, label=lab)
+    a.set_yscale("log"); a.set_xticks(k); a.set_xticklabels([str(i) for i in range(10)] + ["10+"])
+    a.set_xlabel("flybys in a 30-min window"); a.set_ylabel("windows (log scale)"); a.legend(fontsize=7, frameon=False)
+    a.set_title("A. count distribution", fontsize=10, loc="left"); clean(a)
+    a = axs[1]
+    pm = D.groupby("cell")["count"].mean()
+    g = M["gamma over places, NBD windows"]["params"]
+    lam = RNG.gamma(g["r"], 1 / g["alpha"], 20000)
+    sim = RNG.negative_binomial(g["r_w"], g["r_w"] / (g["r_w"] + lam[:, None]), (20000, 60)).mean(1)
+    poi = RNG.poisson(J["mean_per_30min"], (20000, 60)).mean(1)
+    bins = np.linspace(0, max(pm.max(), 4) + 0.25, 30)
+    a.hist(pm, bins=bins, density=True, color="0.75", label="observed (200 places)")
+    a.hist(poi, bins=bins, density=True, histtype="step", color="#dc2626", lw=1.5, label="Poisson, one rate")
+    a.hist(sim, bins=bins, density=True, histtype="step", color="#1f6feb", lw=1.5, label="gamma over places")
+    a.set_xlabel("mean flybys per 30 min at a place (60 windows)"); a.set_ylabel("density"); a.legend(fontsize=7, frameon=False)
+    a.set_title("B. places differ", fontsize=10, loc="left"); clean(a)
+    a = axs[2]
+    D["hour"] = D.local_start.str[:2].astype(int)
+    obs = D.groupby("hour")["count"].mean()
+    b = M["gamma over places, NBD windows, regression: hour + region + day"]["params"]
+    mult = pd.Series({h: b.get(f"exp(beta) hour {h:02d}", 1.0) for h in obs.index})
+    a.plot(obs.index, obs / obs.iloc[0], "o", color="0.4", label="observed mean (vs 08:00)")
+    a.plot(mult.index, mult, "-", color="#1f6feb", lw=2, label="fitted multiplier")
+    a.axhline(1, color="0.8", lw=1); a.set_xlabel("local hour"); a.set_ylabel("relative traffic")
+    a.legend(fontsize=7, frameon=False); a.set_title("C. time of day", fontsize=10, loc="left"); clean(a)
+    fig.tight_layout(); fig.savefig(FIG / "fig_counts3.png", dpi=150); plt.close(fig)
+    print("place means: observed sd", round(pm.std(), 3), "poisson sd", round(poi.std(), 3), "gamma sd", round(sim.std(), 3))
+
+
 def eclipse():
     S = pd.read_csv(ROOT / "results/eclipse_v2/place_v2.1_summary.csv")
     strict = {int(re.search(r"_(\d+)\.json$", f.name).group(1)): json.load(open(f))["hours_confirmed"]
@@ -116,4 +157,8 @@ def eclipse():
 
 if __name__ == "__main__":
     FIG.mkdir(parents=True, exist_ok=True)
-    detection(); sharpness(); cliplength(); eclipse()
+    detection(); sharpness(); cliplength(); counts()
+    from PIL import Image  # clip length and precision side by side
+    a, b = Image.open(FIG / "fig_cliplength.png"), Image.open(FIG / "fig_sharpness.png")
+    o = Image.new("RGB", (a.width + b.width, max(a.height, b.height)), "white")
+    o.paste(a, (0, 0)); o.paste(b, (a.width, 0)); o.save(FIG / "fig_clip_precision.png")
