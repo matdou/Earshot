@@ -11,7 +11,7 @@ Clock per site: scripts/eclipse_search.py --clock-only (passes heard at the volu
 the peak if it beats every clock >= 60 s away by >= 3 passes, else 0 s.
 Output: results/eclipse_v2/place_<version>_<esid>.json, place_<version>_summary.csv (offsets in m, no coordinates);
 rows cached in data/eclipse_pilot/place_cache/<version>_<esid>/.
-Usage: NUMBA_NUM_THREADS=1 python -I scripts/eclipse_place.py [--sites 755,921] [--procs 4] [--version v2.1]
+Usage: NUMBA_NUM_THREADS=1 python -I scripts/eclipse_place.py [--sites 755,921] [--procs 4] [--version v2.1] [--strict]\n--strict: for each held-out hour, the clock chosen without it (results/eclipse_search/clock_check.csv); place_<version>_strict_<esid>.json
 """
 import argparse
 import json
@@ -125,6 +125,8 @@ def summary():
     old = {s["site"]: s for s in json.load(open(ROOT / "results/ab_law_alt292/summary.json"))["sites"]}
     rows = []
     for f in sorted(OUT.glob(f"place_{CT.VERSION}_*.json")):
+        if not f.stem.rsplit("_", 1)[-1].isdigit() or "_strict_" in f.stem:
+            continue
         r = json.load(open(f))
         o = old.get(r["esid"], {})
         rows.append(dict(esid=r["esid"], pilot=r["esid"] in PILOT, of=r["hours"], hours=r["margin"]["hours_confirmed"],
@@ -141,17 +143,64 @@ def summary():
     return S
 
 
+def rows_at(esid, c, procs):
+    """Grid rows and per-class thresholds of a site at clock c (cached)."""
+    sp, segs, _, t0 = DS.eclipse(esid)
+    G.update(sp=sp, segs=segs, t0=t0 + c, cache=DS.ECLIPSE / "place_cache" / f"{CT.VERSION}_{esid}_c{c:+g}")
+    G["cache"].mkdir(parents=True, exist_ok=True)
+    with mp.get_context("fork").Pool(procs) as pool:
+        R = pool.map(row, range(len(D)), chunksize=1)
+    thr = {}
+    for k in CT.CLASSES:
+        w = np.concatenate([z[1:] for rr in R for cell in rr for kk, z, _ in cell if kk == k] or [np.zeros(0)])
+        w = w[~np.isnan(w)]
+        if len(w):
+            thr[k] = float(np.percentile(w, 95))
+    return R, thr
+
+
+def site_strict(esid, procs):
+    """Fully held-out version of the test: for each held-out hour, both maps at the clock chosen WITHOUT that hour
+    (results/eclipse_search/clock_check.csv loho_clocks, scripts/eclipse_clock_check.py), margin score."""
+    C = pd.read_csv(CLOCKS / "clock_check.csv").set_index("esid")
+    folds = {int(h): float(c) for h, c in json.loads(C.loc[esid, "loho_clocks"]).items()}
+    n = len(D)
+    cache = {c: rows_at(esid, c, procs) for c in sorted(set(folds.values()))}
+    loho = []
+    for h, c in sorted(folds.items()):
+        R, thr = cache[c]
+        Hin, Hout = np.zeros((n, n)), np.zeros((n, n))
+        for i, rr in enumerate(R):
+            for j, cell in enumerate(rr):
+                for k, z, th in cell:
+                    m = max(float(z[0]) - thr[k], 0.0)
+                    if int(th // 3600) == h:
+                        Hout[i, j] += m
+                    else:
+                        Hin[i, j] += m
+        a, b = np.unravel_index(int(np.argmax(Hin)), Hin.shape)
+        loho.append(dict(hour=h, clock_s=c, dx_m=float(D[a]), dy_m=float(D[b]), p_mid=round(p_mid(Hout, Hout[a, b]), 4)))
+    conf = sum(x["p_mid"] <= 0.05 for x in loho)
+    res = dict(esid=esid, version=CT.VERSION, hours=len(loho), hours_confirmed=conf, placed=bool(len(loho) >= 4 and conf >= 3),
+               leave_one_hour_out=loho)
+    json.dump(res, open(OUT / f"place_{CT.VERSION}_strict_{esid}.json", "w"), indent=1)
+    print(esid, "strict:", "placed" if res["placed"] else "not placed", conf, "of", len(loho), [x["p_mid"] for x in loho], flush=True)
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sites", default="")
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--version", default=CT.VERSION)
+    ap.add_argument("--strict", action="store_true", help="clock chosen without the held-out hour (site_strict)")
     a = ap.parse_args()
     CT.use(a.version)
     sites = [int(s) for s in a.sites.split(",") if s] or DS.units("eclipse")
     for e in sites:
-        site(int(e), a.procs)
-    print(summary().to_string(index=False))
+        (site_strict if a.strict else site)(int(e), a.procs)
+    if not a.strict:
+        print(summary().to_string(index=False))
 
 
 if __name__ == "__main__":
