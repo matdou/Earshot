@@ -96,6 +96,7 @@ def cliplength():
                         capsize=2, ms=4, label=ds.upper())
     ax.set_xscale("log"); ax.minorticks_off(); ax.set_xticks(Ls); ax.set_xticklabels(Ls)
     ax.set_xlabel("clip length (min)"); ax.set_ylabel("true claims supported"); ax.set_ylim(0, 1)
+    ax.set_title("Rank-rule support (score S)", fontsize=10, loc="left")
     ax.grid(alpha=0.3); ax.legend(fontsize=7, frameon=False); clean(ax)
     fig.tight_layout(); fig.savefig(FIG / "fig_cliplength.png", dpi=150); plt.close(fig)
 
@@ -113,6 +114,7 @@ def decision():
     h = np.linspace(0, 20, 200)
     ax.plot(h, expit(b[0] + b[1] * np.log1p(h)), color="#1f6feb", lw=2, label="logit on log(1 + expected hits)")
     ax.set_xlabel("expected detector hits in the clip (from the archive)"); ax.set_ylabel("true claims supported")
+    ax.set_title("Rank-rule support vs. expected hits", fontsize=10, loc="left")
     ax.set_ylim(0, 1); ax.legend(fontsize=7, frameon=False, loc="lower right"); ax.grid(alpha=0.3); clean(ax)
     fig.tight_layout(); fig.savefig(FIG / "fig_decision.png", dpi=150); plt.close(fig)
 
