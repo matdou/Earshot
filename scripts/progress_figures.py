@@ -35,6 +35,7 @@ OUT = ROOT / "results/progress"
 FIG = ROOT / "drafts/figures"
 BANDS = [0, 1000, 2000, 3000, 5001]
 CLIPS = [5, 10, 20, 30, 60]
+SYMMETRIC = False
 NAMES = {"prop": "propeller aircraft", "rotor": "helicopters", "jet": "jets"}
 
 
@@ -45,6 +46,8 @@ def load(version):
     thr = {}
     for (ds, u, c), idx in P.groupby(["dataset", "unit", "cls"]).groups.items():
         w = W[P.index.get_indexer(idx)].ravel()
+        if SYMMETRIC:  # pool the claimed clock with the 24 shifted ones, as scripts/verify_symmetric.py
+            w = np.r_[w, P.z.values[P.index.get_indexer(idx)].astype(float)]
         w = w[~np.isnan(w)]
         thr[(ds, u, c)] = float(np.percentile(w, 95)) if len(w) else np.inf
     P["thr"] = [thr[k] for k in zip(P.dataset, P.unit, P.cls)]

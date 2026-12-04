@@ -100,6 +100,23 @@ def cliplength():
     fig.tight_layout(); fig.savefig(FIG / "fig_cliplength.png", dpi=150); plt.close(fig)
 
 
+def decision():
+    """Share of clips supported vs hits expected from the archive (results/progress/clip_model.json)."""
+    J = json.load(open(ROOT / "results/progress/clip_model.json"))
+    b = J["coef_expected_hits"]
+    fig, ax = plt.subplots(figsize=(5.2, 3.4))
+    for r in J["support_by_expected_hits"]:
+        x = r["mean_H"]
+        p, lo, hi = wilson(r["supported"] * r["clips"], r["clips"])
+        ax.errorbar(x, p, yerr=[[p - lo], [hi - p]], fmt="o", color="0.3", capsize=3)
+        ax.annotate(f"{r['clips']} clips", (x, p), textcoords="offset points", xytext=(5, -12), fontsize=6.5, color="0.4")
+    h = np.linspace(0, 20, 200)
+    ax.plot(h, expit(b[0] + b[1] * np.log1p(h)), color="#1f6feb", lw=2, label="logit on log(1 + expected hits)")
+    ax.set_xlabel("expected detector hits in the clip (from the archive)"); ax.set_ylabel("true claims supported")
+    ax.set_ylim(0, 1); ax.legend(fontsize=7, frameon=False, loc="lower right"); ax.grid(alpha=0.3); clean(ax)
+    fig.tight_layout(); fig.savefig(FIG / "fig_decision.png", dpi=150); plt.close(fig)
+
+
 def counts():
     """Close propeller flybys per 30 min (200 places x 60 windows): distribution, places, hours."""
     J = json.load(open(ROOT / "results/count_models/count_models.json"))
@@ -163,8 +180,8 @@ def eclipse():
 
 if __name__ == "__main__":
     FIG.mkdir(parents=True, exist_ok=True)
-    detection(); sharpness(); cliplength(); counts()
+    detection(); sharpness(); cliplength(); counts(); decision()
     from PIL import Image  # clip length and precision side by side
-    a, b = Image.open(FIG / "fig_cliplength.png"), Image.open(FIG / "fig_sharpness.png")
+    a, b = Image.open(FIG / "fig_cliplength.png"), Image.open(FIG / "fig_decision.png")
     o = Image.new("RGB", (a.width + b.width, max(a.height, b.height)), "white")
     o.paste(a, (0, 0)); o.paste(b, (a.width, 0)); o.save(FIG / "fig_clip_precision.png")
