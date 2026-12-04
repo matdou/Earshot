@@ -1,0 +1,37 @@
+{
+ "esid": 921,
+ "version": "v2.1",
+ "hours": 4,
+ "hours_confirmed": 3,
+ "placed": true,
+ "leave_one_hour_out": [
+  {
+   "hour": 0,
+   "clock_s": -2.5,
+   "dx_m": 0.0,
+   "dy_m": 0.0,
+   "p_mid": 0.0367
+  },
+  {
+   "hour": 1,
+   "clock_s": 0.5,
+   "dx_m": 0.0,
+   "dy_m": 0.0,
+   "p_mid": 0.0048
+  },
+  {
+   "hour": 2,
+   "clock_s": -2.5,
+   "dx_m": 0.0,
+   "dy_m": 0.0,
+   "p_mid": 0.0016
+  },
+  {
+   "hour": 3,
+   "clock_s": -2.5,
+   "dx_m": 0.0,
+   "dy_m": 0.0,
+   "p_mid": 0.0607
+  }
+ ]
+}
