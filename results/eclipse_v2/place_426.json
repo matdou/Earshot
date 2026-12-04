@@ -1,0 +1,39 @@
+{
+ "esid": 426,
+ "tuned_on": false,
+ "clock_center_s": 0.0,
+ "passes": 4,
+ "hours": 3,
+ "hours_confirmed": 0,
+ "placed": false,
+ "best_dx_m": 3000.0,
+ "best_dy_m": 2500.0,
+ "best_from_volunteers_m": 3905,
+ "leave_one_hour_out": [
+  {
+   "hour": 0,
+   "dx_m": 3000.0,
+   "dy_m": 2500.0,
+   "p_mid": 0.5088,
+   "p_mid_volunteers": 0.5088,
+   "passes": 1
+  },
+  {
+   "hour": 1,
+   "dx_m": 3000.0,
+   "dy_m": 3000.0,
+   "p_mid": 0.1358,
+   "p_mid_volunteers": 0.7588,
+   "passes": 1
+  },
+  {
+   "hour": 2,
+   "dx_m": 2250.0,
+   "dy_m": 2750.0,
+   "p_mid": 0.5104,
+   "p_mid_volunteers": 0.5104,
+   "passes": 2
+  }
+ ],
+ "score": "sum of min(1, (1 km / slant)^2) * max(z - threshold, 0) at one clock, same passes at every cell"
+}

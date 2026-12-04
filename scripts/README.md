@@ -49,6 +49,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `eclipse_search.py` | Eclipse sites: recorder clock (±20 min) and position (±3 km grid) found from the audio with detector v2 | |
 | `eclipse_compare.py` | Eclipse: volunteers' point, earlier joint search and ours judged with detector v2 (clock -30..+30 s) |
 | `eclipse_finegrid.py` | Eclipse: 100 m position grid (±1 km), common thresholds, leave one hour out; writes the found GT (`results/eclipse_compare/found_gt.csv`) |
+| `eclipse_place_v2.py` | Eclipse: v2 placement score (frozen, tuned on 755, 756, 912, 921): distance-weighted margin at one clock, same passes at every cell, from the `eclipse_finegrid --tag place` caches; `results/eclipse_v2/place_*` |
 | `eclipse_raw.py` | raw audio of the Eclipse sites (first N hours from Zenodo), stored as Opus 8 kHz, one site at a time |
 | `locate_eval.py` | the `locate` command on the rendered cases: true start, and a wrong start that must give "no match" |
 
