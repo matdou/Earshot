@@ -70,6 +70,9 @@ def fetch(row, hours):
     got = stream.got
     if ff.wait() != 0:
         raise RuntimeError("ffmpeg failed")
+    if got < 0.999 * want:  # the transfer stopped early (a WAV shorter than asked would be the same: never kept)
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError(f"short transfer: {got / 96000 / 3600:.2f} h of {hours} h")
     tmp.rename(out)
     return f"fetched {got / 96000 / 3600:.2f} h"
 
