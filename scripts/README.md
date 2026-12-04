@@ -51,6 +51,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `eclipse_compare.py` | Eclipse: volunteers' point, earlier joint search and ours judged with detector v2 (clock -30..+30 s) |
 | `eclipse_finegrid.py` | Eclipse: 100 m position grid (±1 km), common thresholds, leave one hour out; writes the found GT (`results/eclipse_compare/found_gt.csv`) |
 | `eclipse_place.py` | Eclipse: where was it recorded? `verify` run at every cell of ±3 km (250 m), one clock, sum of z above threshold (margin), leave one hour out; `results/eclipse_v2/place_<version>_*` |
+| `eclipse_clock_check.py` | Eclipse: are the scanned clocks real? Clock peak per hour (should agree) and spread of the headings of the passes that carry it |
 | `eclipse_place_v2.py` | Eclipse: v2 placement score (frozen, tuned on 755, 756, 912, 921): distance-weighted margin at one clock, same passes at every cell, from the `eclipse_finegrid --tag place` caches; `results/eclipse_v2/place_*` |
 | `eclipse_place_lik.py` | Eclipse: fitted likelihood of v2 z for placement (negative result: 3 of 14 sites, 90 % regions cover the truth at 7 of 14) |
 | `eclipse_raw.py` | raw audio of the Eclipse sites (first N hours from Zenodo), stored as Opus 8 kHz, one site at a time |
