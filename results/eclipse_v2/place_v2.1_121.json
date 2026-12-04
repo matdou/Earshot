@@ -1,0 +1,92 @@
+{
+ "esid": 121,
+ "version": "v2.1",
+ "clock_center_s": 0.0,
+ "thresholds": {
+  "jet": 7.47115421295166,
+  "prop": 14.698694229125977,
+  "rotor": 17.331972122192383
+ },
+ "hours": 4,
+ "tested_volunteers": 24,
+ "margin": {
+  "hours_confirmed": 1,
+  "placed": false,
+  "score_best": 56.03,
+  "score_volunteers": 23.7,
+  "best_dx_m": -250.0,
+  "best_dy_m": 500.0,
+  "best_from_volunteers_m": 559,
+  "cells_at_top": 1,
+  "leave_one_hour_out": [
+   {
+    "hour": 0,
+    "dx_m": -250.0,
+    "dy_m": 500.0,
+    "p_mid": 0.6581,
+    "p_mid_volunteers": 0.2732
+   },
+   {
+    "hour": 1,
+    "dx_m": -250.0,
+    "dy_m": 500.0,
+    "p_mid": 0.0112,
+    "p_mid_volunteers": 0.0847
+   },
+   {
+    "hour": 2,
+    "dx_m": 750.0,
+    "dy_m": 1000.0,
+    "p_mid": 0.3035,
+    "p_mid_volunteers": 0.0272
+   },
+   {
+    "hour": 3,
+    "dx_m": -250.0,
+    "dy_m": 500.0,
+    "p_mid": 0.599,
+    "p_mid_volunteers": 0.1981
+   }
+  ]
+ },
+ "count": {
+  "hours_confirmed": 0,
+  "placed": false,
+  "score_best": 10.0,
+  "score_volunteers": 8.0,
+  "best_dx_m": -250.0,
+  "best_dy_m": 250.0,
+  "best_from_volunteers_m": 354,
+  "cells_at_top": 1,
+  "leave_one_hour_out": [
+   {
+    "hour": 0,
+    "dx_m": -250.0,
+    "dy_m": 250.0,
+    "p_mid": 0.6581,
+    "p_mid_volunteers": 0.2284
+   },
+   {
+    "hour": 1,
+    "dx_m": -3000.0,
+    "dy_m": -3000.0,
+    "p_mid": 0.7492,
+    "p_mid_volunteers": 0.1254
+   },
+   {
+    "hour": 2,
+    "dx_m": -1500.0,
+    "dy_m": -2500.0,
+    "p_mid": 0.853,
+    "p_mid_volunteers": 0.0567
+   },
+   {
+    "hour": 3,
+    "dx_m": -2750.0,
+    "dy_m": 0.0,
+    "p_mid": 0.599,
+    "p_mid_volunteers": 0.1022
+   }
+  ]
+ }
+}
