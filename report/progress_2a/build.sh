@@ -8,6 +8,6 @@ const { chromium } = require('playwright');
   const b = await chromium.launch();
   const p = await b.newPage();
   await p.goto('file://' + process.cwd() + '/progress_report.html', { waitUntil: 'networkidle' });
-  await p.pdf({ path: 'progress_report.pdf', format: 'Letter', margin: { top: '0.6in', bottom: '0.6in', left: '0.65in', right: '0.65in' }, printBackground: true });
+  await p.pdf({ path: 'progress_report.pdf', format: 'Letter', margin: { top: '0.7in', bottom: '0.7in', left: '0.75in', right: '0.75in' }, printBackground: true });
   await b.close();
 })();"

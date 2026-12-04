@@ -150,7 +150,7 @@ support, and 3.3 give 80 %. The fit is accurate below 3 expected hits (93 % of c
 predicted vs. 72 % observed at 3–6 hits). This links the course models to the decision: before listening, the
 reviewer can check whether the archive promises enough evidence.
 
-![](figures/fig_clip_precision.png){width=88%}
+![](figures/fig_clip_precision.png){width=100%}
 
 *Figure 1. Left: true claims supported by clip length (rank rule; 95 % bootstrap intervals over streams/sites).
 Right: share of clips supported against the hits expected from the archive (95 % Wilson intervals), with the
@@ -185,12 +185,12 @@ dependence adds nothing (p = 0.25). The falling hazard is therefore heterogeneit
 places, not memory: in the busiest quarter of places the median wait is 10 minutes for a first flyby and 38 for a
 third, against 27 minutes for a first flyby at a random place.
 
-![](figures/fig_waiting.png){width=64%}
+![](figures/fig_waiting.png){width=100%}
 
 *Figure 3. Probability of no close flyby yet (left) and of fewer than 3 (right), over 600 place-days: Kaplan–Meier
 (black: all places; grey: busiest quarter) and the fitted exponential, Weibull, Pareto II and Weibull-gamma models.*
 
-![](figures/fig_counts3.png){width=76%}
+![](figures/fig_counts3.png){width=100%}
 
 *Figure 2. (A) Windows with 0–10+ flybys, observed and fitted (log scale). (B) Average flybys per 30 minutes across
 places: observed, one Poisson rate, gamma across places. (C) Traffic by local hour, relative to 08:00.*
