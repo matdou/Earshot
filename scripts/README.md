@@ -41,6 +41,7 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `site_failures.py` | why whole Eclipse sites fail: clock, box size, background (`results/site_failures/`) |
 | `a2o_locate.py` | Australian Acoustic Observatory sites with GPS clocks (`results/a2o_locate/`) |
 | `bench_detection.py` | standard detection benchmark (v1 vs v2 of earshot.contrast) on 6 NYC streams and the A2O hours at exact coordinates; `--check` against benchmarks/detection_floor.json |
+| `ring_test.py` | how sharp in position is the detector: z at the true point vs circles at 250 / 500 / 1000 m on NYC; chose v2.1 (`results/bench/ring_test_nyc.json`) |
 | `a2o_raw.py` | raw audio (Opus, 8 kHz) of the cached A2O hours, for the benchmark |
 | `a2o_place.py` | blind placement of each A2O sensor (grid around the public point) with the contrast detector, compared with the exact coordinates |
 | `a2o_clock.py` | clock offset of the A2O recordings (one offset for every aircraft, -10..+10 s), the correction used by the benchmark |
@@ -49,7 +50,9 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `eclipse_search.py` | Eclipse sites: recorder clock (±20 min) and position (±3 km grid) found from the audio with detector v2 | |
 | `eclipse_compare.py` | Eclipse: volunteers' point, earlier joint search and ours judged with detector v2 (clock -30..+30 s) |
 | `eclipse_finegrid.py` | Eclipse: 100 m position grid (±1 km), common thresholds, leave one hour out; writes the found GT (`results/eclipse_compare/found_gt.csv`) |
+| `eclipse_place.py` | Eclipse: where was it recorded? `verify` run at every cell of ±3 km (250 m), one clock, count of passes heard, leave one hour out; `results/eclipse_v2/count_<version>_*` |
 | `eclipse_place_v2.py` | Eclipse: v2 placement score (frozen, tuned on 755, 756, 912, 921): distance-weighted margin at one clock, same passes at every cell, from the `eclipse_finegrid --tag place` caches; `results/eclipse_v2/place_*` |
+| `eclipse_place_lik.py` | Eclipse: fitted likelihood of v2 z for placement (negative result: 3 of 14 sites, 90 % regions cover the truth at 7 of 14) |
 | `eclipse_raw.py` | raw audio of the Eclipse sites (first N hours from Zenodo), stored as Opus 8 kHz, one site at a time |
 | `locate_eval.py` | the `locate` command on the rendered cases: true start, and a wrong start that must give "no match" |
 

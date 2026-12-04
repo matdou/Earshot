@@ -20,7 +20,7 @@ of ORCS E4200 (count, timing and choice models, A/B tests, bandits).
 
 ## Code
 - `earshot/`: `locate.py` (the score; `detector="legacy" | "contrast"`), `contrast.py` (local-contrast tonal
-  test, Numba kernel + numpy reference; per-class settings, `contrast.use("v1" | "v2")`, default v2; `z_at` = z of one pass at given clock offsets, `FAR` / `WRONG` / `CLASSES`),
+  test, Numba kernel + numpy reference; per-class settings, `contrast.use("v1" | "v2" | "v2.1")`, default v2.1; `z_at` = z of one pass at given clock offsets, `FAR` / `WRONG` / `CLASSES`),
   `evidence.py` (likelihood ratios, fitted laws), `kernel.py`, `numba_grid.py` (compiled loops), `cli.py`,
   `nnumber.py` (US registration from the ICAO address), `datasets.py` (one loader per real dataset, `nyc`, `a2o`,
   `eclipse`, all returning spectrogram, tracks, microphone, true start; ground-truth clocks in committed tables:
@@ -30,6 +30,11 @@ of ORCS E4200 (count, timing and choice models, A/B tests, bandits).
 - Contrast detector v2: one clock per recording (no per-aircraft offset) except propellers (+-4 s, as v1); jets:
   frames within +-6 s of closest approach, 8 Hz frequency blur, f0 300-3800 Hz, one line; helicopters: +-40 s,
   6 harmonics; propellers: as v1 plus the line required on both sides of closest approach.
+- Contrast detector v2.1 (default since 2026-12-04): v2 with one clock per recording for every class (no prop slack:
+  a shift in time is a slide along the track) and helicopters judged within +-60 degrees of closest approach. Chosen
+  on NYC by `scripts/ring_test.py` (heard at the true point vs points 250 / 500 / 1000 m away): props 500 m leak
+  65 % -> 46 % for detection 73 % -> 71 %, helicopters 49 % -> 38 % for 77 % -> 76 %, jets unchanged. One mode for
+  both questions: the location map is `verify` at every cell (`scripts/eclipse_place.py`).
 - `scripts/`: evaluations and studies, one per results folder; `scripts/archive/`: finished studies and the old
   detector's NYC chain (still importable, not maintained). `scripts/archive/viewer_build.py` + `scripts/archive/viewer/` (archived):
   HTML viewer (rolling spectrogram, Doppler curves, map, audio) of one stream.

@@ -1,0 +1,66 @@
+{
+ "units": 58,
+ "radii_m": [
+  250.0,
+  500.0,
+  1000.0
+ ],
+ "directions": 8,
+ "false_alarm": 0.05,
+ "results": [
+  {
+   "version": "v2",
+   "cls": "rotor",
+   "passes": 287,
+   "detection": 0.767,
+   "leak_250m": 0.774,
+   "leak_500m": 0.489,
+   "leak_1000m": 0.27
+  },
+  {
+   "version": "v2.1",
+   "cls": "rotor",
+   "passes": 287,
+   "detection": 0.76,
+   "leak_250m": 0.701,
+   "leak_500m": 0.379,
+   "leak_1000m": 0.193
+  },
+  {
+   "version": "v2",
+   "cls": "prop",
+   "passes": 94,
+   "detection": 0.734,
+   "leak_250m": 0.857,
+   "leak_500m": 0.678,
+   "leak_1000m": 0.308
+  },
+  {
+   "version": "v2.1",
+   "cls": "prop",
+   "passes": 94,
+   "detection": 0.713,
+   "leak_250m": 0.756,
+   "leak_500m": 0.455,
+   "leak_1000m": 0.218
+  },
+  {
+   "version": "v2",
+   "cls": "jet",
+   "passes": 908,
+   "detection": 0.455,
+   "leak_250m": 0.712,
+   "leak_500m": 0.497,
+   "leak_1000m": 0.306
+  },
+  {
+   "version": "v2.1",
+   "cls": "jet",
+   "passes": 908,
+   "detection": 0.455,
+   "leak_250m": 0.712,
+   "leak_500m": 0.497,
+   "leak_1000m": 0.306
+  }
+ ]
+}

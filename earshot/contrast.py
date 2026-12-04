@@ -12,7 +12,10 @@ has no fixed threshold. It is thresholded per recording and class at wrong momen
 threshold), so the likelihood terms of earshot.evidence (p_prop / p_chance, fitted on the ring z > 4) do not apply;
 `llr` uses the false-alarm rate of the threshold and the per-class detection rates measured on the nyc20 batch.
 
-Per-class settings, VERSION "v2" (default; docs/ablation_offset.md, docs/lab_notebook.md "Jets", results/bench/):
+VERSION "v2.1" (default since 2026-12-04) = v2 with one clock per recording for every class (no prop slack) and
+rotors judged within +-60 degrees of closest approach (window "angle"): sharper in position for the same detection
+(scripts/ring_test.py; see SETTINGS_V21).
+Per-class settings, VERSION "v2" ( docs/ablation_offset.md, docs/lab_notebook.md "Jets", results/bench/):
 no per-aircraft clock slack (one clock per recording) except propellers (unchanged from v1, +-4 s: small
 aircraft's ADS-B timing varies from one aircraft to the next, results/bench/); jets: frames within +-6 s of closest approach, 8 Hz (2 bins)
 Gaussian blur of the log spectrogram over frequency, one line, f0 300-3800 Hz; props: distance window (frames with
@@ -38,7 +41,8 @@ FS, NPER, HOP = 8000, 2048, 1024
 STEP = 1.02  # f0 grid: 2 % log steps
 SLACK = np.arange(-4.0, 4.0 + 1e-6, 0.5)
 FIX_W = 40.0
-# window: "distance" | "fixed" (+-FIX_W) | "cpa" (+-half s); slack: clock shifts searched (s); blur: Gaussian sigma in
+# window: "distance" | "fixed" (+-FIX_W) | "cpa" (+-half s) | "angle" (frames within +-half degrees of closest
+# approach, seen from the microphone: slant <= CPA slant / cos(half)); slack: clock shifts searched (s); blur: Gaussian sigma in
 # frequency bins; f0: (lo, hi) Hz or "blade" (blade pass range of the type); nh: harmonics
 SETTINGS_V1 = {
     "jet": dict(window="distance", slack=SLACK, blur=0, f0=(300.0, 2000.0), nh=1),
@@ -53,25 +57,31 @@ SETTINGS_V2 = {
     "rotor": dict(window="fixed", slack=NO_SLACK, blur=0, f0=(60.0, 800.0), nh=6),
     "other": dict(window="distance", slack=NO_SLACK, blur=0, f0=(60.0, 800.0), nh=3),
 }
+# v2.1 (2026-12-04, scripts/ring_test.py, results/bench/ring_test_nyc.json; 1289 close passes, 58 nyc streams): one
+# clock per recording for every class (prop slack +-4 s let a pass shift in time = slide along its track: share of
+# points 500 m away still hearing a heard prop pass 65 % -> 46 %, detection 74.5 % -> 71.3 %); rotors judged within
+# +-60 degrees of closest approach instead of a fixed +-40 s (500 m: 49 % -> 38 %, detection 76.7 % -> 76.0 %).
+SETTINGS_V21 = {**SETTINGS_V2, "prop": {**SETTINGS_V2["prop"], "slack": NO_SLACK},
+                "rotor": {**SETTINGS_V2["rotor"], "window": "angle", "half": 60.0}}
 # v3 candidate: v2 + Doppler-slope requirement (the predicted curve must beat a constant-frequency line on the same
 # frames by SLOPE_MIN in z, else the pass is not heard): rejects flat-looking matches of far passes on steady lines
 SLOPE_MIN = 1.0
 SETTINGS_V3 = {k: {**v, "slope": SLOPE_MIN} for k, v in SETTINGS_V2.items()}
-VERSIONS = {"v1": SETTINGS_V1, "v2": SETTINGS_V2, "v3": SETTINGS_V3}
-VERSION = "v2"
-SETTINGS = SETTINGS_V2
+VERSIONS = {"v1": SETTINGS_V1, "v2": SETTINGS_V2, "v2.1": SETTINGS_V21, "v3": SETTINGS_V3}
+VERSION = "v2.1"
+SETTINGS = SETTINGS_V21
 
 
 def use(version):
-    """Switch the per-class settings (v1 | v2) for the whole module."""
+    """Switch the per-class settings (v1 | v2 | v2.1 | v3) for the whole module."""
     global VERSION, SETTINGS
     VERSION, SETTINGS = version, VERSIONS[version]
 FALSE_ALARM = 0.05
 ENGINE = "numba"  # "numba" | "numpy" (reference)
-# P(z > per-recording threshold | true place and clock), close (< 1.5 km) low (<= 1.5 km) passes, version v2, 6 nyc20
-# streams (scripts/bench_detection.py, results/bench/detection_v1_v2_jet_prop_rotor.json: jet 43.0 % of 908, prop 70.2 %
-# of 94, rotor 73.5 % of 287)
-P_DET = {"rotor": 0.735, "prop": 0.70, "jet": 0.43, "other": 0.3}
+# P(z > per-recording threshold | true place and clock), close (< 1.5 km) low (<= 1.5 km) passes, 6 nyc20 streams
+# (58 hours): version v2.1 (scripts/ring_test.py: jet 45.5 % of 908, prop 71.3 % of 94, rotor 76.0 % of 287); v2 had
+# jet 43.0 %, prop 70.2 %, rotor 73.5 % (scripts/bench_detection.py, results/bench/detection_v1_v2_jet_prop_rotor.json)
+P_DET = {"rotor": 0.76, "prop": 0.71, "jet": 0.455, "other": 0.3}
 
 
 def detector_class(typ):
@@ -157,7 +167,9 @@ def _window(sp, seg, O, start, window, half=None):
     ok = np.isfinite(lr) & np.isfinite(rng)
     if ok.sum() < 8:
         return None
-    if window in ("fixed", "cpa"):
+    if window == "angle":
+        ok &= rng <= float(np.nanmin(rng[ok])) / np.cos(np.radians(half))
+    elif window in ("fixed", "cpa"):
         tc = tw[ok][int(np.argmin(rng[ok]))]
         ok &= np.abs(tw - tc) <= (FIX_W if window == "fixed" else half)
     else:
