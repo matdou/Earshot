@@ -6,7 +6,7 @@ p = (1 + #{S_wrong >= S}) / 25; supported if p <= 0.05. The true point is tested
 A wrong place can be supported for real reasons: the aircraft heard at the true point are often also heard 1 km away
 (one pass pins a line, not a point), so the rate should fall with distance.
 Output: results/progress/verify_wrong_place_<version>.json (no coordinates).
-Usage: NUMBA_NUM_THREADS=1 python -I scripts/verify_wrong_place.py [--units 58] [--procs 4]
+Usage: NUMBA_NUM_THREADS=1 python -I scripts/verify_wrong_place.py [--units 58] [--procs 4] [--version v2.1]
 """
 import argparse
 import json
@@ -64,7 +64,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--units", type=int, default=0)
     ap.add_argument("--procs", type=int, default=4)
+    ap.add_argument("--version", default=CT.VERSION)
     a = ap.parse_args()
+    CT.use(a.version)
     us = list(DS.units("nyc"))
     us = us[:a.units] if a.units else us
     with mp.get_context("fork").Pool(a.procs) as pool:

@@ -1,0 +1,416 @@
+{
+ "version": "v2.1",
+ "recordings": {
+  "a2o": 112,
+  "nyc": 183
+ },
+ "passes": {
+  "a2o": 560,
+  "nyc": 5682
+ },
+ "detection": {
+  "rates": [
+   {
+    "dataset": "a2o",
+    "cls": "jet",
+    "band_km": "1-2",
+    "passes": 28,
+    "heard": 0.25,
+    "chance": 0.039
+   },
+   {
+    "dataset": "a2o",
+    "cls": "jet",
+    "band_km": "2-3",
+    "passes": 71,
+    "heard": 0.676,
+    "chance": 0.058
+   },
+   {
+    "dataset": "a2o",
+    "cls": "jet",
+    "band_km": "3-5",
+    "passes": 77,
+    "heard": 0.468,
+    "chance": 0.058
+   },
+   {
+    "dataset": "a2o",
+    "cls": "prop",
+    "band_km": "0-1",
+    "passes": 49,
+    "heard": 0.796,
+    "chance": 0.051
+   },
+   {
+    "dataset": "a2o",
+    "cls": "prop",
+    "band_km": "1-2",
+    "passes": 93,
+    "heard": 0.634,
+    "chance": 0.054
+   },
+   {
+    "dataset": "a2o",
+    "cls": "prop",
+    "band_km": "2-3",
+    "passes": 85,
+    "heard": 0.588,
+    "chance": 0.055
+   },
+   {
+    "dataset": "a2o",
+    "cls": "prop",
+    "band_km": "3-5",
+    "passes": 107,
+    "heard": 0.561,
+    "chance": 0.061
+   },
+   {
+    "dataset": "a2o",
+    "cls": "rotor",
+    "band_km": "0-1",
+    "passes": 17,
+    "heard": 0.353,
+    "chance": 0.064
+   },
+   {
+    "dataset": "a2o",
+    "cls": "rotor",
+    "band_km": "1-2",
+    "passes": 2,
+    "heard": 0.5,
+    "chance": 0.062
+   },
+   {
+    "dataset": "a2o",
+    "cls": "rotor",
+    "band_km": "2-3",
+    "passes": 16,
+    "heard": 0.375,
+    "chance": 0.081
+   },
+   {
+    "dataset": "a2o",
+    "cls": "rotor",
+    "band_km": "3-5",
+    "passes": 15,
+    "heard": 0.4,
+    "chance": 0.075
+   },
+   {
+    "dataset": "nyc",
+    "cls": "jet",
+    "band_km": "0-1",
+    "passes": 274,
+    "heard": 0.332,
+    "chance": 0.019
+   },
+   {
+    "dataset": "nyc",
+    "cls": "jet",
+    "band_km": "1-2",
+    "passes": 2399,
+    "heard": 0.276,
+    "chance": 0.038
+   },
+   {
+    "dataset": "nyc",
+    "cls": "jet",
+    "band_km": "2-3",
+    "passes": 875,
+    "heard": 0.126,
+    "chance": 0.06
+   },
+   {
+    "dataset": "nyc",
+    "cls": "jet",
+    "band_km": "3-5",
+    "passes": 793,
+    "heard": 0.122,
+    "chance": 0.09
+   },
+   {
+    "dataset": "nyc",
+    "cls": "prop",
+    "band_km": "0-1",
+    "passes": 61,
+    "heard": 0.82,
+    "chance": 0.038
+   },
+   {
+    "dataset": "nyc",
+    "cls": "prop",
+    "band_km": "1-2",
+    "passes": 201,
+    "heard": 0.582,
+    "chance": 0.051
+   },
+   {
+    "dataset": "nyc",
+    "cls": "prop",
+    "band_km": "2-3",
+    "passes": 78,
+    "heard": 0.41,
+    "chance": 0.066
+   },
+   {
+    "dataset": "nyc",
+    "cls": "prop",
+    "band_km": "3-5",
+    "passes": 74,
+    "heard": 0.108,
+    "chance": 0.088
+   },
+   {
+    "dataset": "nyc",
+    "cls": "rotor",
+    "band_km": "0-1",
+    "passes": 220,
+    "heard": 0.682,
+    "chance": 0.033
+   },
+   {
+    "dataset": "nyc",
+    "cls": "rotor",
+    "band_km": "1-2",
+    "passes": 573,
+    "heard": 0.578,
+    "chance": 0.049
+   },
+   {
+    "dataset": "nyc",
+    "cls": "rotor",
+    "band_km": "2-3",
+    "passes": 57,
+    "heard": 0.263,
+    "chance": 0.086
+   },
+   {
+    "dataset": "nyc",
+    "cls": "rotor",
+    "band_km": "3-5",
+    "passes": 77,
+    "heard": 0.169,
+    "chance": 0.115
+   }
+  ],
+  "models": {
+   "jet": {
+    "passes": 4517,
+    "recordings": 226,
+    "constant": {
+     "k": 1,
+     "loglik": -2449.2,
+     "aic": 4900.5,
+     "cv_loglik": -2451.8,
+     "coef": [
+      -1.194
+     ]
+    },
+    "log distance": {
+     "k": 2,
+     "loglik": -2380.2,
+     "aic": 4764.4,
+     "cv_loglik": -2383.6,
+     "coef": [
+      -0.652,
+      -0.948
+     ]
+    },
+    "log distance + log height": {
+     "k": 3,
+     "loglik": -2367.6,
+     "aic": 4741.2,
+     "cv_loglik": -2372.1,
+     "coef": [
+      -0.611,
+      -1.386,
+      0.802
+     ]
+    },
+    "log distance + dataset": {
+     "k": 3,
+     "loglik": -2320.5,
+     "aic": 4647.1,
+     "cv_loglik": -2325.2,
+     "coef": [
+      -0.629,
+      -1.162,
+      1.841
+     ]
+    },
+    "p_heard_at": {
+     "0.5 km": 0.501,
+     "1 km": 0.343,
+     "2 km": 0.213,
+     "4 km": 0.123
+    }
+   },
+   "prop": {
+    "passes": 748,
+    "recordings": 251,
+    "constant": {
+     "k": 1,
+     "loglik": -514.0,
+     "aic": 1029.9,
+     "cv_loglik": -515.5,
+     "coef": [
+      0.22
+     ]
+    },
+    "log distance": {
+     "k": 2,
+     "loglik": -486.5,
+     "aic": 976.9,
+     "cv_loglik": -489.4,
+     "coef": [
+      0.833,
+      -0.967
+     ]
+    },
+    "log distance + log height": {
+     "k": 3,
+     "loglik": -468.4,
+     "aic": 942.8,
+     "cv_loglik": -472.4,
+     "coef": [
+      1.566,
+      -1.279,
+      0.758
+     ]
+    },
+    "log distance + dataset": {
+     "k": 3,
+     "loglik": -474.1,
+     "aic": 954.2,
+     "cv_loglik": -478.5,
+     "coef": [
+      0.596,
+      -1.14,
+      0.799
+     ]
+    },
+    "p_heard_at": {
+     "0.5 km": 0.818,
+     "1 km": 0.697,
+     "2 km": 0.541,
+     "4 km": 0.376
+    }
+   },
+   "rotor": {
+    "passes": 977,
+    "recordings": 202,
+    "constant": {
+     "k": 1,
+     "loglik": -674.0,
+     "aic": 1350.0,
+     "cv_loglik": -676.5,
+     "coef": [
+      0.162
+     ]
+    },
+    "log distance": {
+     "k": 2,
+     "loglik": -631.3,
+     "aic": 1266.5,
+     "cv_loglik": -634.8,
+     "coef": [
+      0.471,
+      -1.236
+     ]
+    },
+    "log distance + log height": {
+     "k": 3,
+     "loglik": -627.7,
+     "aic": 1261.3,
+     "cv_loglik": -632.6,
+     "coef": [
+      1.059,
+      -1.256,
+      0.513
+     ]
+    },
+    "log distance + dataset": {
+     "k": 3,
+     "loglik": -630.5,
+     "aic": 1267.0,
+     "cv_loglik": -636.0,
+     "coef": [
+      0.484,
+      -1.214,
+      -0.41
+     ]
+    },
+    "p_heard_at": {
+     "0.5 km": 0.79,
+     "1 km": 0.616,
+     "2 km": 0.405,
+     "4 km": 0.224
+    }
+   }
+  }
+ },
+ "verify_by_clip_minutes": {
+  "5": {
+   "a2o": {
+    "clips": 459,
+    "supported": 0.523,
+    "median_passes": 1.0
+   },
+   "nyc": {
+    "clips": 2003,
+    "supported": 0.357,
+    "median_passes": 3.0
+   }
+  },
+  "10": {
+   "a2o": {
+    "clips": 376,
+    "supported": 0.532,
+    "median_passes": 1.0
+   },
+   "nyc": {
+    "clips": 1066,
+    "supported": 0.443,
+    "median_passes": 5.0
+   }
+  },
+  "20": {
+   "a2o": {
+    "clips": 261,
+    "supported": 0.571,
+    "median_passes": 2.0
+   },
+   "nyc": {
+    "clips": 544,
+    "supported": 0.579,
+    "median_passes": 11.0
+   }
+  },
+  "30": {
+   "a2o": {
+    "clips": 201,
+    "supported": 0.612,
+    "median_passes": 2.0
+   },
+   "nyc": {
+    "clips": 364,
+    "supported": 0.687,
+    "median_passes": 16.0
+   }
+  },
+  "60": {
+   "a2o": {
+    "clips": 112,
+    "supported": 0.688,
+    "median_passes": 4.0
+   },
+   "nyc": {
+    "clips": 183,
+    "supported": 0.76,
+    "median_passes": 32.0
+   }
+  }
+ }
+}
