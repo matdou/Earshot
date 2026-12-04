@@ -52,8 +52,6 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `eclipse_finegrid.py` | Eclipse: 100 m position grid (±1 km), common thresholds, leave one hour out; writes the found GT (`results/eclipse_compare/found_gt.csv`) |
 | `eclipse_place.py` | Eclipse: where was it recorded? `verify` run at every cell of ±3 km (250 m), one clock, sum of z above threshold (margin), leave one hour out; `results/eclipse_v2/place_<version>_*` |
 | `eclipse_clock_check.py` | Eclipse: are the scanned clocks real? Clock peak per hour (should agree) and spread of the headings of the passes that carry it |
-| `eclipse_place_v2.py` | Eclipse: v2 placement score (frozen, tuned on 755, 756, 912, 921): distance-weighted margin at one clock, same passes at every cell, from the `eclipse_finegrid --tag place` caches; `results/eclipse_v2/place_*` |
-| `eclipse_place_lik.py` | Eclipse: fitted likelihood of v2 z for placement (negative result: 3 of 14 sites, 90 % regions cover the truth at 7 of 14) |
 | `eclipse_raw.py` | raw audio of the Eclipse sites (first N hours from Zenodo), stored as Opus 8 kHz, one site at a time |
 | `locate_eval.py` | the `locate` command on the rendered cases: true start, and a wrong start that must give "no match" |
 
@@ -86,6 +84,9 @@ evaluation of the nyc20 streams; its result used by v2, the per-hour clocks, is 
 
 | script | what |
 |---|---|
+| `archive/eclipse_place_v2.py` | Eclipse: v2 placement score (frozen, tuned on 755, 756, 912, 921): distance-weighted margin at one clock, same passes at every cell, from the `eclipse_finegrid --tag place` caches; `results/eclipse_v2/archive/place_*` |
+| `archive/eclipse_place_lik.py` | Eclipse: fitted likelihood of v2 z for placement (negative result: 3 of 14 sites, 90 % regions cover the truth at 7 of 14) |
+| `archive/eclipse_v2_vs_old.py` | v2 vs old detector on the Eclipse sites from the `eclipse_finegrid --tag place` results (superseded by `eclipse_place.py`'s summary) |
 | `archive/youtube_nyc_verify.py` | nyc20 batch: verify (stated clock vs offsets, ±2 h nulls) at the true position with the contrast detector (`earshot/contrast.py`) |
 | `archive/youtube_nyc_jointfit.py` | nyc20 batch: joint position (±600 m, 50 m) + clock (±10 s, 0.5 s) fit per stream and pooled from the contrast z of tonally heard passes (selected at truth, or truth-blind from the old first guess), leave-one-hour-out spread and clocks |
 | `archive/youtube_nyc_falsedet.py` | nyc20 batch: false detections of the contrast test at wrong places (1-8 km) and wrong times (±2 h, random moments), diagnosed causes (other / own aircraft, stationary line, transient, noise) and remedies (stationary / slope / transient vetoes, cross-aircraft exclusion, slack) |

@@ -58,7 +58,7 @@ def hour(job):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="v2")
+    ap.add_argument("--version", default=CT.VERSION)
     ap.add_argument("--datasets", default="nyc,a2o")
     ap.add_argument("--procs", type=int, default=4)
     a = ap.parse_args()

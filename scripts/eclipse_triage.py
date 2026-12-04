@@ -1,13 +1,13 @@
-"""Triage with detector v2 (rewrite of scripts/archive/triage_model.py): given a place and an hour, how likely is it that
+"""Triage with the contrast detector (current earshot.contrast.VERSION; rewrite of scripts/archive/triage_model.py): given a place and an hour, how likely is it that
 the audio confirms it, judged from ADS-B alone? And do hours fail for lack of traffic or because aircraft were not heard?
 
-Unit: one site-hour of the Eclipse Soundscapes sites run by scripts/eclipse_finegrid.py --tag place (4 h each).
+Unit: one site-hour of the Eclipse Soundscapes sites run by scripts/eclipse_place.py (4 h each).
 Outcome: the hour is confirmed when the place chosen without it ranks in the best 5 % of its own map (p_mid <= 0.05).
-Covariates (ADS-B only, at the volunteers' point, from results/detect_v2/passes_v2_eclipse.parquet):
+Covariates (ADS-B only, at the volunteers' point, from results/detect_v2/passes_<version>_eclipse.parquet):
   n1/n2/n3   propeller aircraft and helicopters with slant range at closest approach <= 1/2/3 km; jets2 jets <= 2 km
   r_min_km   closest non-jet (capped at 10 km)
   exp_heard  passes v2 should hear: sum over every pass of the v2 detection rate of its class and distance band,
-             measured on the nyc20 streams (results/detect_v2/passes_v2.parquet; thresholds 5 % false alarm per class)
+             measured on the nyc20 streams (results/detect_v2/passes_<version>.parquet; thresholds 5 % false alarm per class)
   others     the same summed over the site's 3 other hours (they choose the place the hour is judged from)
 Heard (not a covariate, the audio's side): passes above threshold at the volunteers' point and the file's clock.
 Models: logit of confirmed, ML; SEs clustered by site; leave-one-site-out log-loss and AUC; chosen = fewest parameters
@@ -28,7 +28,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 from earshot import contrast as CT  # noqa: E402
 
-PLACE = ROOT / "results/eclipse_compare"
+PLACE = ROOT / "results/eclipse_v2"
 PASSES = ROOT / "results/detect_v2"
 OUT = ROOT / "results/eclipse_triage"
 CONFIRM_P = 0.05
@@ -46,7 +46,7 @@ def heard(P, thr):
 
 def detection_rates():
     """v2 detection rate per class and slant band on the nyc20 streams (true place and clock)."""
-    N = pd.read_parquet(PASSES / "passes_v2.parquet").query("dataset == 'nyc'")
+    N = pd.read_parquet(PASSES / f"passes_{CT.VERSION}.parquet").query("dataset == 'nyc'")
     N["heard"] = heard(N, thresholds(N))
     N["band"] = pd.cut(N.slant_m, BANDS, right=False)
     return N.groupby(["cls", "band"], observed=True).heard.mean().to_dict()
@@ -87,7 +87,7 @@ MODELS = {"constant": [], "log1p n2": ["l_n2"], "log r_min": ["l_rmin"], "log1p 
 
 
 def main():
-    P = pd.read_parquet(PASSES / "passes_v2_eclipse.parquet")
+    P = pd.read_parquet(PASSES / f"passes_{CT.VERSION}_eclipse.parquet")
     P["site"] = P.unit.astype(int)
     P["hour"] = (P.th_s // 3600).astype(int)
     P = P[(P.hour >= 0) & (P.hour < 4)]
@@ -95,8 +95,9 @@ def main():
     rate = detection_rates()
     P["p_det"] = [rate.get((c, b), 0.0) for c, b in zip(P.cls, pd.cut(P.slant_m, BANDS, right=False))]
     rows = []
-    for f in sorted(PLACE.glob("fine_place_*.json")):
+    for f in sorted(PLACE.glob(f"place_{CT.VERSION}_*.json")):
         j = json.load(open(f))
+        j = {"esid": j["esid"], **j["margin"]}
         for h in j["leave_one_hour_out"]:
             q = P[(P.site == j["esid"]) & (P.hour == h["hour"])]
             nj, jt = q[q.cls != "jet"], q[q.cls == "jet"]
@@ -136,7 +137,7 @@ def main():
     split = {g: dict(hours=int(m.sum()), confirmed=int(d.confirmed[m].sum()), heard=int(d.heard[m].sum()),
                      expected=round(float(d.exp_heard[m].sum()), 1))
              for g, m in (("exp_heard < 1", d.exp_heard < 1), ("exp_heard >= 1", d.exp_heard >= 1))}
-    summ = dict(rule=f"hour confirmed when p_mid <= {CONFIRM_P} (fine_place_<esid>.json, leave one hour out)", hours=len(d),
+    summ = dict(rule=f"hour confirmed when p_mid <= {CONFIRM_P} (place_<version>_<esid>.json, margin score, leave one hour out)", hours=len(d),
                 sites=int(d.site.nunique()), confirmed=int(y.sum()), sites_placed=int(d.groupby("site").site_placed.first().sum()),
                 unconfirmed=len(fail), chosen=chosen, best_cv=best, models=res, traffic_split=split,
                 detection_rates_nyc={f"{c} {b.left}-{b.right} m": round(v, 3) for (c, b), v in rate.items()})

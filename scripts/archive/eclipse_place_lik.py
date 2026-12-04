@@ -29,13 +29,13 @@ import pandas as pd
 from scipy import optimize, stats
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
+ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 from earshot import contrast as CT  # noqa: E402
 from earshot import datasets as DS  # noqa: E402
 
 PLACE = ROOT / "results/eclipse_compare"
-OUT = ROOT / "results/eclipse_v2"
+OUT = ROOT / "results/eclipse_v2/archive"
 CACHE = DS.ECLIPSE / "lik_cache"
 NEAR = np.arange(-10.0, 10.0 + 1e-6, 0.5)  # clock offsets of the cached rows (scripts/eclipse_finegrid.py NEAR)
 I0 = int(np.argmin(np.abs(NEAR)))
