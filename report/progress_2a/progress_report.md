@@ -154,7 +154,7 @@ place 1 km and 3 km in three directions (174 claims each) and applied the rank r
 97 % of hours, a place 1 km away in 30 % and 3 km away in 8.0 %. Because a single pass is heard along a corridor of
 places, the method checks a time far more sharply than a position, and gives no radius by itself.
 
-**4.4 Traffic counts and waiting times (Fig. 2).** Close propeller traffic (< 2.5 km) averages 1.12 flybys per
+**4.4 Traffic counts and waiting times (Fig. 2, 3).** Close propeller traffic (< 2.5 km) averages 1.12 flybys per
 30-minute window, but is far from Poisson:
 
 | Count model | AIC |
@@ -174,6 +174,11 @@ exponential-gamma (Pareto II) fits as well with the same number of parameters an
 Weibull duration dependence to it adds nothing (p = 0.25). The falling hazard is therefore heterogeneity across
 places, not memory: in the busiest quarter of places the median wait is 10 minutes for a first flyby and 38 for a
 third, against 27 minutes for a first flyby at a random place.
+
+![](figures/fig_waiting.png){width=100%}
+
+*Figure 3. Probability of no close flyby yet (left) and of fewer than 3 (right), over 600 place-days: Kaplan–Meier
+and the fitted exponential, Weibull and Pareto II models.*
 
 ![](figures/fig_counts3.png){width=100%}
 
