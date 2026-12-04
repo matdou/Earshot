@@ -42,6 +42,8 @@ it and explain its answers. `common.py` holds what several of them share (test r
 | `a2o_locate.py` | Australian Acoustic Observatory sites with GPS clocks (`results/a2o_locate/`) |
 | `bench_detection.py` | standard detection benchmark (v1 vs v2 of earshot.contrast) on 6 NYC streams and the A2O hours at exact coordinates; `--check` against benchmarks/detection_floor.json |
 | `ring_test.py` | how sharp in position is the detector: z at the true point vs circles at 250 / 500 / 1000 m on NYC; chose v2.1 (`results/bench/ring_test_nyc.json`) |
+| `progress_figures.py` | progress report numbers and figures from the detection table: detection vs distance (logit, leave one recording out), verify per hour and per clip length; `results/progress/` |
+| `verify_wrong_place.py` | how often verify supports a wrong place (NYC, points 1 and 3 km from the building, true clock); `results/progress/` |
 | `a2o_raw.py` | raw audio (Opus, 8 kHz) of the cached A2O hours, for the benchmark |
 | `a2o_place.py` | blind placement of each A2O sensor (grid around the public point) with the contrast detector, compared with the exact coordinates |
 | `a2o_clock.py` | clock offset of the A2O recordings (one offset for every aircraft, -10..+10 s), the correction used by the benchmark |
