@@ -27,7 +27,14 @@ CLIPS = [5, 10, 30, 60]
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--middle", action="store_true", help="edge check: only the middle 30 min of each hour (passes 15-45 min"
+                    " in), so every shifted curve (<= 15 min) stays inside the hour's audio; clips of 5, 10, 30 min")
+    a = ap.parse_args()
+    lo, hi, Ls = (900, 2700, [5, 10, 30]) if a.middle else (0, 3600, CLIPS)
     P, _ = PF.load("v2.1")
+    P = P[(P.th_s >= lo) & (P.th_s < hi)].reset_index(drop=True)
     W = np.stack(P.z_wrong.values).astype(float)
     W[np.isnan(W)] = -np.inf
     Z = np.c_[P.z.values, W]  # column 0 = claimed clock
@@ -43,9 +50,10 @@ def main():
     P["grp"] = np.where(P.dataset == "nyc", P.unit.astype(str).str.rsplit("_h", n=1).str[0],
                         P.unit.astype(str).str.split("_").str[0])
     out = {}
-    inside = ((P.th_s >= 0) & (P.th_s < 3600)).values
-    for L in CLIPS:
-        Q = P[inside].assign(clip=(P.th_s[inside] // (60 * L)).astype(int))
+    inside = np.ones(len(P), bool)
+    span = (hi - lo) // 60
+    for L in Ls:
+        Q = P[inside].assign(clip=((P.th_s[inside] - lo) // (60 * L)).astype(int))
         rows = []
         for (ds, u, k), g in Q.groupby(["dataset", "unit", "clip"]):
             i = P.index.get_indexer(g.index)
@@ -57,7 +65,7 @@ def main():
         units = P[["dataset", "unit", "grp"]].drop_duplicates()
         for (ds, grp), g in units.groupby(["dataset", "grp"]):  # clips with no pass: not supported
             have = sum(1 for r in rows if r["ds"] == ds and r["grp"] == grp)
-            rows += [dict(ds=ds, grp=grp, **{n: 0.0 for n in sc})] * (len(g) * (60 // L) - have)
+            rows += [dict(ds=ds, grp=grp, **{n: 0.0 for n in sc})] * (len(g) * (span // L) - have)
         R = pd.DataFrame(rows)
         for ds, g in R.groupby("ds"):
             G = g.groupby("grp")[list(sc)].agg(["sum", "count"])
@@ -73,7 +81,7 @@ def main():
             d = B.sum_z - B.hinge
             res["sum_z_minus_hinge"] = [round(g.sum_z.mean() - g.hinge.mean(), 3)] + [round(float(x), 3) for x in d.quantile([0.025, 0.975])]
             out.setdefault(f"{L} min", {})[ds] = res
-    json.dump(out, open(ROOT / "results/progress/verify_symmetric.json", "w"), indent=1)
+    json.dump(out, open(ROOT / f"results/progress/verify_symmetric{'_middle' if a.middle else ''}.json", "w"), indent=1)
     print(json.dumps(out, indent=1))
 
 
