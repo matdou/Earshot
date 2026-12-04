@@ -2,6 +2,8 @@
 most passes are heard at the volunteers' point, over the 4 hours together. Two checks of that offset:
 1. Same in every hour: a recorder's clock only drifts slowly, so each hour scanned alone should peak at the same offset
    (within a few s). A peak that is a coincidence of a few passes would not repeat hour after hour.
+3. Leave one hour out: the placement test holds each hour out, but the clock was chosen with all 4 hours; the clock
+   chosen from the other 3 hours alone should be the same (else the held-out hour helped choose its own clock).
 2. Several directions: moving the microphone along a flight path looks like shifting the clock for that path, so an
    offset carried by passes all flying one way (one corridor) may be a position error. Spread of the passes heard at
    the clock: axial resultant R of their headings (0 = all directions, 1 = one line), and the number of distinct
@@ -70,6 +72,7 @@ def site(esid):
         j = int(np.argmax(n))
         away = np.abs(C - C[j]) >= 60
         per_hour[h] = dict(clock_s=float(C[j]), heard=int(n[j]), best_60s_away=int(n[away].max()), heard_at_overall=int(n[ib]))
+    loho = {int(h): float(C[int(np.argmax(H[hour != h].sum(0)))]) for h in sorted(set(hour))}
     clocks = [v["clock_s"] for v in per_hour.values() if v["heard"] - v["best_60s_away"] >= 2]  # hours with a peak of their own
     agree = sum(abs(c - clock) <= AGREE_S for c in clocks)
     heard = H[:, ib]
@@ -79,7 +82,8 @@ def site(esid):
     out = dict(esid=esid, passes=len(rows), clock_s=clock, heard_at_clock=int(best[ib]),
                hours_with_peak=len(clocks), hours_agreeing=agree, hour_clocks=json.dumps({int(k): v["clock_s"] for k, v in per_hour.items()}),
                hour_heard=json.dumps({int(k): f"{v['heard']} (vs {v['best_60s_away']})" for k, v in per_hour.items()}),
-               heading_R=round(R, 2), directions=sectors)
+               heading_R=round(R, 2), directions=sectors, loho_clocks=json.dumps(loho),
+               loho_agreeing=sum(abs(c - clock) <= AGREE_S for c in loho.values()))
     print(out, flush=True)
     return out
 
