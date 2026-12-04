@@ -143,7 +143,7 @@ def figures(P, det, clips, version):
     for ds, col in (("nyc", "#1f6feb"), ("a2o", "#d97706")):
         r = [clips[L][ds]["supported"] for L in CLIPS]
         ax.plot(CLIPS, r, "o-", color=col, lw=2, label=ds.upper())
-    ax.set_xscale("log"); ax.set_xticks(CLIPS); ax.set_xticklabels(CLIPS)
+    ax.set_xscale("log"); ax.minorticks_off(); ax.set_xticks(CLIPS); ax.set_xticklabels(CLIPS)
     ax.set_xlabel("clip length (min)"); ax.set_ylabel("true claims supported (p <= 0.05)"); ax.set_ylim(0, 1)
     ax.set_title(f"How long must a clip be? detector {version}", fontsize=10, loc="left"); ax.grid(alpha=0.3); ax.legend(frameon=False)
     for s in ("top", "right"): ax.spines[s].set_visible(False)
