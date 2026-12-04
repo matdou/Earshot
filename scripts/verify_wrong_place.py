@@ -6,7 +6,7 @@ p = (1 + #{S_wrong >= S}) / 25; supported if p <= 0.05. The true point is tested
 A wrong place can be supported for real reasons: the aircraft heard at the true point are often also heard 1 km away
 (one pass pins a line, not a point), so the rate should fall with distance.
 Output: results/progress/verify_wrong_place_<version>.json (no coordinates).
-Usage: NUMBA_NUM_THREADS=1 python -I scripts/verify_wrong_place.py [--units 58] [--procs 4] [--version v2.1]
+Usage: NUMBA_NUM_THREADS=1 python -I scripts/verify_wrong_place.py [--units 58] [--procs 4] [--version v2.1] [--symmetric]
 """
 import argparse
 import json
@@ -27,6 +27,7 @@ OUT = ROOT / "results/progress"
 DIST = (1000.0, 3000.0)
 ANG = np.radians([30.0, 150.0, 270.0])
 SHIFTS = np.r_[0.0, CT.WRONG]
+SYM = False
 
 
 def verify_at(sp, segs, O, start):
@@ -43,7 +44,7 @@ def verify_at(sp, segs, O, start):
     M = np.zeros_like(Z)
     for c in set(cls):
         k = cls == c
-        thr = float(np.percentile(Z[k, 1:], 95))
+        thr = float(np.percentile(Z[k] if SYM else Z[k, 1:], 95))  # symmetric: pooled over all 25 clocks
         M[k] = np.clip(Z[k] - thr, 0, None)
     S = M.sum(0)
     return dict(passes=int(len(Z)), p=float((1 + (S[1:] >= S[0]).sum()) / len(S)))
@@ -65,8 +66,11 @@ def main():
     ap.add_argument("--units", type=int, default=0)
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--version", default=CT.VERSION)
+    ap.add_argument("--symmetric", action="store_true", help="threshold from all 25 clocks (claimed + 24 shifted)")
     a = ap.parse_args()
     CT.use(a.version)
+    global SYM
+    SYM = a.symmetric
     us = list(DS.units("nyc"))
     us = us[:a.units] if a.units else us
     with mp.get_context("fork").Pool(a.procs) as pool:
@@ -77,7 +81,7 @@ def main():
         res[f"{d / 1000:g} km"] = dict(claims=len(q), supported=round(float(np.mean([r["p"] <= 0.05 for r in q])), 3),
                                       median_passes=float(np.median([r["passes"] for r in q])))
     json.dump(dict(version=CT.VERSION, hours=len(us), directions=len(ANG), results=res, rows=rows),
-              open(OUT / f"verify_wrong_place_{CT.VERSION}.json", "w"), indent=1)
+              open(OUT / f"verify_wrong_place_{CT.VERSION}{'_sym' if SYM else ''}.json", "w"), indent=1)
     print(json.dumps(res, indent=1))
 
 

@@ -77,7 +77,6 @@ def sharpness():
     for r, col in zip(R, ("#7c3aed", "#1f6feb", "#6b7280")):
         ax.plot([0, 0.25, 0.5, 1.0], [1, r["leak_250m"], r["leak_500m"], r["leak_1000m"]], "o-", color=col, lw=2,
                 label=f"{PF.NAMES[r['cls']]} ({r['passes']} heard passes)")
-    ax.axhline(0.05, color="0.6", ls="--", lw=1); ax.text(1.0, 0.07, "chance 5 %", ha="right", fontsize=7, color="0.4")
     ax.set_xlabel("distance of the tested point from the true point (km)")
     ax.set_ylabel("share of heard passes still heard"); ax.set_ylim(0, 1.05); ax.legend(fontsize=7, frameon=False)
     clean(ax); fig.tight_layout(); fig.savefig(FIG / "fig_sharpness.png", dpi=150); plt.close(fig)
