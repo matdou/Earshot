@@ -1,158 +1,113 @@
 ---
-title: "Can aircraft sounds corroborate where and when audio was recorded?"
+title: "Can aircraft sounds confirm where and when audio was recorded?"
 subtitle: "Progress report, ORCS E4200"
 author: "Mathis Doutre · Jules Charrier · Pauline Arrighi"
 date: "December 5, 2026"
 ---
 
-# 1. The problem, headline findings and data
+# 1. The idea
 
-A reviewer receives an audio clip with a claim: *recorded at this place, starting at this time*. Confirming a false
-claim could get a clip published with the wrong place or time; leaving a true claim inconclusive only means asking
-for more evidence. So we need a verification rule that tightly caps false confirmations, and a way to tell in
-advance how long a recording must be.
+Someone sends a reviewer an audio clip and claims: *recorded here, starting at this time*. Can the sky check that
+claim? Aircraft broadcast their position every few seconds in public flight tracks. As a plane flies past a
+microphone, the pitch of its engine drops (the Doppler effect), so the tracks tell us which pitch curves the clip
+should contain, and when.
 
-Aircraft broadcast their position and speed every few seconds in public ADS-B tracks. As one flies past a
-microphone, its engine or rotor tone drops in pitch (the Doppler effect), and the track predicts exactly when and by
-how much (Fig. 1). We use that signal in three steps:
+We are building this as a three-step chain:
 
-1. **Verify a claimed time and place.** Combine the acoustic scores of a clip into a calibrated likelihood ratio that
-   holds false confirmations to 5 %, and test it against wrong clocks and nearby wrong places.
-2. **Explain why it works.** Estimate which aircraft a street-level microphone hears, given their distance and speed.
-3. **Turn it into advice.** Apply that chance to a place's flight archive to tell a reviewer how long to record.
+1. **Which aircraft does a microphone hear?** Learn it from real recordings matched to flight tracks.
+2. **How long must we record?** Apply that to a place's flight tracks to count the aircraft we can expect to hear.
+3. **Does the clip match the claim?** Accept a claim only when the sounds fit the claimed time and place.
 
-![](figures/fig_hook.png){width=88%}
+We work with audio from a webcam in New York City (20 recordings, 183 hours) and from field recorders in Australia
+(13 sites, 112 hours), both with known places and times. A **pass** is one aircraft at its closest point to the
+microphone, within 5 km.
 
-*Figure 1. One minute either side of a light twin-engine propeller aircraft passing an Australian recorder (A2O).
-Dashed lines: the pitch curve and its harmonics predicted from the aircraft's ADS-B track. At the true clock (left)
-the falling tone sits on the curve (score z = 82); five minutes away (right) the same curve finds nothing (z = 2).*
+# 2. Which aircraft does a microphone hear?
 
-<div class="headline">
-**Headline findings**
+For each pass we measure how clearly its predicted pitch curve stands out in the audio. A pass is **heard** when it
+stands out much more than the same aircraft does at a wrong time. In New York, 23 % of passes are heard.
 
-- **Verification holds 5 % false support and is sharpest on time.** On unseen recordings, false support stays at
-  5.0–5.4 %, while true claims are supported in 36 % / 20 % of 5-minute clips and 91 % / 69 % of one-hour clips
-  (NYC / A2O). A wrong place 1 km away at the right time is still supported in 30 % of hours.
-- **Distance and speed decide what is heard.** In NYC, 23 % of passes within 5 km are heard; once distance and speed
-  are known, aircraft class adds nothing.
-- **About 30 minutes is enough on a weekday afternoon.** At one NYC camera, an 80 % chance of 2 usable flybys takes
-  about 30 minutes in the afternoon and about an hour at 08:00.
-</div>
+We modelled the chance of hearing a pass from its distance and speed (logistic regression):
 
-| Source | What it gives | Size |
-|:--|:--|:--|
-| adsb.lol archive | aircraft tracks every few seconds | the days of every recording below |
-| NYC webcam streams (YouTube) | outdoor audio at one known building | 20 streams, 183 h, 5,682 passes |
-| Australian Acoustic Observatory (A2O) | quiet sites, exact coordinates, GPS clocks | 13 sites, 112 h, 560 passes |
+- **Distance:** each time the distance is multiplied by 2.7, the odds of hearing it are divided by about 4.
+- **Speed:** each extra 100 m/s divides the odds by about 3. A fast plane crosses quickly and leaves a short pitch
+  curve.
 
-*Table 1. Data. A pass is one aircraft at its closest point to the microphone, within 5 km slant distance and below
-3 km altitude.*
+**Aircraft type adds nothing once speed is known.** Jets are heard less often because they are fast (about twice
+the speed of propeller planes and helicopters), not because they are jets.
 
-Hours from the same stream or site share background noise and flight corridors. So every interval is a bootstrap
-over the 20 streams and 13 sites, and every predictive model is tested leaving one whole stream or site out.
+![](figures/fig_nyc_hit_logit.png){width=66%}
 
-# 2. Can aircraft sounds verify a claimed time and place?
+*Figure 1. Chance of hearing a pass against distance, at the typical speed of each aircraft type (lines), with what
+we observed (dots). Distance includes altitude, so very few passes are closer than 0.5 km.*
 
-**Yes for time, partly for place.** For each pass we search the engine tone $f_0$ over the aircraft type's range and
-score how much brighter the spectrogram is along the predicted curve $f(t) = f_0 / (1 - v_r(t)/c)$ than at nearby
-frequencies ($v_r$: speed toward the microphone). To see what chance looks like, we score the same passes with the
-clock shifted by 24 wrong offsets (2.5 to 15 minutes). For a clip, we standardise each pass score within its hour and
-aircraft class, sum them into a clip score $S$ over its $n$ passes, and turn that into a likelihood ratio
-$$\log \Lambda(S, n) = \beta_0 + \beta_1 \frac{S}{\sqrt{n}} + \beta_2 \log(1+n),$$
-fitted by logistic regression of true clocks against the 24 shifted clocks (each weighted 1/24, so the log-odds is
-$\log \Lambda$). The model and its cut-off are fitted on the other streams or sites, so false confirmations stay at
-5 % on unseen ones. The clip is one observation: multiplying per-pass likelihoods counts shared noise and corridors
-several times and confirmed 27.7 % of wrong-clock NYC hours at a nominal 5 %.
+# 3. How long must we record?
 
-**Time verification.**
+Giving each pass in the flight tracks its chance of being heard tells us how many aircraft we can expect to hear at
+a place, without any audio. At the New York camera, about 20 aircraft pass per hour, and about **4.4 per hour** are
+heard well enough to use. We call these **usable flybys**.
 
-| Held-out recordings | 5 min | 10 min | 30 min | 60 min |
+For now we assume they arrive at a constant rate through the day, at random (a Poisson process). A recording of
+length $d$ then expects $M = 4.4 \times d$ usable flybys (with $d$ in hours), and the chance of at least 2 is
+$1 - e^{-M}(1 + M)$.
+
+| Goal | Recording length |
+|:--|:--|
+| 80 % chance of at least 1 usable flyby | 22 min |
+| 80 % chance of at least 2 usable flybys | 41 min |
+
+*Table 1. Recording length needed at the New York camera.*
+
+We checked this on days the model did not see. For the chance of at least 2 usable flybys, it predicts 0.17, 0.65
+and 0.93 for 10, 30 and 60-minute clips, against 0.18, 0.59 and 0.83 observed. It is right for short clips and a
+bit optimistic for long ones, because real traffic has quiet stretches.
+
+# 4. Does the clip match the claim?
+
+**Wrong times.** We score the clip at the claimed time and at 24 wrong times (the clock shifted by 2.5 to 15
+minutes). We accept the claim when the claimed time scores clearly better. "Clearly better" is set so that a wrong
+time is accepted only 5 % of the time. Every result below is tested on recordings the method never saw.
+
+| Clip length | 5 min | 10 min | 30 min | 60 min |
 |:--|:--|:--|:--|:--|
-| true clock supported, NYC | 36 % | 51 % | 75 % | 91 % |
-| true clock supported, A2O | 20 % | 33 % | 59 % | 69 % |
-| wrong clock supported (2.5 to 15 min off) | 5.0 % | 5.0 % | 5.2 to 5.3 % | 5.4 % |
+| right time accepted, New York | 36 % | 51 % | 75 % | 91 % |
+| right time accepted, Australia | 20 % | 33 % | 59 % | 69 % |
+| wrong time accepted | 5.0 % | 5.0 % | 5.2 % | 5.4 % |
 
-*Table 2. Time check, leaving one NYC stream or A2O site out (from 2,196 / 1,344 five-minute to 183 / 112 one-hour
-clips; a clip with no pass is never supported).*
+*Table 2. Accepting claims about time.*
 
-- **Calibration holds:** false support stays at 5.0 to 5.4 % on unseen recordings at every clip length.
-- **Five minutes is rarely enough:** support climbs from 5 to 60 minutes as heard aircraft accumulate (Fig. 2).
-  Results hold on the middle 30 minutes of each hour, where no shifted curve leaves the audio (35 / 24 % at 5 min,
-  73 / 71 % at 30 min).
+![](figures/fig_cliplength_lr.png){width=66%}
 
-![](figures/fig_cliplength_lr.png){width=62%}
+*Figure 2. Right-time claims accepted by clip length, with 95 % intervals.*
 
-*Figure 2. True claims supported by clip length at 5 % false support (95 % bootstrap intervals over streams/sites).*
+**The chain fits together.** What decides whether a clip is accepted is how many aircraft we expect to hear in it.
+About 3 expected usable flybys give an 80 % chance of acceptance. That is what the 41-minute recording of
+Section 3 provides ($M = 4.4 \times 41/60 = 3.0$).
 
-**Place verification.** At the true clock we moved the claimed place 1 km and 3 km away in three directions (58 hours
-from the 6 busiest NYC streams). $\Lambda$ was trained only on wrong clocks, so here we sum only clearly heard
-evidence, $\sum \max(z - \text{hit threshold}, 0)$, and support a claim when it beats all 24 shifted clocks.
+**Wrong places.** At the right time, we moved the claimed place 1 km and 3 km away. Here we count only aircraft that
+were clearly heard.
 
-| Claimed place | true place | 1 km away | 3 km away |
+| Claimed place | right place | 1 km away | 3 km away |
 |:--|:--|:--|:--|
-| supported, one hour | 97 % | 30 % | 8.0 % |
+| accepted (one-hour clips) | 97 % | 30 % | 8 % |
 
-*Table 3. Place check, heard passes only.*
+*Table 3. Accepting claims about place (busiest New York recordings).*
 
-One aircraft is heard along a wide corridor, so the method is sharp on time but is not a tight spatial lock on its
-own.
+A plane is heard along a wide corridor, so the method is much sharper on time than on place.
 
-# 3. Why it works: which aircraft get heard?
+# 5. Where we are and what's next
 
-A pass is a **detector hit** when its score beats the 95th percentile of all scores at the 25 clocks in its hour and
-aircraft class: the pitch curve stands out much more than the same aircraft does at wrong times. Of the 5,682 NYC
-passes, 1,326 (23 %) are hits. On the 20 NYC streams we fit
-$$\text{logit}\, P(\text{hit}) = \beta_0 + \beta_d \log\frac{d}{1\text{ km}} + \beta_v \frac{v}{100\text{ m/s}},$$
-with $d$ the slant distance at closest approach and $v$ the ground speed.
+**What works.** We know which aircraft a microphone hears, and why. We can say in advance how long to record (about
+40 minutes in New York). Wrong clocks are caught, with false acceptance held near 5 % on unseen recordings.
 
-| Term | Estimate | Odds ratio | 95 % bootstrap over streams |
-|:--|:--|:--|:--|
-| intercept (1 km, before speed) | 0.68 | 1.98 | 0.32 to 1.16 |
-| log distance (per ×2.7 farther) | −1.34 | 0.26 | −1.62 to −1.06 |
-| ground speed (per 100 m/s) | −1.20 | 0.30 | −1.62 to −0.86 |
+**What does not work yet.** Telling places apart: a place 1 km away is still accepted 30 % of the time. And all of
+Sections 2 and 3 come from one camera in New York.
 
-*Table 4. Hit logit on NYC passes.*
+**Next steps.**
 
-- **Distance:** each ×2.7 farther multiplies the odds of a hit by 0.26.
-- **Speed:** a fast aircraft crosses quickly and leaves a short pitch curve; each 100 m/s multiplies the odds by 0.30.
-
-**Speed explains aircraft class.** Leaving one stream out, the held-out log-likelihood improves from −3,098
-(constant) to −2,800 (distance + speed), and adding class on top gives nothing (−2,800). Jets fly about twice as fast
-as propellers and helicopters (median 126 vs. 65 and 58 m/s): they are heard less because they are fast, not because
-they are jets.
-
-![](figures/fig_nyc_hit_logit.png){width=62%}
-
-*Figure 3. Chance of a hit against slant distance at each class's median speed (lines), with observed hit rates in
-distance bins (dots). Slant distance includes altitude (median 1,150 m), so few passes come closer than 0.5 km.*
-
-**Back to verification.** Summing these hit chances over a clip's archived passes gives its expected heard passes.
-On the 3,843 NYC clips, this predicts support by $\Lambda$ far better than clip length (held-out log-likelihood
-−2,159 vs. −2,488): about 1.2 expected hits give an even chance of support, and 2.8 give 80 %.
-
-# 4. Practical takeaway: how long must you record?
-
-The hit chances let us judge a place from its tracks alone, without audio. Over 20 days (07:00 to 21:00) of ADS-B
-traffic at the one fixed NYC camera, about 20 passes per hour give **4.4 usable flybys per hour** on average.
-Modelling their arrivals by hour and weekend (weekends run at 0.59 times weekdays), with a negative binomial day
-multiplier for the ±30 % day-to-day swings:
-
-| Weekday start | 80 % chance of ≥ 1 usable flyby | 80 % chance of ≥ 2 usable flybys |
-|:--|:--|:--|
-| 08:00 | 31 min | 60 min |
-| 12:00 | 20 min | 37 min |
-| 17:00 | 17 min | 32 min |
-
-*Table 5. Recording length needed at the NYC camera (negative binomial).*
-
-About **30 minutes on a weekday afternoon** is enough, against about **an hour at 08:00**. The other way round, a
-weekday-afternoon hour with no usable flyby has a chance of about 1 %, so complete silence is itself a warning sign.
-These forecasts hold on held-out days (60-minute clips: 0.83 observed vs. 0.86 predicted chance of at least 2).
-
-# 5. What still blocks a real decision
-
-1. **Broader wrong claims:** second-scale clock errors, wrong places and wrong days, keeping each site entirely in
-   development or evaluation.
-2. **Beyond one NYC camera:** extend the hit model and the traffic forecast to more sites, including quiet A2O sites.
-3. **A cost-based cut-off:** replace the fixed 5 % with a Bayes threshold combining the reviewer's prior and the cost
-   of each error.
+1. **Better on place.** Use the shape of the pitch curve (how fast the pitch drops depends on how close the plane
+   passed), and test against more kinds of wrong claims: small clock errors, nearby places, wrong days.
+2. **More places.** Fit the hearing model and the recording time at quieter sites, such as the Australian recorders.
+3. **Recording time by hour.** Traffic is not really constant: it rises from about 3 usable flybys per hour at
+   07:00 to 7 at 16:00, drops on weekends, and varies by about ±30 % from day to day. The recording time should
+   depend on when the clip starts.
