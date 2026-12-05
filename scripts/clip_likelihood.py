@@ -25,7 +25,9 @@ from scipy.special import expit  # noqa: E402
 def main():
     PF.SYMMETRIC = True
     P, _ = PF.load("v2.1")
-    P = P[(P.th_s >= 0) & (P.th_s < 3600)].reset_index(drop=True)
+    mid = "--middle" in sys.argv  # edge check: passes 15-45 min into the hour, clips of 5 and 30 min
+    lo, hi = (900, 2700) if mid else (0, 3600)
+    P = P[(P.th_s >= lo) & (P.th_s < hi)].reset_index(drop=True)
     W = np.stack(P.z_wrong.values).astype(float)
     W[np.isnan(W)] = -np.inf
     Z = np.c_[P.z.values, W]
@@ -38,15 +40,15 @@ def main():
     P["grp"] = np.where(P.dataset == "nyc", P.unit.astype(str).str.rsplit("_h", n=1).str[0],
                         P.unit.astype(str).str.split("_").str[0])
     out = {}
-    for L in (5, 60):
+    for L in ((5, 30) if mid else (5, 60)):
         rows = []  # per clip: ds, grp, n, S at 25 clocks
-        Q = P.assign(clip=(P.th_s // (60 * L)).astype(int))
+        Q = P.assign(clip=((P.th_s - lo) // (60 * L)).astype(int))
         for (ds, u, k), g in Q.groupby(["dataset", "unit", "clip"]):
             rows.append((ds, g.grp.iloc[0], len(g), U[g.index.values].sum(0)))
         units = P[["dataset", "unit", "grp"]].drop_duplicates()
         empty = {}
         for ds, u, grp in units.itertuples(index=False):
-            empty[(ds, grp)] = empty.get((ds, grp), 0) + 60 // L
+            empty[(ds, grp)] = empty.get((ds, grp), 0) + (hi - lo) // 60 // L
         for r in rows:
             empty[(r[0], r[1])] -= 1
         for ds in ("nyc", "a2o"):
@@ -72,7 +74,7 @@ def main():
             out.setdefault(f"{L} min", {})[ds] = dict(
                 clips=n_true, true_supported=round(tp / n_true, 3),
                 wrong_supported=round(fp / (24 * len(R)), 3), coef_all=[round(float(v), 3) for v in b])
-    json.dump(out, open(ROOT / "results/progress/clip_likelihood.json", "w"), indent=1)
+    json.dump(out, open(ROOT / f"results/progress/clip_likelihood{'_middle' if mid else ''}.json", "w"), indent=1)
     print(json.dumps(out, indent=1))
 
 

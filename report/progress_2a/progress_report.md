@@ -122,7 +122,9 @@ Q1 uses the likelihood; Q2 and Q3 still use the simpler rank rule (moving them i
 
 The likelihood rule keeps its calibration out of sample: set to 5 % on the training streams, false support stays at
 5.0–5.4 % on unseen streams and sites. This is our first measured false-support rate, though it covers only
-minute-scale clock errors. Short clips rarely confirm a true claim, so an unmatched five-minute clip should remain
+minute-scale clock errors. On the middle 30 minutes of each hour, where no shifted curve leaves the audio, the
+likelihood still supports 35 % / 24 % of true claims at 5 minutes and 73 % / 71 % at 30 minutes, with 5.0–5.6 %
+false support, so the edge penalty does not drive it. Short clips rarely confirm a true claim, so an unmatched five-minute clip should remain
 inconclusive. NYC rates may be optimistic, because NYC clocks were estimated from the same audio.
 
 **Comparison with the rank rule.** Ranking a claim against its 24 controls gives similar true-claim support (34 % /
