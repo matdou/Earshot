@@ -8,10 +8,9 @@ date: "December 5, 2026"
 # 1. The problem and our questions
 
 **The reviewer's problem.** A reviewer receives an audio clip with a claim: *recorded at this place, starting at
-this time*. Can the sounds in the clip back up the claim? Two errors are possible, and they do not cost the same:
-a false confirmation could lead a reviewer to publish a clip with the wrong place or time, while leaving a true claim *inconclusive* only means asking for
-more audio or other evidence. We therefore want a decision rule that tightly caps false support, and a way to tell
-the reviewer in advance whether a clip is long enough to be worth checking.
+this time*. Can the sounds in the clip back it up? A false confirmation could get a clip published with the wrong
+place or time; leaving a true claim *inconclusive* only means asking for more evidence. So we want a rule that
+tightly caps false support, and a way to tell in advance whether a clip is long enough to check.
 
 **Our idea.** Aircraft broadcast their position every few seconds, and these ADS-B tracks are public. As an aircraft
 flies past a microphone, the pitch of its engine or rotor tone drops (the Doppler effect). For any claimed place and
@@ -23,14 +22,13 @@ To check a new claim:
 
 1. Pull every aircraft that passed within 5 km of the claimed place during the clip.
 2. Predict how each aircraft's pitch should change over time, and score how well the spectrogram follows that curve.
-3. Repeat the scoring with the clock shifted by 24 wrong offsets (2.5 to 15 minutes earlier or later). These
-   controls use the same audio and aircraft, at times when the curves should not line up. For a new claim they
-   serve as a yardstick: each pass score is standardised against its scores at all 25 clocks.
-4. Add up the standardised scores and convert the total into a likelihood ratio. If it clears the cut-off, the
-   claim is **supported**; otherwise it stays **inconclusive** (we have no rule yet to reject a claim).
+3. Repeat the scoring with the clock shifted by 24 wrong offsets (2.5 to 15 minutes earlier or later): same audio,
+   same aircraft, but curves that should not line up. Each pass score is standardised against its 25 scores.
+4. Add up the standardised scores and turn the total into a likelihood ratio. Above the cut-off, the claim is
+   **supported**; otherwise it stays **inconclusive** (we have no rule yet to reject a claim).
 
-Offline, on recordings whose place and time we know, the true clock gives examples of correct claims and the 24
-shifted clocks give examples of wrong ones; we fit the likelihood ratio and its cut-off on them.
+The likelihood ratio and its cut-off are fitted on recordings whose place and time we know, where the true clock
+gives correct claims and the shifted clocks give wrong ones.
 
 **Our questions.**
 
@@ -60,10 +58,8 @@ evaluated leaving one whole stream or site out.
 **3.1 The decision.** A claim is $c = (x, t)$, a place and a start time, and $E$ is the set of pitch-curve scores in
 the clip. The ideal test statistic is the likelihood ratio
 $$\Lambda = \frac{P(E \mid c \text{ correct})}{P(E \mid c \text{ wrong})}.$$
-We can estimate scores under correct claims from labelled recordings. Scores under wrong claims depend on how the
-claim fails: a few seconds or 1 km off can still align with the same aircraft, whereas a wrong day yields unrelated
-tracks, though chance matches remain possible. Our 24 shifted clocks represent one failure mode only: time errors of
-several minutes. How far off a claim may be and still count as right depends on the reviewer's use and is not fixed yet.
+We learn scores under correct claims from labelled recordings. Scores under wrong claims depend on how the claim is
+wrong (seconds off, 1 km off, wrong day). Our 24 shifted clocks cover one case only: clocks several minutes off.
 
 **3.2 Scoring one pass.** Each track predicts the received pitch
 $$f(t) = \frac{f_0}{1 - v_r(t)/c},$$
@@ -78,23 +74,19 @@ penalises shifted clocks near the edges (34 % fail within 15 minutes of an edge,
 pooled over all 25 clocks, within each hour of audio and aircraft class. Hits feed the hit-probability and triage
 analyses of §4.2, not the likelihood score $S$ of §3.4.
 
-**3.4 Turning scores into a likelihood.** *First try: naive Bayes (failed).* We modelled each pass separately
-(heard vs. not heard) and multiplied the per-pass likelihoods, assuming independence. That failed because the
-harmonics of one aircraft, a shared background noise and aircraft on the same route move together. Multiplying
-counts the same evidence several times, so the rule was badly overconfident: a nominal 5 % cut-off let wrong clocks
-pass in 27.7 % of NYC hours (exploratory run, earlier threshold).
+**3.4 Turning scores into a likelihood.** *First try: naive Bayes (failed).* We modelled each pass separately and
+multiplied their likelihoods, assuming independence. But passes are not independent: harmonics of one aircraft,
+shared background noise and aircraft on the same route move together. Multiplying counts the same evidence several
+times, so the rule was overconfident: a nominal 5 % cut-off let wrong clocks pass in 27.7 % of NYC hours.
 
-*Second try: one observation per clip.* Rather than modelling the correlation between passes, we treat the clip's
-total score as a single observation. Each pass score $z$ is standardised by the mean and standard deviation of all
-scores of its hour of audio and aircraft class at the 25 clocks (and floored at −3); $S$ is the sum of these
-continuous standardised scores, not a count of hits. With $n$ the clip's number of passes, we estimate
-$$\Lambda(S, n) = \frac{P(S, n \mid \text{true})}{P(S, n \mid \text{wrong})},$$
-where "wrong" means the clock shifted by 2.5–15 minutes. The pass count enters because the scale and the baseline of
-$S$ both grow with the number of passes.
-Because the whole clip is one data point, the dependence among its passes no longer inflates confidence. We estimate
-$\log \Lambda(S, n)$ by a logistic regression of true vs. wrong claims on $S/\sqrt{n}$ and $\log(1+n)$, weighting the 24 wrong claims by 1/24 so the fitted log-odds equal the log-likelihood ratio.
-A claim is supported when $\Lambda$ exceeds a cut-off set on the training streams to allow 5 % false support. Model
-and cut-off are fitted leaving one stream or site out, so false support is measured on unseen recordings.
+*Second try: one observation per clip.* Instead of modelling how passes depend on each other, we use the clip's
+total score as a single observation. Each pass score $z$ is standardised by the mean and standard deviation of its
+hour and aircraft class over the 25 clocks (floored at −3), and $S$ is their sum. With $n$ the number of passes,
+$$\Lambda(S, n) = \frac{P(S, n \mid \text{true})}{P(S, n \mid \text{wrong})}.$$
+We need $n$ because $S$ grows with the number of passes. We fit $\log \Lambda$ with a logistic regression of true vs.
+wrong claims on $S/\sqrt{n}$ and $\log(1+n)$, weighting each wrong claim by 1/24 so the log-odds equal the
+log-likelihood ratio. A claim is supported when $\Lambda$ beats a cut-off allowing 5 % false support. Model and
+cut-off are fitted leaving one stream or site out, so false support is measured on unseen recordings.
 
 **3.5 Course models, and how they feed the decision.** Whether a clip will be conclusive depends on how many aircraft
 pass and how likely each is to give a hit. (i) **Binary choice:** a per-class logit of a detector hit on log distance
@@ -119,12 +111,11 @@ Q1 and Q2 use the likelihood rule of §3.4; Q3 needs a different score, explaine
 *Table 1. Clip-level likelihood ratio, leaving one NYC stream / A2O site out (from 2,196 / 1,344 five-minute to
 183 / 112 one-hour clips; a clip with no pass is not supported). Fig. 1 left adds 95 % bootstrap intervals.*
 
-The likelihood rule keeps its calibration out of sample: set to 5 % on the training streams, false support stays at
-5.0–5.4 % on unseen streams and sites at every clip length. This is our first measured false-support rate, though it covers only
-minute-scale clock errors. On the middle 30 minutes of each hour, where no shifted curve leaves the audio, the
-likelihood still supports 35 % / 24 % of true claims at 5 minutes and 73 % / 71 % at 30 minutes, with 5.0–5.6 %
-false support, so the edge penalty does not drive it. Short clips rarely confirm a true claim, so an unmatched five-minute clip should remain
-inconclusive. NYC rates may be optimistic, because NYC clocks were estimated from the same audio.
+Set to 5 % false support on the training streams, the rule stays at 5.0–5.4 % on unseen streams and sites, at every
+clip length. This covers only clocks a few minutes off. On the middle 30 minutes of each hour, where no shifted curve
+leaves the audio, support barely changes (35 % / 24 % at 5 minutes, 73 % / 71 % at 30 minutes), so the edge penalty
+does not drive it. Five minutes is usually too short to confirm a claim. NYC rates may be optimistic, because NYC
+clocks were estimated from the same audio.
 
 **4.2 Q2: the flight archive predicts support (Table 2, Fig. 1 right).** Here a detector hit is the pooled
 95th-percentile flag of §3.3.
@@ -152,25 +143,14 @@ streams/sites).
 Right: share of clips supported against the hits expected from the archive (95 % Wilson intervals), with the
 fitted logit.*
 
-**4.3 Q3: wrong places close by.** On 58 hours from the 6 busiest NYC streams, at the true clock, we moved the
-claimed place 1 km and 3 km in three directions (174 claims each). The likelihood rule cannot be used here as it
-stands. It was trained only on wrong clocks, and its input $S$ fails on wrong places: $S$ adds up every pass,
-including the many that are not heard, and those still score a little higher at the true clock seen from a wrong
-place. Supporting a claim whenever $S$ beats all 24 shifted clocks accepted 73 % of places 3 km away, even on the
-middle 30 minutes of each hour.
+**4.3 Q3: wrong places close by.** At the true clock, we moved the claimed place 1 km and 3 km away (58 NYC hours,
+three directions). The likelihood rule was trained only on wrong clocks, so here we use a simpler check: the claim
+is supported if the passes it clearly hears beat all 24 shifted clocks. The true place was supported in 97 % of
+hours, a place 1 km away in 30 % and 3 km away in 8 %. A single aircraft is heard along a whole corridor of places,
+so the method checks the time far more sharply than the place; extending the likelihood to wrong places is next (§5).
 
-We therefore use a score that counts only passes that are heard: the sum of how far each pass clears its hit
-threshold. A claim is supported when this score beats all 24 shifted clocks (a *rank rule*; its nominal 4 % false
-support assumes the 25 clocks are interchangeable, which we cannot verify). The true place was supported in 97 % of
-hours, a place 1 km away in 30 % and 3 km away in 8.0 % (83 %, 14 % and 6.3 % on the middle 30 minutes of each hour).
-Because a single pass is heard along a corridor of places, the method checks a time far more sharply than a
-position, and gives no radius by itself. Bringing wrong places into the likelihood is the next step (§5).
-
-**4.4 Traffic counts and waiting times (Fig. 2, 3).** As a first step toward forecasts before recording, and before
-expanding to all aircraft within 5 km (§5), we modelled close propeller traffic (< 2.5 km).
-
-It averages 1.12 flybys
-per 30-minute window, but is far from Poisson:
+**4.4 Traffic counts and waiting times (Fig. 2, 3).** As a first step toward forecasting traffic before recording,
+we modelled close propeller traffic (< 2.5 km). It averages 1.12 flybys per 30 minutes, but is far from Poisson:
 
 | Count model | AIC |
 |:--|:--|
@@ -179,16 +159,14 @@ per 30-minute window, but is far from Poisson:
 | gamma across places, NBD windows, + hour, region, day | **32,666** |
 
 Differences between places dominate (Fig. 2B; only 3.5 % of places average 3 or more flybys per 30 minutes), and
-traffic peaks in late morning before falling to about two-thirds by 17:00 (Fig. 2C). Consecutive windows are
-correlated (lag-1 0.35), so likelihood-ratio tests overstate the effective sample size and should be read alongside
-the observed fit (Fig. 2A).
+traffic peaks in late morning (Fig. 2C). Consecutive windows are correlated (lag-1 0.35), so the tests overstate the
+sample size.
 
-Waiting times point to the same mechanism (Fig. 3). On 600 place-days, censored at the end of the day, an exponential wait
-for the first close flyby is rejected against a Weibull with a falling hazard (shape 0.62 < 1, LR = 112). An
-exponential-gamma (Pareto II) wins on AIC and BIC with the same number of parameters, and adding Weibull duration
-dependence adds nothing (p = 0.25). The falling hazard is therefore heterogeneity across
-places, not memory: in the busiest quarter of places the median wait is 10 minutes for a first flyby and 38 for a
-third, against 27 minutes for a first flyby at a random place.
+Waiting times tell the same story (Fig. 3). Over 600 place-days, the wait for the first close flyby is not
+exponential: a Weibull fits better, with a hazard that falls over time (shape 0.62, LR = 112). A gamma mix of
+exponentials (Pareto II) fits best, and adding memory on top adds nothing (p = 0.25). So the falling hazard comes
+from places differing, not from memory: in the busiest quarter of places the median wait is 10 minutes for a first
+flyby, against 27 minutes at a random place.
 
 ![](figures/fig_counts3.png){width=100%}
 
