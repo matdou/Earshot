@@ -39,23 +39,26 @@ def panel(ax, sp, K, seg, pts, start, cls, t0, t1, fmax, title, shift=0.0, label
     ax.legend(fontsize=7.5, loc="upper right")
 
 
-fig, axs = plt.subplots(2, 2, figsize=(14, 9), constrained_layout=True)
+fig, axs = plt.subplots(4, 2, figsize=(14, 18), constrained_layout=True)
 # 1. synthetic
 seg = T._plane(); sp, start = T._record(seg); K = simple.contrast_map(sp)
 pts = {"listening point": T.O, "300 m": T._at(300, 0), "1 km": T._at(1000, 0)}
 panel(axs[0, 0], sp, K, seg, pts, start, "prop", 200, 300, 600, "Synthetic: C172 flyby at the NYC point, curves at the ADS-B moment")
 pts_along = {"listening point": T.O, "300 m": T._at(300, 90), "1 km": T._at(1000, 90)}
-panel(axs[0, 1], sp, K, seg, pts_along, start, "prop", 200, 300, 600, "Synthetic: points ALONG the track (same curve, shifted in time)")
-# 2. real: B429 helicopter, 596 m
+panel(axs[0, 1], sp, K, seg, pts_along, start, "prop", 200, 300, 600, "Synthetic: points ALONG the track (same curve, shifted in time)")# 2. real: one pass of each class (the best-scoring at the ADS-B moment in results/simple_nyc/81zxtE82Eik_h2.csv)
 sp, segs, O, start = DS.nyc("81zxtE82Eik", 2); K = simple.contrast_map(sp)
-seg = next(s for s, _, _ in CT.passes(segs, O, start, float(sp.t[-1])) if s.hex == "a4fa89")
 north = np.array([0, 1.0, 0])
-pts = {"listening point": O, "300 m": O + 300 * north, "1 km": O + 1000 * north}
-m0 = simple.find(sp, seg, O, start, "rotor", K=K)
-tc = m0.t_expected
-panel(axs[1, 0], sp, K, seg, pts, start, "rotor", tc - 60, tc + 60, 800, f"Real NYC (81zxtE82Eik h2): B429 helicopter, 596 m, at the ADS-B moment")
-pts1 = {"listening point": O}
-panel(axs[1, 1], sp, K, seg, pts1, start, "rotor", m0.t_found - 60, m0.t_found + 60, 800,
-      f"Real: where the free search put it instead ({m0.dt:+.0f} s later)", shift=m0.dt)
-fig.savefig(ROOT / "results/simple_nyc/examples.png", dpi=110)
+PASSES = {}
+for s_, sl, _ in CT.passes(segs, O, start, float(sp.t[-1])):
+    PASSES[s_.hex] = (s_, sl)
+for row, (hx, cls, fmax) in enumerate((("a4e800", "rotor", 800), ("a50247", "prop", 800), ("c07e33", "jet", 3000)), 1):
+    seg, sl = PASSES[hx]
+    pts = {"listening point": O, "300 m": O + 300 * north, "1 km": O + 1000 * north}
+    m0 = simple.find(sp, seg, O, start, cls, K=K)
+    tc = m0.t_expected
+    panel(axs[row, 0], sp, K, seg, pts, start, cls, tc - 60, tc + 60, fmax,
+          f"Real NYC: {seg.type} ({cls}), {sl:.0f} m, at the ADS-B moment")
+    panel(axs[row, 1], sp, K, seg, {"listening point": O}, start, cls, m0.t_found - 60, m0.t_found + 60, fmax,
+          f"Real: {seg.type}, where the free search put it ({m0.dt:+.0f} s)", shift=m0.dt)
+fig.savefig(ROOT / "results/simple_nyc/examples.png", dpi=100)
 print("ok")
