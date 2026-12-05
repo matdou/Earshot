@@ -142,7 +142,7 @@ the clip as a whole matters: treating passes as independent counted the same noi
 **How many usable flybys confirm a clip?** Summing the §3 hit chances over a clip's archived passes gives its
 expected hits, which links §4 to §5. On the 3,843 NYC clips of 5–60 minutes, expected hits predict support by
 $\Lambda$ far better than clip length (held-out log-likelihood −2,159 vs. −2,488 for length and −2,680 for a
-constant). About 1.2 expected hits give an even chance of support, and 2.8 give 80 %. The fit is accurate below 3
+constant). About 1.2 expected hits give an even chance of support, and 2.8 give 80 %. This closes the chain: at 4.4 usable flybys per hour, the 41-minute recording of §4 (80 % chance of at least 2) expects $M = 3.0$ usable flybys, almost exactly the 2.8 expected hits that give an 80 % chance of verification. The fit is accurate below 3
 expected hits (88 % of clips) and slightly optimistic above (89 % predicted vs. 83 % observed at 3–6 hits). A2O is
 not included because the §3 hit model is NYC only.
 
