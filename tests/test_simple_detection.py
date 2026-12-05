@@ -1,4 +1,4 @@
-"""Simple detector (earshot.simple), synthetic: one recording made at the listening point O with a propeller flyby.
+"""Whole-recording search with the contrast detector (earshot.simple), synthetic: one recording made at the listening point O with a propeller flyby.
 The curve predicted at O must be found at the right moment with a high score; the curves predicted 300 m and 1 km
 away must score less and stand out less; a different aircraft and plain noise must not stand out."""
 import numpy as np
@@ -39,15 +39,15 @@ def _record(seg, f0=80.0, nh=6, snr=0.4, seed=0, noise_only=False):
 def rec():
     seg = _plane()
     sp, start = _record(seg)
-    return sp, seg, start, simple.contrast_map(sp)
+    return sp, seg, start
 
 
 def test_true_point_found(rec):
-    sp, seg, start, K = rec
-    m = simple.find(sp, seg, O, start, "prop", K=K)
+    sp, seg, start = rec
+    m = simple.find(sp, seg, O, start, "prop")
     assert abs(m.dt) < 1.0
     assert abs(m.f0 / 80.0 - 1) < 0.05
-    assert m.peak > 8
+    assert m.peak > 8 and m.z_adsb > 20
 
 
 def _at(dist, deg):
@@ -59,55 +59,56 @@ def _at(dist, deg):
 @pytest.mark.parametrize("dist", [300.0, 1000.0])
 def test_other_points_score_less_at_adsb_moment(rec, dist):
     """With the ADS-B clock, every wrong point scores less (except the mirror point, see below)."""
-    sp, seg, start, K = rec
-    m0 = simple.find(sp, seg, O, start, "prop", K=K)
+    sp, seg, start = rec
+    m0 = simple.find(sp, seg, O, start, "prop")
     for deg in (0, 90, 270) + ((180,) if dist == 1000.0 else ()):
-        m = simple.find(sp, seg, _at(dist, deg), start, "prop", K=K)
-        assert m.score_expected < 0.5 * m0.score_expected, (dist, deg)
+        m = simple.find(sp, seg, _at(dist, deg), start, "prop")
+        assert m.z_adsb < 0.7 * m0.z_adsb, (dist, deg)  # contrast v2.1: 300 m across ~0.6 x
 
 
 @pytest.mark.parametrize("dist", [300.0, 1000.0])
 def test_along_track_is_a_time_shift(rec, dist):
     """Along the track the curve is the same curve, later or earlier: free search finds it as well as at O, but at the
     wrong moment (about dist / speed / 2 for a pass this close)."""
-    sp, seg, start, K = rec
-    m0 = simple.find(sp, seg, O, start, "prop", K=K)
+    sp, seg, start = rec
+    m0 = simple.find(sp, seg, O, start, "prop")
     for deg in (90, 270):
-        m = simple.find(sp, seg, _at(dist, deg), start, "prop", K=K)
-        assert m.score > 0.9 * m0.score
+        m = simple.find(sp, seg, _at(dist, deg), start, "prop")
+        assert m.z > 0.9 * m0.z
         assert abs(m.dt) > 0.25 * dist / 55.0
 
 
 def test_mirror_point_cannot_be_told_apart(rec):
     """300 m south of O is 150 m on the other side of the track: same distance, same curve. One flight cannot
     separate the two sides; it takes another flight on another track."""
-    sp, seg, start, K = rec
-    m0 = simple.find(sp, seg, O, start, "prop", K=K)
-    m = simple.find(sp, seg, _at(300.0, 180), start, "prop", K=K)
-    assert abs(m.score_expected - m0.score_expected) < 0.05 * m0.score_expected
+    sp, seg, start = rec
+    m0 = simple.find(sp, seg, O, start, "prop")
+    m = simple.find(sp, seg, _at(300.0, 180), start, "prop")
+    assert abs(m.z_adsb - m0.z_adsb) < 0.05 * m0.z_adsb
 
 
 def test_score_falls_with_distance_across_track(rec):
-    sp, seg, start, K = rec
-    s = [simple.find(sp, seg, _at(d, 0), start, "prop", K=K) for d in (0.0, 300.0, 1000.0)]
-    assert s[0].score > s[1].score > s[2].score
-    assert s[2].score < 0.5 * s[0].score
-    assert s[0].score_expected > 2 * s[1].score_expected > 2 * s[2].score_expected
+    sp, seg, start = rec
+    s = [simple.find(sp, seg, _at(d, 0), start, "prop") for d in (0.0, 300.0, 1000.0)]
+    assert s[0].z > s[1].z > s[2].z
+    assert s[2].z < 0.5 * s[0].z
+    assert s[0].z_adsb > 1.4 * s[1].z_adsb
+    assert not s[2].z_adsb > 0.5 * s[0].z_adsb  # 1 km: -inf (a class rule fails) or low
 
 
 def test_other_aircraft_and_noise_do_not_stand_out(rec):
-    sp, seg, start, K = rec
+    sp, seg, start = rec
     other = _plane(offset=-400.0, heading=200.0, alt=400.0, v=70.0, hex_="def456")
-    m_other = simple.find(sp, other, O, start, "prop", K=K)
+    m_other = simple.find(sp, other, O, start, "prop")
     sp_n, _ = _record(seg, noise_only=True, seed=3)
     m_noise = simple.find(sp_n, seg, O, start, "prop")
-    m0 = simple.find(sp, seg, O, start, "prop", K=K)
+    m0 = simple.find(sp, seg, O, start, "prop")
     assert m_noise.peak < 6
-    assert m_other.score < m0.score
+    assert m_other.z < m0.z
 
 
 def test_runs_fast(rec):
-    sp, seg, start, K = rec
-    simple.find(sp, seg, O, start, "prop", K=K)  # compile
-    m = simple.find(sp, seg, O, start, "prop", K=K)
-    assert m.seconds < 5.0
+    sp, seg, start = rec
+    simple.find(sp, seg, O, start, "prop")  # compile
+    m = simple.find(sp, seg, O, start, "prop")
+    assert m.seconds < 5.0  # whole 10 min recording
