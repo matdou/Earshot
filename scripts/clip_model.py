@@ -50,6 +50,7 @@ def fit(X, y):
 
 def main():
     PF.SYMMETRIC = True
+    NYCS = "--nyc-speed" in sys.argv  # NYC only, hit chance from distance + speed (scripts/nyc_usable_flybys.py)
     P, _ = PF.load("v2.1")
     P = P.reset_index(drop=True)
     W = np.stack(P.z_wrong.values).astype(float)
@@ -70,9 +71,15 @@ def main():
     if LR:
         D = pd.read_csv(ROOT / "results/progress/clip_likelihood_clips.csv").set_index(["unit", "L", "k"]).sup
         C["sup"] = [float(D.get((u, L, k), 0)) for u, L, k in zip(C.unit, C.L, C.k)]
+    if NYCS:
+        C = C[C.ds == "nyc"].reset_index(drop=True)
     y = C.sup.values
 
     def pass_p(train):
+        if NYCS:
+            X = np.c_[np.ones(len(P)), P.ls, P.speed_ms.values / 100.0]
+            tr = train & (P.dataset == "nyc").values
+            return expit(X @ fit(X[tr], P.heard.values[tr].astype(float)))
         p = np.zeros(len(P))
         for c in ("prop", "rotor", "jet"):
             k = (P.cls == c).values
@@ -124,7 +131,7 @@ def main():
             if b["count"].sum():
                 bs.append(b["sum"].sum() / b["count"].sum())
         r["boot95"] = [round(float(v), 3) for v in np.percentile(bs, [2.5, 97.5])]
-    json.dump(res, open(ROOT / f"results/progress/clip_model{'_lr' if LR else ''}.json", "w"), indent=1)
+    json.dump(res, open(ROOT / f"results/progress/clip_model{'_lr' if LR else ''}{'_nyc_speed' if NYCS else ''}.json", "w"), indent=1)
     print(json.dumps(res, indent=1))
 
 

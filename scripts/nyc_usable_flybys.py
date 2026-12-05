@@ -189,7 +189,8 @@ def part2(b, procs):
             cols += [(hour.ravel() == h).astype(float) for h in range(1, H1 - H0)] + [we.ravel().astype(float)]
         return np.column_stack(cols)
 
-    def fit(form, nb, tr):
+    def fit(form, nb, tr, Y=None):
+        Y = Ycur[0] if Y is None else Y
         X = design(form); y = Y.ravel(); m = np.repeat(tr, nw)
         k = X.shape[1]
 
@@ -211,8 +212,16 @@ def part2(b, procs):
     models = {"constant Poisson": (0, False), "time-varying Poisson (hour, weekend)": (1, False),
               "time-varying Poisson x gamma day multiplier (NB)": (1, True)}
     allm = np.ones(len(days), bool)
-    fits = {n: fit(f, nb, allm) for n, (f, nb) in models.items()}
-    aic = {n: dict(loglik=round(ll, 1), params=k, aic=round(2 * k - 2 * ll, 1)) for n, (_, ll, k) in fits.items()}
+    # average over 20 usable / not-usable draws (one draw alone makes the fits noisy); draw 0 also feeds the
+    # Weibull benchmark and the leave-one-day-out check
+    Ycur = [Y]
+    draws = [Y] + [A.assign(u=RNG.random(len(A)) < A.p.values)[lambda x: x.u].groupby(["day", "w"]).size().unstack(fill_value=0)
+                   .reindex(index=days, columns=range(nw), fill_value=0).values for _ in range(19)]
+    per = {n: [fit(f, nb, allm, Yd) for Yd in draws] for n, (f, nb) in models.items()}
+    fits = {n: (np.mean([x[0] for x in v], 0), float(np.mean([x[1] for x in v])), v[0][2]) for n, v in per.items()}
+    aic = {n: dict(loglik=round(ll, 1), params=k, aic=round(2 * k - 2 * ll, 1),
+                   aic_sd_over_draws=round(float(np.std([2 * k - 2 * x[1] for x in per[n]])), 1)) for n, (_, ll, k) in fits.items()}
+    r_draws = [float(np.exp(x[0][-1])) for x in per["time-varying Poisson x gamma day multiplier (NB)"]]
     th_nb = fits["time-varying Poisson x gamma day multiplier (NB)"][0]
     r_day = float(np.exp(th_nb[-1]))
     th_tv = fits["time-varying Poisson (hour, weekend)"][0]
@@ -298,6 +307,7 @@ def part2(b, procs):
                window_mean=round(float(Y.mean()), 3), window_var=round(float(Y.var()), 3),
                day_totals_cv=round(float(E.values.sum(1).std() / E.values.sum(1).mean()), 3),
                count_models=aic, gamma_day_shape_r=round(r_day, 2),
+               gamma_day_shape_r_draws_2p5_97p5=[round(float(v), 1) for v in np.percentile(r_draws, [2.5, 97.5])],
                weekday_rate_per_hour=[round(float(2 * v), 2) for v in lam[::2]],
                weekend_multiplier=round(float(np.exp(th_tv[-1])), 3),
                minutes_needed=need, weibull_benchmark=weib, validation_P0_Pge1_Pge2=validation)
@@ -311,7 +321,7 @@ def figures(P, b, res2, curves, lam, durs):
     col = {"prop": "#1f6feb", "rotor": "#d1495b", "jet": "#6b7280"}
     lab = {"prop": "propeller", "rotor": "helicopter", "jet": "jet"}
     fig, ax = plt.subplots(figsize=(6.2, 3.6))
-    d = np.linspace(0.2, 5, 100)
+    d = np.linspace(0.5, 5, 100)
     for c in ("prop", "rotor", "jet"):
         k = P.cls == c
         v = float(P.speed_ms[k].median())

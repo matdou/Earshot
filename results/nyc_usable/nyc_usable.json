@@ -108,55 +108,62 @@
   "day_totals_cv": 0.384,
   "count_models": {
    "constant Poisson": {
-    "loglik": -1099.6,
+    "loglik": -1107.2,
     "params": 1,
-    "aic": 2201.2
+    "aic": 2216.4,
+    "aic_sd_over_draws": 51.2
    },
    "time-varying Poisson (hour, weekend)": {
-    "loglik": -1032.7,
+    "loglik": -1048.3,
     "params": 15,
-    "aic": 2095.5
+    "aic": 2126.6,
+    "aic_sd_over_draws": 43.7
    },
    "time-varying Poisson x gamma day multiplier (NB)": {
-    "loglik": -998.7,
+    "loglik": -1010.6,
     "params": 16,
-    "aic": 2029.4
+    "aic": 2053.2,
+    "aic_sd_over_draws": 35.9
    }
   },
-  "gamma_day_shape_r": 10.33,
-  "weekday_rate_per_hour": [
-   2.58,
-   3.41,
-   4.7,
-   4.58,
-   5.35,
-   5.11,
-   4.93,
-   6.05,
-   5.52,
-   6.99,
-   6.29,
-   5.76,
-   5.58,
-   5.46
+  "gamma_day_shape_r": 9.8,
+  "gamma_day_shape_r_draws_2p5_97p5": [
+   6.5,
+   12.6
   ],
-  "weekend_multiplier": 0.575,
+  "weekday_rate_per_hour": [
+   3.43,
+   3.36,
+   4.66,
+   5.13,
+   5.12,
+   5.42,
+   4.62,
+   5.44,
+   5.57,
+   6.88,
+   6.23,
+   5.44,
+   5.45,
+   5.32
+  ],
+  "weekend_multiplier": 0.59,
   "minutes_needed": {
    "8:00 Poisson": {
     "P(>=1) 80%": 28,
-    "P(>=2) 80%": 52
+    "P(>=2) 80%": 54
    },
    "8:00 NB": {
     "P(>=1) 80%": 31,
-    "P(>=2) 80%": 58
+    "P(>=2) 80%": 60
    },
    "12:00 Poisson": {
     "P(>=1) 80%": 18,
-    "P(>=2) 80%": 35
+    "P(>=2) 80%": 33
    },
    "12:00 NB": {
     "P(>=1) 80%": 20,
-    "P(>=2) 80%": 39
+    "P(>=2) 80%": 37
    },
    "17:00 Poisson": {
     "P(>=1) 80%": 16,
@@ -169,63 +176,63 @@
   },
   "weibull_benchmark": {
    "waits": 200,
-   "censored": 8,
-   "exp_rate_per_min": 0.0347,
-   "weibull_shape": 0.632,
-   "lr": 100.13,
-   "p": 1.4288244568913412e-23,
-   "median_wait_min": 9.6
+   "censored": 9,
+   "exp_rate_per_min": 0.0373,
+   "weibull_shape": 0.658,
+   "lr": 82.66,
+   "p": 9.76250899771895e-20,
+   "median_wait_min": 10.1
   },
   "validation_P0_Pge1_Pge2": {
    "10 min": {
     "obs": [
-     0.508,
-     0.492,
-     0.177
+     0.501,
+     0.499,
+     0.181
     ],
     "pred_poisson": [
-     0.477,
-     0.523,
-     0.186
+     0.475,
+     0.525,
+     0.187
     ],
     "pred_nb": [
-     0.489,
-     0.511,
-     0.187
+     0.488,
+     0.512,
+     0.188
     ]
    },
    "30 min": {
     "obs": [
-     0.186,
-     0.814,
-     0.593
+     0.192,
+     0.808,
+     0.588
     ],
     "pred_poisson": [
-     0.138,
-     0.862,
-     0.621
+     0.136,
+     0.864,
+     0.623
     ],
     "pred_nb": [
-     0.161,
-     0.839,
-     0.595
+     0.159,
+     0.841,
+     0.597
     ]
    },
    "60 min": {
     "obs": [
-     0.075,
-     0.925,
-     0.827
+     0.077,
+     0.923,
+     0.832
     ],
     "pred_poisson": [
-     0.028,
-     0.972,
-     0.892
+     0.027,
+     0.973,
+     0.895
     ],
     "pred_nb": [
-     0.042,
-     0.958,
-     0.859
+     0.04,
+     0.96,
+     0.863
     ]
    }
   }

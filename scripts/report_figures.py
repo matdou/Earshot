@@ -126,9 +126,9 @@ def cliplength_lr():
     fig.tight_layout(); fig.savefig(FIG / "fig_cliplength_lr.png", dpi=150); plt.close(fig)
 
 
-def decision(lr=False):
-    """Share of clips supported vs hits expected from the archive (results/progress/clip_model[_lr].json)."""
-    J = json.load(open(ROOT / f"results/progress/clip_model{'_lr' if lr else ''}.json"))
+def decision(lr=False, suffix=""):
+    """Share of clips supported vs hits expected from the archive (results/progress/clip_model[_lr][suffix].json)."""
+    J = json.load(open(ROOT / f"results/progress/clip_model{'_lr' if lr else ''}{suffix}.json"))
     b = J["coef_expected_hits"]
     fig, ax = plt.subplots(figsize=(5.2, 3.4))
     for r in J["support_by_expected_hits"]:
@@ -141,7 +141,7 @@ def decision(lr=False):
     ax.set_xlabel("expected detector hits in the clip (from the archive)"); ax.set_ylabel("true claims supported")
     ax.set_title(("Likelihood-ratio" if lr else "Rank-rule") + " support vs. expected hits", fontsize=10, loc="left")
     ax.set_ylim(0, 1); ax.legend(fontsize=7, frameon=False, loc="lower right"); ax.grid(alpha=0.3); clean(ax)
-    fig.tight_layout(); fig.savefig(FIG / f"fig_decision{'_lr' if lr else ''}.png", dpi=150); plt.close(fig)
+    fig.tight_layout(); fig.savefig(FIG / f"fig_decision{'_lr' if lr else ''}{suffix}.png", dpi=150); plt.close(fig)
 
 
 def counts():
@@ -212,6 +212,7 @@ if __name__ == "__main__":
     a, b = Image.open(FIG / "fig_cliplength.png"), Image.open(FIG / "fig_decision.png")
     o = Image.new("RGB", (a.width + b.width, max(a.height, b.height)), "white")
     o.paste(a, (0, 0)); o.paste(b, (a.width, 0)); o.save(FIG / "fig_clip_precision.png")
+    decision(lr=True, suffix="_nyc_speed")  # v3 report: NYC, distance + speed hit model
     cliplength_lr(); decision(lr=True)  # v2 report: likelihood-ratio decision
     a, b = Image.open(FIG / "fig_cliplength_lr.png"), Image.open(FIG / "fig_decision_lr.png")
     o = Image.new("RGB", (a.width + b.width, max(a.height, b.height)), "white")

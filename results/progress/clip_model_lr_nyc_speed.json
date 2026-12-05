@@ -1,0 +1,74 @@
+{
+ "clips": 3843,
+ "cv_loglik": {
+  "constant": -2679.5,
+  "clip length": -2487.9,
+  "expected hits": -2158.7,
+  "expected hits + dataset": -2158.7
+ },
+ "coef_expected_hits": [
+  -1.892,
+  2.449
+ ],
+ "expected_hits_needed": {
+  "50 %": 1.2,
+  "80 %": 2.8
+ },
+ "support_by_expected_hits": [
+  {
+   "H": "0-1",
+   "clips": 2085,
+   "mean_H": 0.47,
+   "supported": 0.282,
+   "predicted": 0.279,
+   "boot95": [
+    0.229,
+    0.337
+   ]
+  },
+  {
+   "H": "1-3",
+   "clips": 1301,
+   "mean_H": 1.66,
+   "supported": 0.614,
+   "predicted": 0.606,
+   "boot95": [
+    0.537,
+    0.681
+   ]
+  },
+  {
+   "H": "3-6",
+   "clips": 251,
+   "mean_H": 4.27,
+   "supported": 0.829,
+   "predicted": 0.889,
+   "boot95": [
+    0.757,
+    0.894
+   ]
+  },
+  {
+   "H": "6-12",
+   "clips": 172,
+   "mean_H": 8.1,
+   "supported": 0.948,
+   "predicted": 0.967,
+   "boot95": [
+    0.898,
+    0.985
+   ]
+  },
+  {
+   "H": "12-1000000000.0",
+   "clips": 34,
+   "mean_H": 13.64,
+   "supported": 1.0,
+   "predicted": 0.991,
+   "boot95": [
+    1.0,
+    1.0
+   ]
+  }
+ ]
+}

@@ -19,3 +19,4 @@ h2 { font-size: 11pt; margin: 9pt 0 3pt; }
 .headline p, .headline ul { margin: 2pt 0; }
 p > img { margin-top: 6pt; }
 ul:has(+ table), ol:has(+ table) { break-after: avoid; page-break-after: avoid; } table + p { break-before: avoid; }
+p, li { orphans: 3; widows: 3; }
