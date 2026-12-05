@@ -64,14 +64,15 @@ def template(sp: Spec, seg, O, start, angle=ANGLE):
 
 
 @njit(parallel=True, cache=True)
-def _scan(K, j, B, valid):
-    """S[k, g] = mean over template frames m and harmonics h of K[k + j[m], B[m, g, h]] (B valid)."""
+def _scan(K, rows, j, B, valid):
+    """S[i, g] = mean over template frames m and harmonics h of K[rows[i] + j[m], B[m, g, h]] (B valid)."""
     nt = K.shape[0]
     M, G, H = B.shape
-    span = j[-1]
-    NK = nt - span
-    S = np.full((max(NK, 0), G), np.nan, np.float32)
-    for k in prange(NK):
+    S = np.full((len(rows), G), np.nan, np.float32)
+    for i in prange(len(rows)):
+        k = rows[i]
+        if k < 0 or k + j[-1] >= nt:
+            continue
         for g in range(G):
             acc = 0.0
             n = 0
@@ -82,7 +83,7 @@ def _scan(K, j, B, valid):
                         acc += K[row, B[m, g, h]]
                         n += 1
             if n > 0:
-                S[k, g] = acc / n
+                S[i, g] = acc / n
     return S
 
 
@@ -102,15 +103,18 @@ class Match:
         return self.t_found - self.t_expected
 
 
-def scan(sp: Spec, K, tw, r, F0, nh):
-    """Score map (moments x f0) of the template (tw, r) slid over the whole recording; row k = template moved so that
-    its first frame falls on frame k."""
+COARSE = 4  # coarse search: every 4th moment (0.5 s) with every 2nd template frame, then full resolution near the best
+
+
+def scan(sp: Spec, K, tw, r, F0, nh, rows, every=1):
+    """Score map (rows x f0): the template (tw, r) moved so that its first frame falls on each frame of `rows`; every:
+    keep one template frame in `every`."""
     dt = sp.t[1] - sp.t[0]
-    j = np.rint((tw - tw[0]) / dt).astype(np.int64)
-    fb = F0[None, :, None] * np.arange(1, nh + 1)[None, None, :] * r[:, None, None] / sp.df
+    j = np.rint((tw - tw[0]) / dt).astype(np.int64)[::every]
+    fb = F0[None, :, None] * np.arange(1, nh + 1)[None, None, :] * r[::every, None, None] / sp.df
     B = np.rint(fb).astype(np.int64)
     valid = (B > 0) & (B < sp.nf - 1)
-    return _scan(K, j, np.clip(B, 0, sp.nf - 1), valid)
+    return _scan(K, np.asarray(rows, np.int64), j, np.clip(B, 0, sp.nf - 1), valid)
 
 
 def find(sp: Spec, seg, O, start, cls=None, K=None, angle=ANGLE):
@@ -121,18 +125,23 @@ def find(sp: Spec, seg, O, start, cls=None, K=None, angle=ANGLE):
     if w is None:
         return None
     tw, r, tc = w
-    F0, nh = f0_grid(cls, seg.type)
+    F0, nh = np.asarray(f0_grid(cls, seg.type)[0], float), int(f0_grid(cls, seg.type)[1])
     K = contrast_map(sp) if K is None else K
-    S = scan(sp, K, tw, r, np.asarray(F0, float), int(nh))
-    s = np.nanmax(S, 1)  # best f0 per moment
-    k = int(np.nanargmax(s))
-    med = float(np.nanmedian(s))
-    mad = float(np.nanmedian(np.abs(s - med))) * 1.4826 + 1e-9
     dt = sp.t[1] - sp.t[0]
+    span = int(np.rint((tw[-1] - tw[0]) / dt))
+    coarse_rows = np.arange(0, len(sp.t) - span, COARSE)
+    sc = np.nanmax(scan(sp, K, tw, r, F0, nh, coarse_rows, every=2), 1)  # best f0 per moment
+    med = float(np.nanmedian(sc))
+    mad = float(np.nanmedian(np.abs(sc - med))) * 1.4826 + 1e-9
+    kc = int(coarse_rows[int(np.nanargmax(sc))])
     k0 = int(np.rint((tw[0] - sp.t[0]) / dt))  # the moment predicted by the ADS-B clock
     ns = int(round(SLACK / dt))
-    near = s[max(0, k0 - ns): max(0, k0 + ns + 1)]
-    s_exp = float(np.nanmax(near)) if len(near) else np.nan
-    return Match(score=float(s[k]), peak=(float(s[k]) - med) / mad, t_found=float(tc + (k - k0) * dt),
-                 t_expected=tc, f0=float(F0[int(np.nanargmax(S[k]))]), score_expected=s_exp,
+    fine = np.unique(np.r_[np.arange(kc - 2 * COARSE, kc + 2 * COARSE + 1), np.arange(k0 - ns, k0 + ns + 1)])
+    S = scan(sp, K, tw, r, F0, nh, fine)
+    s = np.nanmax(S, 1)
+    i = int(np.nanargmax(s))
+    near = s[np.abs(fine - k0) <= ns]
+    s_exp = float(np.nanmax(near)) if np.isfinite(near).any() else np.nan
+    return Match(score=float(s[i]), peak=(float(s[i]) - med) / mad, t_found=float(tc + (fine[i] - k0) * dt),
+                 t_expected=tc, f0=float(F0[int(np.nanargmax(S[i]))]), score_expected=s_exp,
                  seconds=time.perf_counter() - t0, n_frames=len(tw))

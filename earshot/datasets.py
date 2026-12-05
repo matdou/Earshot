@@ -70,8 +70,8 @@ def nyc(vid, k):
         ground = float(elevation(c["lat"], c["lon"]))
     except Exception:
         ground = 0.0
-    df = pd.concat([load_box(str(NYC / "adsb" / f"adsb_{d}_{NYC_CAM}.parquet"), c["lat"], c["lon"], half, lo, hi) for d in days],
-                   ignore_index=True)
+    df = pd.concat([load_box(str(NYC / "adsb" / f"adsb_{d}_{NYC_CAM}.parquet"), c["lat"], c["lon"], half, lo, hi) for d in days
+                    if (NYC / "adsb" / f"adsb_{d}_{NYC_CAM}.parquet").exists()], ignore_index=True)
     segs = flights(df, c["lat"], c["lon"], half, lo, hi, ground_m=ground, keep=KEEP) if len(df) else []
     segs = [x for x in segs if engine_class(x.type) != "jet"] + [x for x in segs if engine_class(x.type) == "jet"]
     segs = [x for x in segs if x.t[-1] >= start - 600.0 and x.t[0] <= start + 3600.0 + 600.0]
