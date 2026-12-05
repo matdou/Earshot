@@ -30,11 +30,14 @@ ANG = np.radians([30.0, 150.0, 270.0])
 SHIFTS = np.r_[0.0, CT.WRONG]
 SYM = False
 SUMZ = False
+MIDDLE = False
 
 
 def verify_at(sp, segs, O, start):
     Z, cls = [], []
-    for seg, _, _ in CT.passes(segs, O, start, float(sp.t[-1]), **CT.FAR):
+    for seg, _, th in CT.passes(segs, O, start, float(sp.t[-1]), **CT.FAR):
+        if MIDDLE and not 900 <= th < 2700:
+            continue
         c = CT.detector_class(seg.type)
         if c in CT.CLASSES:
             z = CT.z_at(sp, seg, O, start, c, SHIFTS)
@@ -75,10 +78,12 @@ def main():
     ap.add_argument("--symmetric", action="store_true", help="threshold from all 25 clocks (claimed + 24 shifted)")
     ap.add_argument("--sumz", action="store_true", help="score S (sum of standardised z, as verify_symmetric.py)"
                     " instead of the hinge sum")
+    ap.add_argument("--middle", action="store_true", help="only passes 15-45 min into the hour, so no shifted curve"
+                    " leaves the audio (edge check)")
     a = ap.parse_args()
     CT.use(a.version)
-    global SYM, SUMZ
-    SYM, SUMZ = a.symmetric, a.sumz
+    global SYM, SUMZ, MIDDLE
+    SYM, SUMZ, MIDDLE = a.symmetric, a.sumz, a.middle
     us = list(DS.units("nyc"))
     us = us[:a.units] if a.units else us
     with mp.get_context("fork").Pool(a.procs) as pool:
@@ -89,7 +94,7 @@ def main():
         res[f"{d / 1000:g} km"] = dict(claims=len(q), supported=round(float(np.mean([r["p"] <= 0.05 for r in q])), 3),
                                       median_passes=float(np.median([r["passes"] for r in q])))
     json.dump(dict(version=CT.VERSION, hours=len(us), directions=len(ANG), results=res, rows=rows),
-              open(OUT / f"verify_wrong_place_{CT.VERSION}{'_sym' if SYM else ''}{'_sumz' if SUMZ else ''}.json", "w"), indent=1)
+              open(OUT / f"verify_wrong_place_{CT.VERSION}{'_sym' if SYM else ''}{'_sumz' if SUMZ else ''}{'_middle' if MIDDLE else ''}.json", "w"), indent=1)
     print(json.dumps(res, indent=1))
 
 
