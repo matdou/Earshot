@@ -113,6 +113,17 @@ def main():
                                               supported=round(float(y[(H >= lo) & (H < hi)].mean()), 3),
                                               predicted=round(float(expit(design(H, "expected hits") @ b)[(H >= lo) & (H < hi)].mean()), 3))
                                          for lo, hi in ((0, 1), (1, 3), (3, 6), (6, 12), (12, 1e9)) if ((H >= lo) & (H < hi)).any()])
+    rng = np.random.default_rng(0)  # 95 % bootstrap over recordings (NYC streams, A2O sites), as the Q1 figure
+    gs = C.grp.unique()
+    for r, (lo, hi) in zip(res["support_by_expected_hits"], ((0, 1), (1, 3), (3, 6), (6, 12), (12, 1e9))):
+        k = (H >= lo) & (H < hi)
+        T = pd.DataFrame(dict(g=C.grp[k].values, y=y[k])).groupby("g").y.agg(["sum", "count"]).reindex(gs, fill_value=0)
+        bs = []
+        for _ in range(2000):
+            b = T.loc[rng.choice(gs, len(gs))]
+            if b["count"].sum():
+                bs.append(b["sum"].sum() / b["count"].sum())
+        r["boot95"] = [round(float(v), 3) for v in np.percentile(bs, [2.5, 97.5])]
     json.dump(res, open(ROOT / f"results/progress/clip_model{'_lr' if LR else ''}.json", "w"), indent=1)
     print(json.dumps(res, indent=1))
 

@@ -64,6 +64,7 @@ def main():
     out = dict(n_cell_days=n, n_cells=len(cm), good_place_cells=int(len(good_cells)),
                good_place_threshold_per_30min=round(float(cm.quantile(0.75)), 3), units="t in hours; lengths in minutes", by_k={})
     fig, axs = plt.subplots(1, 2, figsize=(11, 4))
+    first = {}  # k = 1 fits, for the single-panel report figure
     for k, ax in zip((1, 3), axs):
         lo, hi = waits(C, j, k)
         res, rows = {}, []
@@ -92,6 +93,8 @@ def main():
             if weib: gp["c"] = np.exp(rg.x[-1])
             row["good_place_fit_params"] = {p_: round(float(v), 5) for p_, v in gp.items()}
             row["minutes_good_place"] = {f"{int(100 * p)}%": round(60 * brentq(lambda t: 1 - surv(t, rg.x, kind, weib, k) - p, 1e-6, 1e5), 1) for p in PS}
+            if k == 1:
+                first[name] = (r.x, rg.x, kind, weib)
             rows.append(row); ax.plot(60 * tt, surv(tt, r.x, kind, weib, k), label=name)
             if name == "Weibull-gamma":
                 ax.plot(60 * tt, surv(tt, rg.x, kind, weib, k), "--", color=ax.lines[-1].get_color(), label="Weibull-gamma fitted on top-quartile places")
@@ -109,6 +112,8 @@ def main():
                                      km_good_places=S_good.round(4).tolist(), fitted_survival_at_km_times=fit_at,
                                      km_minutes_to_reach={"random place": emp(S_all), "good place": emp(S_good)},
                                      nesting_ok=all(l["lr"] >= -1e-3 for l in lrt))
+        if k == 1:
+            KM1 = (S_all, S_good)
         ax.step(np.r_[0, 60 * grid], np.r_[1, S_all], where="post", color="k", label="Kaplan-Meier, all places")
         ax.step(np.r_[0, 60 * grid], np.r_[1, S_good], where="post", color="0.55", label="Kaplan-Meier, top-quartile places")
         ax.set_xlabel(f"recording length (min) before aircraft no. {k}" if k > 1 else "recording length (min) before the first aircraft")
@@ -123,6 +128,20 @@ def main():
             print(f"  LRT {l['restricted']} < {l['general']}: LR {l['lr']:.2f} p {l['p']:.2g} ({l['kind']})")
         print("  Kaplan-Meier minutes to 50/80/95 %:", out["by_k"][f"k={k}"]["km_minutes_to_reach"])
     fig.tight_layout(); fig.savefig(f"{a.out}/timing_models.png", dpi=120)
+    # report figure: first close flyby only; Kaplan-Meier, exponential and Pareto II, all places and busiest quarter
+    f1, ax = plt.subplots(figsize=(6.4, 3.8))
+    for S, col, lab in ((KM1[0], "k", "all places"), (KM1[1], "0.55", "busiest quarter")):
+        ax.step(np.r_[0, 60 * grid], np.r_[1, S], where="post", color=col, lw=1.6, label=f"Kaplan-Meier, {lab}")
+    for name, col in (("exponential", "#d1495b"), ("exponential-gamma (Pareto II)", "#1f6feb")):
+        th, thg, kind, weib = first[name]
+        short = "Pareto II" if "Pareto" in name else "exponential"
+        ax.plot(60 * tt, surv(tt, th, kind, weib, 1), color=col, lw=1.6, label=f"{short}, all places")
+        ax.plot(60 * tt, surv(tt, thg, kind, weib, 1), "--", color=col, lw=1.6, label=f"{short}, busiest quarter")
+    ax.set_xlabel("recording length (min) before the first close flyby"); ax.set_ylabel("P(no close flyby yet)")
+    ax.set_ylim(0, 1); ax.set_xlim(0, 600); ax.legend(fontsize=7, frameon=False); ax.grid(alpha=0.3)
+    for sp_ in ("top", "right"):
+        ax.spines[sp_].set_visible(False)
+    f1.tight_layout(); f1.savefig(f"{a.out}/timing_first.png", dpi=150)
     json.dump(out, open(f"{a.out}/timing_models.json", "w"), indent=1)
 
 

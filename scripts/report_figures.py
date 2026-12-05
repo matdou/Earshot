@@ -133,7 +133,7 @@ def decision(lr=False):
     fig, ax = plt.subplots(figsize=(5.2, 3.4))
     for r in J["support_by_expected_hits"]:
         x = r["mean_H"]
-        p, lo, hi = wilson(r["supported"] * r["clips"], r["clips"])
+        p, (lo, hi) = r["supported"], r["boot95"] if lr else wilson(r["supported"] * r["clips"], r["clips"])[1:]
         ax.errorbar(x, p, yerr=[[p - lo], [hi - p]], fmt="o", color="0.3", capsize=3)
         ax.annotate(f"{r['clips']} clips", (x, p), textcoords="offset points", xytext=(5, -12), fontsize=6.5, color="0.4")
     h = np.linspace(0, 20, 200)

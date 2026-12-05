@@ -20,35 +20,55 @@
    "clips": 4092,
    "mean_H": 0.35,
    "supported": 0.256,
-   "predicted": 0.239
+   "predicted": 0.239,
+   "boot95": [
+    0.212,
+    0.303
+   ]
   },
   {
    "H": "1-3",
    "clips": 1589,
    "mean_H": 1.64,
    "supported": 0.627,
-   "predicted": 0.647
+   "predicted": 0.647,
+   "boot95": [
+    0.558,
+    0.693
+   ]
   },
   {
    "H": "3-6",
    "clips": 307,
    "mean_H": 4.24,
    "supported": 0.834,
-   "predicted": 0.925
+   "predicted": 0.925,
+   "boot95": [
+    0.768,
+    0.894
+   ]
   },
   {
    "H": "6-12",
    "clips": 177,
    "mean_H": 8.14,
    "supported": 0.938,
-   "predicted": 0.983
+   "predicted": 0.983,
+   "boot95": [
+    0.886,
+    0.978
+   ]
   },
   {
    "H": "12-1000000000.0",
    "clips": 30,
    "mean_H": 13.74,
    "supported": 1.0,
-   "predicted": 0.996
+   "predicted": 0.996,
+   "boot95": [
+    1.0,
+    1.0
+   ]
   }
  ]
 }
