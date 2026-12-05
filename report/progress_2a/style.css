@@ -13,3 +13,9 @@ header p { text-align: center !important; }
 p > img { display: block; margin: 0 auto; }
 h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
 p:has(+ table) { break-after: avoid; page-break-after: avoid; } table { break-inside: avoid; }
+h2 { font-size: 11pt; margin: 9pt 0 3pt; }
+.newpage { break-before: page; page-break-before: always; }
+.headline { border-left: 3px solid #1f6feb; background: #f5f8ff; padding: 4pt 8pt; margin: 6pt 0 8pt; }
+.headline p, .headline ul { margin: 2pt 0; }
+p > img { margin-top: 6pt; }
+ul:has(+ table), ol:has(+ table) { break-after: avoid; page-break-after: avoid; } table + p { break-before: avoid; }
