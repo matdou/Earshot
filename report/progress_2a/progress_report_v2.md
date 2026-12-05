@@ -1,6 +1,6 @@
 ---
 title: "Can aircraft sounds corroborate where and when audio was recorded?"
-subtitle: "Progress report — ORCS E4200"
+subtitle: "Progress report, ORCS E4200"
 author: "Mathis Doutre · Jules Charrier · Pauline Arrighi"
 date: "December 5, 2026"
 ---
@@ -67,9 +67,9 @@ verifying a given claim, and now test it on real recordings with known place and
   bootstrapped over the 20 streams and 13 sites, and every predictive model is tested leaving one whole stream or
   site out.
 
-# 3. Step 1 — The sky: how often do planes pass, and how long must we wait?
+# 3. How often do planes pass, and how long must we wait?
 
-Before touching audio: how many aircraft fly by? We modelled close propeller traffic (< 2.5 km) over 200 places ×
+We modelled close propeller traffic (< 2.5 km) over 200 places ×
 60 half-hour windows. It averages 1.12 flybys per 30 minutes.
 
 **Counts.** One Poisson rate fails. Letting windows vary (NBD) helps; letting places differ (gamma across places),
@@ -93,7 +93,7 @@ plus hour, region and day effects, helps most:
 *Figure 1. (A) Windows with 0–10+ flybys, observed and fitted (log scale). (B) Average flybys per 30 minutes across
 places: observed, one Poisson rate, gamma across places. (C) Traffic by local hour, relative to 08:00.*
 
-**Waiting times.** Flip counts into waits (600 place-days, censored at the end of the day):
+**Waiting times.** We also modelled how long one waits for the first close flybys, over 600 place-days (censored at the end of the day):
 
 - An exponential wait for the first close flyby is rejected against a Weibull whose hazard falls over time
   (shape 0.62 < 1, LR = 112).
@@ -109,7 +109,7 @@ places: observed, one Poisson rate, gamma across places. (C) Traffic by local ho
 **Scope.** These models cover close propellers (< 2.5 km); the audio steps below use all aircraft within 5 km.
 Aligning the two is next (§7).
 
-# 4. Step 2 — The microphone: from flybys to audible hits (Q2)
+# 4. Which flybys does the microphone hear? (Q2)
 
 A pass overhead only helps if the microphone hears it.
 
@@ -137,7 +137,7 @@ Distance beats a constant for every class. Adding the data source helps for jets
 sites hear more distant passes.
 
 **Triage before listening.** Summing these hit probabilities over a clip's archived passes gives its **expected
-hits**. A second logit maps expected hits to the chance that the clip is supported by the likelihood rule of Step 3:
+hits**. A second logit maps expected hits to the chance that the clip is supported by the likelihood rule of §5:
 
 - It predicts support far better than clip length (held-out log-likelihood −3,223 vs. −3,919 for length and
   −4,210 for a constant; 6,195 clips of 5–60 min).
@@ -152,7 +152,7 @@ Before listening, the reviewer can check whether the archive promises enough evi
 *Figure 3. Share of clips supported against the hits expected from the archive (95 % Wilson intervals), with the
 fitted logit.*
 
-# 5. Step 3 — The verdict: turning clip scores into a likelihood ratio (Q1)
+# 5. Turning clip scores into a likelihood ratio (Q1)
 
 Expected hits tell us whether to listen, not how to issue a calibrated verdict.
 
@@ -199,7 +199,7 @@ streams/sites).*
 fail within 15 minutes of an edge, against 3.6 % for the true clock). On the middle 30 minutes, where no shifted
 curve leaves the audio, both the likelihood and the rank rule hold up (Appendix A).
 
-# 6. Step 4 — Stress test: nearby wrong places (Q3)
+# 6. Nearby wrong places (Q3)
 
 Shifted clocks only test wrong times. What if the clock is right but the place is 1–3 km off?
 
@@ -241,11 +241,11 @@ claim whose score beats all 24 shifted clocks.
 | Rule | Window | 5 min | 10 min | 30 min | 60 min |
 |:--|:--|:--|:--|:--|:--|
 | Likelihood $\Lambda(S, n)$ | whole hour | 36 / 20 % | 51 / 33 % | 75 / 59 % | 91 / 69 % |
-| Likelihood $\Lambda(S, n)$ | middle 30 min | 35 / 24 % | — | 73 / 71 % | — |
+| Likelihood $\Lambda(S, n)$ | middle 30 min | 35 / 24 % | not run | 73 / 71 % | not run |
 | Rank rule on $S$ | whole hour | 34 / 19 % | 47 / 32 % | 70 / 56 % | 85 / 70 % |
-| Rank rule on $S$ | middle 30 min | 31 / 23 % | 45 / 37 % | 68 / 65 % | — |
+| Rank rule on $S$ | middle 30 min | 31 / 23 % | 45 / 37 % | 68 / 65 % | not run |
 | Rank rule on threshold excess | whole hour | 28 / 14 % | 37 / 23 % | 59 / 46 % | 69 / 62 % |
-| Rank rule on threshold excess | middle 30 min | 27 / 19 % | 38 / 32 % | 57 / 62 % | — |
+| Rank rule on threshold excess | middle 30 min | 27 / 19 % | 38 / 32 % | 57 / 62 % | not run |
 
 *Table A1. Edge check. On the middle 30 minutes the likelihood keeps 5.0–5.6 % false support.*
 
