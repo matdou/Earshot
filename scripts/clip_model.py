@@ -39,7 +39,7 @@ def clips(P, M):
         for ds, u, grp in units.itertuples(index=False):
             for k in range(60 // L):
                 r = got.get((u, k), dict(idx=np.array([], int), sup=0.0))
-                rows.append(dict(ds=ds, grp=grp, L=L, idx=r["idx"], sup=r["sup"]))
+                rows.append(dict(ds=ds, grp=grp, unit=u, k=k, L=L, idx=r["idx"], sup=r["sup"]))
     return pd.DataFrame(rows)
 
 
@@ -66,6 +66,10 @@ def main():
     P["ls"] = np.log(np.clip(P.slant_m, 50, None) / 1000)
     P["a2o"] = (P.dataset == "a2o").astype(float)
     C = clips(P, M)
+    LR = "--target-lr" in sys.argv  # target = held-out likelihood decision (scripts/clip_likelihood.py)
+    if LR:
+        D = pd.read_csv(ROOT / "results/progress/clip_likelihood_clips.csv").set_index(["unit", "L", "k"]).sup
+        C["sup"] = [float(D.get((u, L, k), 0)) for u, L, k in zip(C.unit, C.L, C.k)]
     y = C.sup.values
 
     def pass_p(train):
@@ -109,7 +113,7 @@ def main():
                                               supported=round(float(y[(H >= lo) & (H < hi)].mean()), 3),
                                               predicted=round(float(expit(design(H, "expected hits") @ b)[(H >= lo) & (H < hi)].mean()), 3))
                                          for lo, hi in ((0, 1), (1, 3), (3, 6), (6, 12), (12, 1e9)) if ((H >= lo) & (H < hi)).any()])
-    json.dump(res, open(ROOT / "results/progress/clip_model.json", "w"), indent=1)
+    json.dump(res, open(ROOT / f"results/progress/clip_model{'_lr' if LR else ''}.json", "w"), indent=1)
     print(json.dumps(res, indent=1))
 
 

@@ -21,6 +21,50 @@
    ]
   }
  },
+ "10 min": {
+  "nyc": {
+   "clips": 1098,
+   "true_supported": 0.51,
+   "wrong_supported": 0.05,
+   "coef_all": [
+    0.68,
+    0.945,
+    -0.532
+   ]
+  },
+  "a2o": {
+   "clips": 672,
+   "true_supported": 0.333,
+   "wrong_supported": 0.05,
+   "coef_all": [
+    0.641,
+    0.634,
+    -0.47
+   ]
+  }
+ },
+ "30 min": {
+  "nyc": {
+   "clips": 366,
+   "true_supported": 0.754,
+   "wrong_supported": 0.052,
+   "coef_all": [
+    1.918,
+    1.199,
+    -0.836
+   ]
+  },
+  "a2o": {
+   "clips": 224,
+   "true_supported": 0.589,
+   "wrong_supported": 0.053,
+   "coef_all": [
+    1.338,
+    0.686,
+    -0.708
+   ]
+  }
+ },
  "60 min": {
   "nyc": {
    "clips": 183,

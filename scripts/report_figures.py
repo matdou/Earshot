@@ -101,9 +101,34 @@ def cliplength():
     fig.tight_layout(); fig.savefig(FIG / "fig_cliplength.png", dpi=150); plt.close(fig)
 
 
-def decision():
-    """Share of clips supported vs hits expected from the archive (results/progress/clip_model.json)."""
-    J = json.load(open(ROOT / "results/progress/clip_model.json"))
+def cliplength_lr():
+    """v2: share of true claims supported by the held-out likelihood ratio, by clip length
+    (results/progress/clip_likelihood_clips.csv; clips with no pass = not supported), 95 % bootstrap over recordings."""
+    D = pd.read_csv(ROOT / "results/progress/clip_likelihood_clips.csv")
+    units = D[["ds", "grp", "unit"]].drop_duplicates()
+    Ls = [5, 10, 30, 60]
+    fig, ax = plt.subplots(figsize=(5.2, 3.4))
+    for ds in ("nyc", "a2o"):
+        v = []
+        for L in Ls:
+            nu = units[units.ds == ds].groupby("grp").size() * (60 // L)
+            hit = D[(D.ds == ds) & (D.L == L)].groupby("grp").sup.sum().reindex(nu.index, fill_value=0)
+            g = nu.index.values
+            bs = [hit[k].sum() / nu[k].sum() for k in (RNG.choice(g, len(g)) for _ in range(2000))]
+            v.append([hit.sum() / nu.sum(), *np.percentile(bs, [2.5, 97.5])])
+        v = np.array(v)
+        ax.errorbar(Ls, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt="o-", color=COL[ds], lw=1.5,
+                    capsize=2, ms=4, label=ds.upper())
+    ax.set_xscale("log"); ax.minorticks_off(); ax.set_xticks(Ls); ax.set_xticklabels(Ls)
+    ax.set_xlabel("clip length (min)"); ax.set_ylabel("true claims supported"); ax.set_ylim(0, 1)
+    ax.set_title("Likelihood-ratio support (5 % false support)", fontsize=10, loc="left")
+    ax.grid(alpha=0.3); ax.legend(fontsize=7, frameon=False); clean(ax)
+    fig.tight_layout(); fig.savefig(FIG / "fig_cliplength_lr.png", dpi=150); plt.close(fig)
+
+
+def decision(lr=False):
+    """Share of clips supported vs hits expected from the archive (results/progress/clip_model[_lr].json)."""
+    J = json.load(open(ROOT / f"results/progress/clip_model{'_lr' if lr else ''}.json"))
     b = J["coef_expected_hits"]
     fig, ax = plt.subplots(figsize=(5.2, 3.4))
     for r in J["support_by_expected_hits"]:
@@ -114,9 +139,9 @@ def decision():
     h = np.linspace(0, 20, 200)
     ax.plot(h, expit(b[0] + b[1] * np.log1p(h)), color="#1f6feb", lw=2, label="logit on log(1 + expected hits)")
     ax.set_xlabel("expected detector hits in the clip (from the archive)"); ax.set_ylabel("true claims supported")
-    ax.set_title("Rank-rule support vs. expected hits", fontsize=10, loc="left")
+    ax.set_title(("Likelihood-ratio" if lr else "Rank-rule") + " support vs. expected hits", fontsize=10, loc="left")
     ax.set_ylim(0, 1); ax.legend(fontsize=7, frameon=False, loc="lower right"); ax.grid(alpha=0.3); clean(ax)
-    fig.tight_layout(); fig.savefig(FIG / "fig_decision.png", dpi=150); plt.close(fig)
+    fig.tight_layout(); fig.savefig(FIG / f"fig_decision{'_lr' if lr else ''}.png", dpi=150); plt.close(fig)
 
 
 def counts():
@@ -187,3 +212,7 @@ if __name__ == "__main__":
     a, b = Image.open(FIG / "fig_cliplength.png"), Image.open(FIG / "fig_decision.png")
     o = Image.new("RGB", (a.width + b.width, max(a.height, b.height)), "white")
     o.paste(a, (0, 0)); o.paste(b, (a.width, 0)); o.save(FIG / "fig_clip_precision.png")
+    cliplength_lr(); decision(lr=True)  # v2 report: likelihood-ratio decision
+    a, b = Image.open(FIG / "fig_cliplength_lr.png"), Image.open(FIG / "fig_decision_lr.png")
+    o = Image.new("RGB", (a.width + b.width, max(a.height, b.height)), "white")
+    o.paste(a, (0, 0)); o.paste(b, (a.width, 0)); o.save(FIG / "fig_clip_precision_lr.png")

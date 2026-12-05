@@ -40,11 +40,12 @@ def main():
     P["grp"] = np.where(P.dataset == "nyc", P.unit.astype(str).str.rsplit("_h", n=1).str[0],
                         P.unit.astype(str).str.split("_").str[0])
     out = {}
-    for L in ((5, 30) if mid else (5, 60)):
+    clips_out = []  # held-out decision per clip (clips with no pass are absent = not supported)
+    for L in ((5, 30) if mid else (5, 10, 30, 60)):
         rows = []  # per clip: ds, grp, n, S at 25 clocks
         Q = P.assign(clip=((P.th_s - lo) // (60 * L)).astype(int))
         for (ds, u, k), g in Q.groupby(["dataset", "unit", "clip"]):
-            rows.append((ds, g.grp.iloc[0], len(g), U[g.index.values].sum(0)))
+            rows.append((ds, g.grp.iloc[0], len(g), U[g.index.values].sum(0), u, k))
         units = P[["dataset", "unit", "grp"]].drop_duplicates()
         empty = {}
         for ds, u, grp in units.itertuples(index=False):
@@ -65,7 +66,10 @@ def main():
                 b = fit_weighted(Xt, y, w)
                 cut = np.percentile(np.concatenate([x(S[tr, j], n[tr]) @ b for j in range(1, 25)]), 95)
                 te = ~tr
-                tp += int((x(S[te, 0], n[te]) @ b > cut).sum())
+                dec = x(S[te, 0], n[te]) @ b > cut
+                tp += int(dec.sum())
+                for r, d in zip([R[i] for i in np.where(te)[0]], dec):
+                    clips_out.append(dict(ds=ds, grp=r[1], unit=r[4], L=L, k=int(r[5]), sup=int(d)))
                 fp += int(sum((x(S[te, j], n[te]) @ b > cut).sum() for j in range(1, 25)))
             n_true = len(R) + sum(v for (d, _), v in empty.items() if d == ds)
             b = fit_weighted(np.r_[x(S[:, 0], n), np.concatenate([x(S[:, j], n) for j in range(1, 25)])],
@@ -75,6 +79,9 @@ def main():
                 clips=n_true, true_supported=round(tp / n_true, 3),
                 wrong_supported=round(fp / (24 * len(R)), 3), coef_all=[round(float(v), 3) for v in b])
     json.dump(out, open(ROOT / f"results/progress/clip_likelihood{'_middle' if mid else ''}.json", "w"), indent=1)
+    if not mid:
+        import pandas as pd
+        pd.DataFrame(clips_out).to_csv(ROOT / "results/progress/clip_likelihood_clips.csv", index=False)
     print(json.dumps(out, indent=1))
 
 
