@@ -1,0 +1,337 @@
+{
+ "streams": 20,
+ "hours": 183,
+ "counts": {
+  "windows": 366,
+  "hits": 1326,
+  "mean_per_30min": 3.623,
+  "var_per_30min": 7.863,
+  "share_zero": 0.134,
+  "models": {
+   "Poisson (one rate)": {
+    "params": 1,
+    "loglik": -933.3,
+    "aic": 1868.6,
+    "bic": 1872.5,
+    "theta": [
+     3.623
+    ]
+   },
+   "NBD (gamma rate per window)": {
+    "params": 2,
+    "loglik": -856.1,
+    "aic": 1716.2,
+    "bic": 1724.0,
+    "theta": [
+     2.5537,
+     3.623
+    ]
+   },
+   "zero-inflated Poisson": {
+    "params": 2,
+    "loglik": -881.8,
+    "aic": 1767.6,
+    "bic": 1775.4,
+    "theta": [
+     4.1147,
+     0.1357
+    ]
+   },
+   "Poisson, gamma rate per stream (day)": {
+    "params": 2,
+    "loglik": -760.9,
+    "aic": 1525.9,
+    "bic": 1533.7,
+    "theta": [
+     2.0969,
+     0.6041
+    ]
+   },
+   "gamma rate per stream x NBD within stream": {
+    "params": 3,
+    "loglik": -759.2,
+    "aic": 1524.4,
+    "bic": 1536.1,
+    "theta": [
+     1.5606,
+     3.7071,
+     24.6312
+    ]
+   }
+  },
+  "tests": {
+   "NBD vs Poisson (boundary)": {
+    "LR": 154.4,
+    "p_half_chi2_1": 9.468556589593097e-36
+   },
+   "stream gamma vs Poisson (boundary)": {
+    "LR": 344.8,
+    "p_half_chi2_1": 2.8741352876602453e-77
+   },
+   "stream gamma x NBD vs stream gamma (boundary)": {
+    "LR": 3.4,
+    "p_half_chi2_1": 0.032598209539067745
+   }
+  },
+  "stream_rate_per_hour": {
+   "min": 0.25,
+   "median": 6.81,
+   "max": 13.9
+  },
+  "stream_gamma_cv": 0.691
+ },
+ "waits": {
+  "k=1": {
+   "exponential": {
+    "params": 1,
+    "loglik": 85.1,
+    "aic": -168.1,
+    "theta": [
+     3.4451
+    ],
+    "minutes": {
+     "p50": 12.1,
+     "p80": 28.0,
+     "p95": 52.2
+    }
+   },
+   "Weibull": {
+    "params": 2,
+    "loglik": 133.6,
+    "aic": -263.3,
+    "theta": [
+     2.8919,
+     0.7118
+    ],
+    "minutes": {
+     "p50": 8.1,
+     "p80": 26.3,
+     "p95": 63.0
+    }
+   },
+   "exponential-gamma (Pareto II)": {
+    "params": 2,
+    "loglik": 156.0,
+    "aic": -307.9,
+    "theta": [
+     1.6241,
+     0.2158
+    ],
+    "minutes": {
+     "p50": 6.9,
+     "p80": 21.9,
+     "p95": 69.0
+    }
+   },
+   "Weibull-gamma": {
+    "params": 3,
+    "loglik": 158.1,
+    "aic": -310.2,
+    "theta": [
+     1.077,
+     0.0825,
+     1.1854
+    ],
+    "minutes": {
+     "p50": 6.7,
+     "p80": 20.8,
+     "p95": 72.4
+    }
+   },
+   "tests": {
+    "exponential vs Weibull": {
+     "LR": 97.2,
+     "p": 6.418012003026825e-23
+    },
+    "exponential vs Pareto II (boundary)": {
+     "LR": 141.8,
+     "p": 1.0880675874451044e-32
+    },
+    "Pareto II vs Weibull-gamma": {
+     "LR": 4.3,
+     "p": 0.03903477629827423
+    }
+   },
+   "starts": 366,
+   "censored": 7,
+   "p80_minutes_boot95": {
+    "exponential": [
+     17.0,
+     48.5
+    ],
+    "exponential-gamma (Pareto II)": [
+     14.7,
+     36.9
+    ]
+   }
+  },
+  "k=2": {
+   "exponential": {
+    "params": 1,
+    "loglik": -215.7,
+    "aic": 433.3,
+    "theta": [
+     3.9175
+    ],
+    "minutes": {
+     "p50": 25.7,
+     "p80": 45.9,
+     "p95": 72.7
+    }
+   },
+   "Weibull": {
+    "params": 2,
+    "loglik": -98.2,
+    "aic": 200.3,
+    "theta": [
+     3.4688,
+     0.6114
+    ],
+    "minutes": {
+     "p50": 18.3,
+     "p80": 47.2,
+     "p95": 100.1
+    }
+   },
+   "exponential-gamma (Pareto II)": {
+    "params": 2,
+    "loglik": -75.9,
+    "aic": 155.9,
+    "theta": [
+     1.7535,
+     0.2279
+    ],
+    "minutes": {
+     "p50": 16.0,
+     "p80": 41.7,
+     "p95": 115.6
+    }
+   },
+   "Weibull-gamma": {
+    "params": 3,
+    "loglik": -75.2,
+    "aic": 156.4,
+    "theta": [
+     1.3324,
+     0.1337,
+     1.1257
+    ],
+    "minutes": {
+     "p50": 15.6,
+     "p80": 40.8,
+     "p95": 120.8
+    }
+   },
+   "tests": {
+    "exponential vs Weibull": {
+     "LR": 235.0,
+     "p": 4.932316923965476e-53
+    },
+    "exponential vs Pareto II (boundary)": {
+     "LR": 279.5,
+     "p": 9.8621304890257e-63
+    },
+    "Pareto II vs Weibull-gamma": {
+     "LR": 1.5,
+     "p": 0.22503984635562038
+    }
+   },
+   "starts": 366,
+   "censored": 14,
+   "p80_minutes_boot95": {
+    "exponential": [
+     31.4,
+     69.6
+    ],
+    "exponential-gamma (Pareto II)": [
+     29.3,
+     66.6
+    ]
+   }
+  },
+  "k=3": {
+   "exponential": {
+    "params": 1,
+    "loglik": -470.2,
+    "aic": 942.3,
+    "theta": [
+     3.9019
+    ],
+    "minutes": {
+     "p50": 41.1,
+     "p80": 65.8,
+     "p95": 96.8
+    }
+   },
+   "Weibull": {
+    "params": 2,
+    "loglik": -229.8,
+    "aic": 463.6,
+    "theta": [
+     3.9021,
+     0.5177
+    ],
+    "minutes": {
+     "p50": 28.9,
+     "p80": 71.7,
+     "p95": 151.2
+    }
+   },
+   "exponential-gamma (Pareto II)": {
+    "params": 2,
+    "loglik": -190.6,
+    "aic": 385.2,
+    "theta": [
+     1.6067,
+     0.202
+    ],
+    "minutes": {
+     "p50": 25.1,
+     "p80": 64.0,
+     "p95": 183.1
+    }
+   },
+   "Weibull-gamma": {
+    "params": 3,
+    "loglik": -183.4,
+    "aic": 372.8,
+    "theta": [
+     0.6908,
+     0.0334,
+     1.5809
+    ],
+    "minutes": {
+     "p50": 23.2,
+     "p80": 62.0,
+     "p95": 229.1
+    }
+   },
+   "tests": {
+    "exponential vs Weibull": {
+     "LR": 480.7,
+     "p": 1.5078563813582582e-106
+    },
+    "exponential vs Pareto II (boundary)": {
+     "LR": 559.1,
+     "p": 1.3299150718503993e-123
+    },
+    "Pareto II vs Weibull-gamma": {
+     "LR": 14.5,
+     "p": 0.00014381690902035216
+    }
+   },
+   "starts": 366,
+   "censored": 30,
+   "p80_minutes_boot95": {
+    "exponential": [
+     39.2,
+     104.5
+    ],
+    "exponential-gamma (Pareto II)": [
+     38.8,
+     113.5
+    ]
+   }
+  }
+ }
+}
