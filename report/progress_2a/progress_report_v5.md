@@ -18,9 +18,17 @@ We are building this as a three-step chain:
 2. **How long must we record?** Apply that to a place's flight tracks to count the aircraft we can expect to hear.
 3. **Does the clip match the claim?** Accept a claim only when the sounds fit the claimed time and place.
 
-We work with audio from a webcam in New York City (20 recordings, 183 hours) and from field recorders in Australia
-(13 sites, 112 hours), both with known places and times. A **pass** is one aircraft at its closest point to the
-microphone, within 5 km.
+**Data.**
+
+| Source | What it gives | Size |
+|:--|:--|:--|
+| ADS-B flight archive (adsb.lol) | position and speed of each aircraft, every few seconds | all our days |
+| New York City webcam | outdoor audio at one known building | 20 recordings, 183 h |
+| Australian Acoustic Observatory | field recorders with exact places and GPS clocks | 13 sites, 112 h |
+
+*Table 1. Data sources.*
+
+A **pass** is one aircraft at its closest point to the microphone, within 5 km.
 
 # 2. Which aircraft does a microphone hear?
 
@@ -56,7 +64,7 @@ $1 - e^{-M}(1 + M)$.
 | 80 % chance of at least 1 usable flyby | 22 min |
 | 80 % chance of at least 2 usable flybys | 41 min |
 
-*Table 1. Recording length needed at the New York camera.*
+*Table 2. Recording length needed at the New York camera.*
 
 We checked this on days the model did not see. For the chance of at least 2 usable flybys, it predicts 0.17, 0.65
 and 0.93 for 10, 30 and 60-minute clips, against 0.18, 0.59 and 0.83 observed. It is right for short clips and a
@@ -74,7 +82,7 @@ time is accepted only 5 % of the time. Every result below is tested on recording
 | right time accepted, Australia | 20 % | 33 % | 59 % | 69 % |
 | wrong time accepted | 5.0 % | 5.0 % | 5.2 % | 5.4 % |
 
-*Table 2. Accepting claims about time.*
+*Table 3. Accepting claims about time.*
 
 ![](figures/fig_cliplength_lr.png){width=66%}
 
@@ -91,7 +99,7 @@ were clearly heard.
 |:--|:--|:--|:--|
 | accepted (one-hour clips) | 97 % | 30 % | 8 % |
 
-*Table 3. Accepting claims about place (busiest New York recordings).*
+*Table 4. Accepting claims about place (busiest New York recordings).*
 
 A plane is heard along a wide corridor, so the method is much sharper on time than on place.
 
