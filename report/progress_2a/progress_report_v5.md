@@ -100,13 +100,18 @@ A plane is heard along a wide corridor, so the method is much sharper on time th
 **What works.** We know which aircraft a microphone hears, and why. We can say in advance how long to record (about
 40 minutes in New York). Wrong clocks are caught, with false acceptance held near 5 % on unseen recordings.
 
-**What does not work yet.** Telling places apart: a place 1 km away is still accepted 30 % of the time. And all of
-Sections 2 and 3 come from one camera in New York.
+**What does not work yet.** Telling places apart: a place 1 km away is still accepted 30 % of the time. We think
+we know why. A Doppler curve starts almost as a flat line (the plane approaching) and ends almost as a flat line
+(the plane leaving). Those two lines depend only on the plane's speed, not on where the microphone is: seen from any
+nearby spot, the plane comes in and goes out at nearly the same speed. Only the centre of the curve, where the pitch
+drops, depends on the position. Our score adds up brightness along the whole curve, so most of it comes from the two
+flat parts, which look the same from a wrong place. Also, all of Sections 2 and 3 come from one camera in New York.
 
 **Next steps.**
 
-1. **Better on place.** Use the shape of the pitch curve (how fast the pitch drops depends on how close the plane
-   passed), and test against more kinds of wrong claims: small clock errors, nearby places, wrong days.
+1. **Better on place (our main focus next).** Score only the brightness at the centre of the Doppler curve, where
+   the pitch drops, since that is the part that depends on the position. Then test against more kinds of wrong
+   claims: small clock errors, nearby places, wrong days.
 2. **More places.** Fit the hearing model and the recording time at quieter sites, such as the Australian recorders.
 3. **Recording time by hour.** Traffic is not really constant: it rises from about 3 usable flybys per hour at
    07:00 to 7 at 16:00, drops on weekends, and varies by about ±30 % from day to day. The recording time should
