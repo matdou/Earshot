@@ -56,7 +56,7 @@ verifying a given claim, and now test it on real recordings with known place and
 | Source | What it gives | Size |
 |:--|:--|:--|
 | adsb.lol archive | aircraft tracks every few seconds, and traffic counts from them | NYC, US and Australian days; 200 places for counts |
-| NYC webcam streams (YouTube) | outdoor audio at known buildings; exact place, clock estimated from the same audio | 20 streams, 183 h |
+| NYC webcam streams (YouTube) | outdoor audio at known buildings, exact place | 20 streams, 183 h |
 | Australian Acoustic Observatory (A2O) | recorders at quiet sites; exact coordinates, GPS-synced clocks | 13 sites, 112 h |
 
 *Table 1. Data sources.*
@@ -109,7 +109,6 @@ one-hour clips; a clip with no pass is not supported).*
 - **Hour edges:** each hour is scored alone, so shifted curves that run past its edge get the lowest score (34 %
   fail within 15 minutes of an edge, against 3.6 % for the true clock). On the middle 30 minutes, where no shifted
   curve leaves the audio, the results hold (Appendix).
-- **Caveat:** NYC rates may be optimistic, because NYC clocks were estimated from the same audio.
 
 ![](figures/fig_cliplength_lr.png){width=72%}
 
