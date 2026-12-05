@@ -43,10 +43,9 @@ verifying a given claim, and we now evaluate the method on real recordings with 
 
 | Source | What it gives | Size |
 |:--|:--|:--|
-| adsb.lol archive | aircraft tracks every few seconds | NYC, US and Australian days |
-| NYC webcam streams (YouTube) | outdoor audio at known buildings; exact place, clock estimated from the same audio (§5) | 20 streams, 183 h |
+| adsb.lol archive | aircraft tracks every few seconds, and traffic counts from them | NYC, US and Australian days; 200 places for counts |
+| NYC webcam streams (YouTube) | outdoor audio at known buildings; exact place, clock estimated from the same audio | 20 streams, 183 h |
 | Australian Acoustic Observatory (A2O) | recorders at quiet sites; exact coordinates, GPS-synced clocks | 13 sites, 112 h |
-| Traffic counts (adsb.lol) | propeller aircraft within 2.5 km per 30 min | 200 places × 60 windows; 600 place-days |
 
 A **pass** is one aircraft at its closest point to the microphone, within 5 km and below 3 km altitude: 5,682 passes
 in NYC (mostly jets) and 560 in A2O. Because hours from the same stream or site share background noise and flight
@@ -87,14 +86,6 @@ We need $n$ because $S$ grows with the number of passes. We fit $\log \Lambda$ w
 wrong claims on $S/\sqrt{n}$ and $\log(1+n)$, weighting each wrong claim by 1/24 so the log-odds equal the
 log-likelihood ratio. A claim is supported when $\Lambda$ beats a cut-off allowing 5 % false support. Model and
 cut-off are fitted leaving one stream or site out, so false support is measured on unseen recordings.
-
-**3.5 Course models, and how they feed the decision.** Whether a clip will be conclusive depends on how many aircraft
-pass and how likely each is to give a hit. (i) **Binary choice:** a per-class logit of a detector hit on log distance
-and data source gives each archived pass a hit probability. (ii) **Triage before listening (Q2):** summing these
-probabilities over a clip gives its *expected hits*, from the archive alone; a second logit maps expected hits to the
-chance the clip is supported. (iii) **Counts and waiting times:** Poisson, NBD and gamma-across-places models with hour,
-region and day effects, and exponential, Weibull and exponential-gamma (Pareto II) waiting times, describe traffic by place and hour, so expected hits can be forecast before any audio
-is collected.
 
 # 4. Preliminary results
 
@@ -184,12 +175,10 @@ places: observed, one Poisson rate, gamma across places. (C) Traffic by local ho
    threshold rank rule was tested at 1–3 km. We still need to train and test the clip likelihood on small time errors
    (seconds), nearby wrong places (with a score of heard passes only, §4.3) and wrong days, keeping each site entirely in either development or evaluation. We will also test a
    Doppler-slope check (a curve must beat a flat line) to suppress chance matches.
-2. **Clean NYC clocks.** NYC clocks were estimated from the audio that is then scored; next we estimate each stream's
-   clock on separate hours, with GPS-synced A2O as our cleanest benchmark.
-3. **Aligning traffic and detection.** The count and waiting-time models cover propeller aircraft within 2.5 km,
+2. **Aligning traffic and detection.** The count and waiting-time models cover propeller aircraft within 2.5 km,
    while the decision uses all aircraft within 5 km (mostly jets in NYC). Refitting them on that scope, and adding
    altitude to the hit logit, will let a reviewer forecast expected hits, and so a recommended clip length, from
    place and hour alone.
-4. **Tolerances and a cost-based cut-off.** We will fix acceptable time and place tolerances with intended users, and
+3. **Tolerances and a cost-based cut-off.** We will fix acceptable time and place tolerances with intended users, and
    replace the fixed 5 % cut-off with one that minimises expected cost, trading a false confirmation against
    escalating an inconclusive clip to an analyst. All numbers come from committed scripts.
