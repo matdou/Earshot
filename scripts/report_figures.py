@@ -93,9 +93,9 @@ def cliplength():
             v = np.array([J[f"{L} min"][ds][n] for L in Ls])
             x = np.array(Ls) * np.exp(off)
             ax.errorbar(x, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt="o" + ls, color=COL[ds], lw=1.5,
-                        capsize=2, ms=4, label=ds.upper())
+                        capsize=2, ms=4, label={"nyc": "New York", "a2o": "Australia"}[ds])
     ax.set_xscale("log"); ax.minorticks_off(); ax.set_xticks(Ls); ax.set_xticklabels(Ls)
-    ax.set_xlabel("clip length (min)"); ax.set_ylabel("true claims supported"); ax.set_ylim(0, 1)
+    ax.set_xlabel("clip length (min)"); ax.set_ylabel("right-time claims accepted"); ax.set_ylim(0, 1)
     ax.set_title("Rank-rule support (score S)", fontsize=10, loc="left")
     ax.grid(alpha=0.3); ax.legend(fontsize=7, frameon=False); clean(ax)
     fig.tight_layout(); fig.savefig(FIG / "fig_cliplength.png", dpi=150); plt.close(fig)
@@ -118,10 +118,10 @@ def cliplength_lr():
             v.append([hit.sum() / nu.sum(), *np.percentile(bs, [2.5, 97.5])])
         v = np.array(v)
         ax.errorbar(Ls, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt="o-", color=COL[ds], lw=1.5,
-                    capsize=2, ms=4, label=ds.upper())
+                    capsize=2, ms=4, label={"nyc": "New York", "a2o": "Australia"}[ds])
     ax.set_xscale("log"); ax.minorticks_off(); ax.set_xticks(Ls); ax.set_xticklabels(Ls)
-    ax.set_xlabel("clip length (min)"); ax.set_ylabel("true claims supported"); ax.set_ylim(0, 1)
-    ax.set_title("Likelihood-ratio support (5 % false support)", fontsize=10, loc="left")
+    ax.set_xlabel("clip length (min)"); ax.set_ylabel("right-time claims accepted"); ax.set_ylim(0, 1)
+    ax.set_title("Right-time claims accepted (wrong times accepted 5 %)", fontsize=10, loc="left")
     ax.grid(alpha=0.3); ax.legend(fontsize=7, frameon=False); clean(ax)
     fig.tight_layout(); fig.savefig(FIG / "fig_cliplength_lr.png", dpi=150); plt.close(fig)
 
