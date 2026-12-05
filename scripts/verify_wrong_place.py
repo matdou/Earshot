@@ -1,7 +1,8 @@
 """How often does verify support a WRONG place? NYC railcam hours (true place and clock known): the claim is the true
 clock but a point 1 or 3 km from the true building (3 directions each). Verify exactly as for any claim (scripts/
 progress_figures.py): at that point, every low pass within 5 km is tested at the clock and at the 24 wrong clock
-offsets; threshold per class = 95th percentile of the wrong-offset z; S = sum of max(z - threshold, 0);
+offsets; threshold per class = 95th percentile of the wrong-offset z; S = sum of max(z - threshold, 0)
+(--sumz: S = sum of z standardised over all 25 clocks, floored at -3);
 p = (1 + #{S_wrong >= S}) / 25; supported if p <= 0.05. The true point is tested the same way for comparison.
 A wrong place can be supported for real reasons: the aircraft heard at the true point are often also heard 1 km away
 (one pass pins a line, not a point), so the rate should fall with distance.
@@ -28,6 +29,7 @@ DIST = (1000.0, 3000.0)
 ANG = np.radians([30.0, 150.0, 270.0])
 SHIFTS = np.r_[0.0, CT.WRONG]
 SYM = False
+SUMZ = False
 
 
 def verify_at(sp, segs, O, start):
@@ -44,6 +46,10 @@ def verify_at(sp, segs, O, start):
     M = np.zeros_like(Z)
     for c in set(cls):
         k = cls == c
+        if SUMZ:  # score S: z standardised by the class pool over all 25 clocks, floored at -3
+            v = Z[k].ravel(); v = v[np.isfinite(v)]
+            M[k] = np.maximum((Z[k] - v.mean()) / max(v.std(), 1e-6), -3.0) if len(v) > 2 else -3.0
+            continue
         thr = float(np.percentile(Z[k] if SYM else Z[k, 1:], 95))  # symmetric: pooled over all 25 clocks
         M[k] = np.clip(Z[k] - thr, 0, None)
     S = M.sum(0)
@@ -67,10 +73,12 @@ def main():
     ap.add_argument("--procs", type=int, default=4)
     ap.add_argument("--version", default=CT.VERSION)
     ap.add_argument("--symmetric", action="store_true", help="threshold from all 25 clocks (claimed + 24 shifted)")
+    ap.add_argument("--sumz", action="store_true", help="score S (sum of standardised z, as verify_symmetric.py)"
+                    " instead of the hinge sum")
     a = ap.parse_args()
     CT.use(a.version)
-    global SYM
-    SYM = a.symmetric
+    global SYM, SUMZ
+    SYM, SUMZ = a.symmetric, a.sumz
     us = list(DS.units("nyc"))
     us = us[:a.units] if a.units else us
     with mp.get_context("fork").Pool(a.procs) as pool:
@@ -81,7 +89,7 @@ def main():
         res[f"{d / 1000:g} km"] = dict(claims=len(q), supported=round(float(np.mean([r["p"] <= 0.05 for r in q])), 3),
                                       median_passes=float(np.median([r["passes"] for r in q])))
     json.dump(dict(version=CT.VERSION, hours=len(us), directions=len(ANG), results=res, rows=rows),
-              open(OUT / f"verify_wrong_place_{CT.VERSION}{'_sym' if SYM else ''}.json", "w"), indent=1)
+              open(OUT / f"verify_wrong_place_{CT.VERSION}{'_sym' if SYM else ''}{'_sumz' if SUMZ else ''}.json", "w"), indent=1)
     print(json.dumps(res, indent=1))
 
 

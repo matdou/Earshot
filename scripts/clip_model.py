@@ -3,7 +3,7 @@ clip will be supported? Symmetric thresholds throughout (pooled over all 25 cloc
 1. Per pass: logit of a detector hit on log slant distance + dataset, per class (course topic 4).
 2. Per clip (consecutive, non-overlapping 5/10/30/60-min slices of each hour; clips with no pass included):
    H = sum over its passes of the predicted hit probability (expected hits, from the archive alone).
-3. Logit of "supported" (hinge rule, strictly above all 24 shifted clocks) on log(1 + H) (+ dataset), against a
+3. Logit of "supported" (rank rule on score S = sum of standardised z, strictly above all 24 shifted clocks) on log(1 + H) (+ dataset), against a
    constant and against clip length alone, by leave-one-stream/site-out log-likelihood (the pass logit is also refit
    without the held-out stream/site).
 Reported: coefficients, CV log-likelihoods, the expected hits needed for 50 % and 80 % support.
@@ -55,7 +55,12 @@ def main():
     W = np.stack(P.z_wrong.values).astype(float)
     W[np.isnan(W)] = -np.inf
     Z = np.c_[P.z.values, W]
-    M = np.clip(Z - P.thr.values[:, None], 0, None)
+    M = np.full(Z.shape, -3.0)  # score S: z standardised by its hour x class pool over all 25 clocks, floored at -3
+    for _, idx in P.groupby(["dataset", "unit", "cls"]).groups.items():
+        i = idx.values
+        v = Z[i].ravel(); v = v[np.isfinite(v)]
+        if len(v) > 2:
+            M[i] = np.maximum((Z[i] - v.mean()) / max(v.std(), 1e-6), -3.0)
     P["grp"] = np.where(P.dataset == "nyc", P.unit.astype(str).str.rsplit("_h", n=1).str[0],
                         P.unit.astype(str).str.split("_").str[0])
     P["ls"] = np.log(np.clip(P.slant_m, 50, None) / 1000)

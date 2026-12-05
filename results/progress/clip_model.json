@@ -1,54 +1,54 @@
 {
  "clips": 6195,
  "cv_loglik": {
-  "constant": -3986.2,
-  "clip length": -3765.3,
-  "expected hits": -3153.2,
-  "expected hits + dataset": -3151.4
+  "constant": -4149.3,
+  "clip length": -3883.0,
+  "expected hits": -3035.7,
+  "expected hits + dataset": -3024.6
  },
  "coef_expected_hits": [
-  -2.238,
-  2.473
+  -2.368,
+  3.13
  ],
  "expected_hits_needed": {
-  "50 %": 1.5,
-  "80 %": 3.3
+  "50 %": 1.1,
+  "80 %": 2.3
  },
  "support_by_expected_hits": [
   {
    "H": "0-1",
    "clips": 4092,
    "mean_H": 0.35,
-   "supported": 0.195,
-   "predicted": 0.189
+   "supported": 0.215,
+   "predicted": 0.205
   },
   {
    "H": "1-3",
    "clips": 1589,
    "mean_H": 1.64,
-   "supported": 0.549,
-   "predicted": 0.527
+   "supported": 0.638,
+   "predicted": 0.637
   },
   {
    "H": "3-6",
    "clips": 307,
    "mean_H": 4.24,
-   "supported": 0.723,
-   "predicted": 0.854
+   "supported": 0.827,
+   "predicted": 0.934
   },
   {
    "H": "6-12",
    "clips": 177,
    "mean_H": 8.14,
-   "supported": 0.853,
-   "predicted": 0.957
+   "supported": 0.949,
+   "predicted": 0.988
   },
   {
    "H": "12-1000000000.0",
    "clips": 30,
    "mean_H": 13.74,
    "supported": 0.967,
-   "predicted": 0.988
+   "predicted": 0.998
   }
  ]
 }
