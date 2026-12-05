@@ -85,27 +85,29 @@ stream of **usable flybys** with rate $\lambda(t) = \sum p_i$: on average **4.4 
 
 All counts below come from the archive and these chances, not from audio.
 
-**Recording time.** The rate $\lambda(t)$ follows the time of day (busier in the afternoon). For a clip from $s$ to $s + d$, the expected number of
-usable flybys is $M = \int_s^{s+d} \lambda(u)\, du$. Under the time-varying Poisson model
+**Recording time.** Our working hypothesis is that usable flybys arrive at a constant rate through the day,
+$\lambda = 4.4$ per hour, as a Poisson process. A recording of $d$ minutes then expects $M = \lambda d$ usable flybys,
+and
 $$P(\ge 1) = 1 - e^{-M}, \qquad P(\ge 2) = 1 - e^{-M}(1 + M).$$
 
-| Weekday start | 80 % chance of ≥ 1 usable flyby | 80 % chance of ≥ 2 usable flybys |
-|:--|:--|:--|
-| 08:00 | 28 min | 54 min |
-| 12:00 | 18 min | 33 min |
-| 17:00 | 16 min | 29 min |
+| Goal | Recording length needed |
+|:--|:--|
+| 80 % chance of ≥ 1 usable flyby | 22 min |
+| 80 % chance of ≥ 2 usable flybys | 41 min |
 
-*Table 3. Recording length needed by weekday start time.*
+*Table 3. Recording length needed at a constant rate of 4.4 usable flybys per hour.*
 
 Leaving one day out at a time, for clips from random start times:
 
 | Clip | P(≥ 2 usable): observed / predicted |
 |:--|:--|
-| 10 min | 0.18 / 0.19 |
-| 30 min | 0.59 / 0.62 |
-| 60 min | 0.83 / 0.90 |
+| 10 min | 0.18 / 0.17 |
+| 30 min | 0.59 / 0.65 |
+| 60 min | 0.83 / 0.93 |
 
-*Table 4. Leave-one-day-out check at the NYC camera.*
+*Table 4. Check on held-out days at the NYC camera.*
+
+The constant rate fits short clips well but is optimistic for long ones, because real traffic has quiet stretches.
 
 # 5. Verifying a claimed time and place
 
@@ -177,9 +179,9 @@ tight radius by itself.
    than wrong clocks), and replace the fixed 5 % cut-off with a Bayes threshold combining the reviewer's prior and
    error-cost ratio.
 
-**Not in the core model.** The usable-flyby rate also differs between weekdays and weekends (weekends about 0.6
-times the weekday rate) and from day to day (about ±30 %). Taking day-to-day variation into account adds a few
-minutes to the recording times in Table 3.
+**Not in the core model.** The usable-flyby rate is not really constant: it rises through the day (about 3 per
+hour at 07:00 to 7 at 16:00), is about 0.6 times lower on weekends, and varies by about ±30 % from day to day.
+A next step is to let the recording time depend on when the clip starts.
 
 All numbers come from committed scripts.
 
