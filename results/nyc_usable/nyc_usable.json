@@ -8,52 +8,35 @@
    "+ aircraft class": -2962.0,
    "+ log distance": -2801.5,
    "+ speed": -2800.1,
-   "+ height": -2795.2
+   "+ height": -2795.2,
+   "log distance + speed (no class)": -2800.0
   },
   "coef": [
    {
-    "term": "intercept (propeller, 1 km, speed 0)",
-    "estimate": 0.228,
-    "odds_ratio": 1.257,
+    "term": "intercept (1 km, speed 0)",
+    "estimate": 0.682,
+    "odds_ratio": 1.977,
     "boot95": [
-     -0.207,
-     0.736
-    ]
-   },
-   {
-    "term": "helicopter vs propeller",
-    "estimate": 0.237,
-    "odds_ratio": 1.267,
-    "boot95": [
-     -0.15,
-     0.569
-    ]
-   },
-   {
-    "term": "jet vs propeller",
-    "estimate": -0.221,
-    "odds_ratio": 0.802,
-    "boot95": [
-     -0.75,
-     0.307
+     0.323,
+     1.16
     ]
    },
    {
     "term": "log distance (per e-fold)",
-    "estimate": -1.311,
-    "odds_ratio": 0.27,
+    "estimate": -1.339,
+    "odds_ratio": 0.262,
     "boot95": [
-     -1.583,
-     -1.047
+     -1.622,
+     -1.064
     ]
    },
    {
     "term": "speed (per 100 m/s)",
-    "estimate": -0.674,
-    "odds_ratio": 0.51,
+    "estimate": -1.196,
+    "odds_ratio": 0.302,
     "boot95": [
-     -1.315,
-     -0.141
+     -1.623,
+     -0.863
     ]
    }
   ],
@@ -62,28 +45,28 @@
    "prop": {
     "median_speed_ms": 64.7,
     "p": [
-     0.668,
-     0.448,
-     0.247,
-     0.117
+     0.698,
+     0.477,
+     0.265,
+     0.125
     ]
    },
    "rotor": {
     "median_speed_ms": 57.9,
     "p": [
-     0.728,
-     0.519,
-     0.303,
-     0.149
+     0.714,
+     0.497,
+     0.281,
+     0.134
     ]
    },
    "jet": {
     "median_speed_ms": 126.1,
     "p": [
-     0.517,
-     0.301,
-     0.148,
-     0.065
+     0.525,
+     0.304,
+     0.147,
+     0.064
     ]
    }
   },
@@ -112,52 +95,52 @@
    "rotor": 452,
    "prop": 434
   },
-  "expected_usable": 1232.7,
-  "usable_per_hour": 4.4,
+  "expected_usable": 1244.5,
+  "usable_per_hour": 4.44,
   "passes_per_hour": 19.87,
   "usable_share_by_class": {
-   "prop": 0.311,
-   "rotor": 0.484,
-   "jet": 0.188
+   "prop": 0.33,
+   "rotor": 0.461,
+   "jet": 0.191
   },
-  "window_mean": 2.202,
-  "window_var": 3.429,
-  "day_totals_cv": 0.38,
+  "window_mean": 2.198,
+  "window_var": 3.42,
+  "day_totals_cv": 0.384,
   "count_models": {
    "constant Poisson": {
-    "loglik": -1100.2,
+    "loglik": -1099.6,
     "params": 1,
-    "aic": 2202.3
+    "aic": 2201.2
    },
    "time-varying Poisson (hour, weekend)": {
-    "loglik": -1029.6,
+    "loglik": -1032.7,
     "params": 15,
-    "aic": 2089.2
+    "aic": 2095.5
    },
    "time-varying Poisson x gamma day multiplier (NB)": {
-    "loglik": -996.8,
+    "loglik": -998.7,
     "params": 16,
-    "aic": 2025.6
+    "aic": 2029.4
    }
   },
-  "gamma_day_shape_r": 10.75,
+  "gamma_day_shape_r": 10.33,
   "weekday_rate_per_hour": [
-   2.47,
+   2.58,
    3.41,
-   4.71,
-   4.53,
+   4.7,
+   4.58,
    5.35,
-   5.35,
-   4.94,
-   6.12,
-   5.35,
-   7.3,
-   6.18,
-   5.77,
-   5.47,
-   5.59
+   5.11,
+   4.93,
+   6.05,
+   5.52,
+   6.99,
+   6.29,
+   5.76,
+   5.58,
+   5.46
   ],
-  "weekend_multiplier": 0.571,
+  "weekend_multiplier": 0.575,
   "minutes_needed": {
    "8:00 Poisson": {
     "P(>=1) 80%": 28,
@@ -169,11 +152,11 @@
    },
    "12:00 Poisson": {
     "P(>=1) 80%": 18,
-    "P(>=2) 80%": 33
+    "P(>=2) 80%": 35
    },
    "12:00 NB": {
     "P(>=1) 80%": 20,
-    "P(>=2) 80%": 37
+    "P(>=2) 80%": 39
    },
    "17:00 Poisson": {
     "P(>=1) 80%": 16,
@@ -187,40 +170,40 @@
   "weibull_benchmark": {
    "waits": 200,
    "censored": 8,
-   "exp_rate_per_min": 0.0352,
-   "weibull_shape": 0.624,
-   "lr": 106.77,
-   "p": 4.991844928822322e-25,
-   "median_wait_min": 9.5
+   "exp_rate_per_min": 0.0347,
+   "weibull_shape": 0.632,
+   "lr": 100.13,
+   "p": 1.4288244568913412e-23,
+   "median_wait_min": 9.6
   },
   "validation_P0_Pge1_Pge2": {
    "10 min": {
     "obs": [
-     0.509,
-     0.491,
-     0.175
+     0.508,
+     0.492,
+     0.177
     ],
     "pred_poisson": [
-     0.476,
-     0.524,
-     0.187
+     0.477,
+     0.523,
+     0.186
     ],
     "pred_nb": [
-     0.488,
-     0.512,
-     0.189
+     0.489,
+     0.511,
+     0.187
     ]
    },
    "30 min": {
     "obs": [
      0.186,
      0.814,
-     0.591
+     0.593
     ],
     "pred_poisson": [
-     0.139,
-     0.861,
-     0.62
+     0.138,
+     0.862,
+     0.621
     ],
     "pred_nb": [
      0.161,
@@ -232,17 +215,17 @@
     "obs": [
      0.075,
      0.925,
-     0.828
+     0.827
     ],
     "pred_poisson": [
-     0.029,
-     0.971,
-     0.89
+     0.028,
+     0.972,
+     0.892
     ],
     "pred_nb": [
      0.042,
      0.958,
-     0.86
+     0.859
     ]
    }
   }

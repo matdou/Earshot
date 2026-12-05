@@ -63,6 +63,8 @@ def nyc_passes():
 def X_of(D, form):
     one = np.ones(len(D))
     cols = [one]
+    if form == 5:  # chosen model: log distance + speed, no class
+        return np.column_stack([one, np.log(np.clip(D.slant_m.values, 50, None) / 1000.0), D.speed_ms.values / 100.0])
     if form >= 1:
         cols += [(D.cls == "rotor").astype(float).values, (D.cls == "jet").astype(float).values]
     if form >= 2:
@@ -76,7 +78,8 @@ def X_of(D, form):
 
 NAMES = ["intercept (propeller, 1 km, speed 0)", "helicopter vs propeller", "jet vs propeller",
          "log distance (per e-fold)", "speed (per 100 m/s)", "height (per km)"]
-FORMS = {0: "constant", 1: "+ aircraft class", 2: "+ log distance", 3: "+ speed", 4: "+ height"}
+FORMS = {0: "constant", 1: "+ aircraft class", 2: "+ log distance", 3: "+ speed", 4: "+ height",
+         5: "log distance + speed (no class)"}
 
 
 def logit(X, y, w=None):
@@ -96,8 +99,9 @@ def part1(P):
             q = np.clip(expit(X[te] @ b), 1e-9, 1 - 1e-9)
             ll += float(np.sum(P.hit.values[te] * np.log(q) + (1 - P.hit.values[te]) * np.log(1 - q)))
         cv[name] = round(ll, 1)
-    best = 3  # class + distance + speed (the model used in part 2); height reported for comparison
+    best = 5  # distance + speed, no class (class adds little once speed is known); used in part 2
     X = X_of(P, best); b = logit(X, P.hit.values)
+    names = ["intercept (1 km, speed 0)", "log distance (per e-fold)", "speed (per 100 m/s)"]
     gs = P.stream.unique(); idx = {s: np.where(P.stream == s)[0] for s in gs}
     B = []
     for _ in range(500):
@@ -105,7 +109,7 @@ def part1(P):
         B.append(logit(X[i], P.hit.values[i]))
     B = np.array(B)
     X4 = X_of(P, 4); b4 = logit(X4, P.hit.values)
-    coef = [dict(term=NAMES[j], estimate=round(float(b[j]), 3), odds_ratio=round(float(np.exp(b[j])), 3),
+    coef = [dict(term=names[j], estimate=round(float(b[j]), 3), odds_ratio=round(float(np.exp(b[j])), 3),
                  boot95=[round(float(v), 3) for v in np.percentile(B[:, j], [2.5, 97.5])]) for j in range(len(b))]
     # predicted hit chance: class x distance at the median NYC speed of the class
     grid = {}
@@ -166,7 +170,7 @@ def part2(b, procs):
     with mp.get_context("fork").Pool(procs) as pool:
         rows = [r for rr in pool.map(day_passes, days, chunksize=1) for r in rr]
     A = pd.DataFrame(rows)
-    A["p"] = expit(X_of(A, 3) @ b)
+    A["p"] = expit(X_of(A, 5) @ b)
     days = sorted(A.day.unique())
     # usable flybys per 30-min window: expected count E = sum of p (the thinned process), integer draw for the fits
     nw = 2 * (H1 - H0)
@@ -312,7 +316,7 @@ def figures(P, b, res2, curves, lam, durs):
         k = P.cls == c
         v = float(P.speed_ms[k].median())
         D = pd.DataFrame(dict(cls=c, slant_m=d * 1000, speed_ms=v, alt_m=0))
-        ax.plot(d, expit(X_of(D, 3) @ b), color=col[c], lw=2, label=f"{lab[c]} (median speed {v:.0f} m/s)")
+        ax.plot(d, expit(X_of(D, 5) @ b), color=col[c], lw=2, label=f"{lab[c]} (median speed {v:.0f} m/s)")
         q = pd.qcut(P.slant_m[k], 6, duplicates="drop")
         g = P[k].groupby(q, observed=True).agg(x=("slant_m", "median"), y=("hit", "mean"))
         ax.plot(g.x / 1000, g.y, "o", color=col[c], ms=4)
