@@ -78,7 +78,7 @@ penalises shifted clocks near the edges (34 % fail within 15 minutes of an edge,
 **detector hit** is a binary flag: a pass score above the 95th percentile of its scores pooled over all 25 clocks,
 within each hour of audio and aircraft class. Hits feed the hit-probability and triage analyses of §4.2, not the
 likelihood score $S$. (2) The **rank rule** is a simple baseline: it supports a claim whose clip score beats all 24
-controls (the score is $S$ in §4.1; in §4.2–4.3 it is the sum of how far each pass clears its hit threshold). Its nominal 4 % false-support bound assumes the 25 clocks are exchangeable, which we cannot verify.
+controls on the same score $S$ (§3.4), except for wrong places (§4.3). Its nominal 4 % false-support bound assumes the 25 clocks are exchangeable, which we cannot verify.
 
 **3.4 Turning scores into a likelihood.** *First try: naive Bayes (failed).* We modelled each pass separately
 (heard vs. not heard) and multiplied the per-pass likelihoods, assuming independence. That failed because the
@@ -144,10 +144,10 @@ changes its support (31 % / 23 % at 5 minutes, 68 % / 65 % at 30 minutes), so th
 
 Distance beats a constant for every class, and adding the data source improves the fit for jets and propeller
 aircraft, because quieter A2O sites detect far more distant passes. Summing the hit probabilities over a clip
-predicts rank-rule support far better than clip length does (held-out log-likelihood −3,153 vs. −3,765 for length
-and −3,986 for a constant, over 6,195 clips of 5 to 60 minutes). About 1.5 expected hits give an even chance of
-support, and 3.3 give 80 %. The fit is accurate below 3 expected hits (93 % of clips) and optimistic above (85 %
-predicted vs. 72 % observed at 3–6 hits). This links the course models to the decision: before listening, the
+predicts rank-rule support far better than clip length does (held-out log-likelihood −3,036 vs. −3,883 for length
+and −4,149 for a constant, over 6,195 clips of 5 to 60 minutes). About 1.1 expected hits give an even chance of
+support, and 2.3 give 80 %. The fit is accurate below 3 expected hits (93 % of clips) and optimistic above (93 %
+predicted vs. 83 % observed at 3–6 hits). This links the course models to the decision: before listening, the
 reviewer can check whether the archive promises enough evidence.
 
 ![](figures/fig_clip_precision.png){width=100%}
@@ -157,9 +157,12 @@ Right: share of clips supported against the hits expected from the archive (95 %
 fitted logit.*
 
 **4.3 Q3: wrong places close by, rank rule.** On 58 hours from the 6 busiest NYC streams, at the true clock, we moved the claimed
-place 1 km and 3 km in three directions (174 claims each) and applied the rank rule. The true place was supported in
-97 % of hours, a place 1 km away in 30 % and 3 km away in 8.0 %. Because a single pass is heard along a corridor of
-places, the method checks a time far more sharply than a position, and gives no radius by itself.
+place 1 km and 3 km in three directions (174 claims each) and applied the rank rule. Here the score is the sum of how
+far each pass clears its hit threshold, not $S$: $S$ also counts the many passes that are not heard, and their
+scores still favour the true clock at a wrong place, so $S$ supported 73 % of places 3 km away. With the threshold
+score, the true place was supported in 97 % of hours, a place 1 km away in 30 % and 3 km away in 8.0 % (83 %, 14 %
+and 6.3 % on the middle 30 minutes of each hour). Because a single pass is heard along a corridor of places, the
+method checks a time far more sharply than a position, and gives no radius by itself.
 
 **4.4 Traffic counts and waiting times (Fig. 2, 3).** As a first step toward forecasts before recording, and before
 expanding to all aircraft within 5 km (§5), we modelled close propeller traffic (< 2.5 km).
