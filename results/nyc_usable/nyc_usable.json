@@ -1,0 +1,250 @@
+{
+ "part1": {
+  "passes": 5682,
+  "hits": 1326,
+  "streams": 20,
+  "cv_loglik": {
+   "constant": -3098.0,
+   "+ aircraft class": -2962.0,
+   "+ log distance": -2801.5,
+   "+ speed": -2800.1,
+   "+ height": -2795.2
+  },
+  "coef": [
+   {
+    "term": "intercept (propeller, 1 km, speed 0)",
+    "estimate": 0.228,
+    "odds_ratio": 1.257,
+    "boot95": [
+     -0.207,
+     0.736
+    ]
+   },
+   {
+    "term": "helicopter vs propeller",
+    "estimate": 0.237,
+    "odds_ratio": 1.267,
+    "boot95": [
+     -0.15,
+     0.569
+    ]
+   },
+   {
+    "term": "jet vs propeller",
+    "estimate": -0.221,
+    "odds_ratio": 0.802,
+    "boot95": [
+     -0.75,
+     0.307
+    ]
+   },
+   {
+    "term": "log distance (per e-fold)",
+    "estimate": -1.311,
+    "odds_ratio": 0.27,
+    "boot95": [
+     -1.583,
+     -1.047
+    ]
+   },
+   {
+    "term": "speed (per 100 m/s)",
+    "estimate": -0.674,
+    "odds_ratio": 0.51,
+    "boot95": [
+     -1.315,
+     -0.141
+    ]
+   }
+  ],
+  "height_coef": 0.407,
+  "p_at_km_0p5_1_2_4": {
+   "prop": {
+    "median_speed_ms": 64.7,
+    "p": [
+     0.668,
+     0.448,
+     0.247,
+     0.117
+    ]
+   },
+   "rotor": {
+    "median_speed_ms": 57.9,
+    "p": [
+     0.728,
+     0.519,
+     0.303,
+     0.149
+    ]
+   },
+   "jet": {
+    "median_speed_ms": 126.1,
+    "p": [
+     0.517,
+     0.301,
+     0.148,
+     0.065
+    ]
+   }
+  },
+  "by_class": {
+   "prop": {
+    "passes": 414,
+    "hit_rate": 0.307
+   },
+   "rotor": {
+    "passes": 927,
+    "hit_rate": 0.449
+   },
+   "jet": {
+    "passes": 4341,
+    "hit_rate": 0.18
+   }
+  }
+ },
+ "part2": {
+  "days": 20,
+  "weekend_days": 7,
+  "hours_per_day": 14,
+  "passes": 5563,
+  "passes_by_class": {
+   "jet": 4677,
+   "rotor": 452,
+   "prop": 434
+  },
+  "expected_usable": 1232.7,
+  "usable_per_hour": 4.4,
+  "passes_per_hour": 19.87,
+  "usable_share_by_class": {
+   "prop": 0.311,
+   "rotor": 0.484,
+   "jet": 0.188
+  },
+  "window_mean": 2.202,
+  "window_var": 3.429,
+  "day_totals_cv": 0.38,
+  "count_models": {
+   "constant Poisson": {
+    "loglik": -1100.2,
+    "params": 1,
+    "aic": 2202.3
+   },
+   "time-varying Poisson (hour, weekend)": {
+    "loglik": -1029.6,
+    "params": 15,
+    "aic": 2089.2
+   },
+   "time-varying Poisson x gamma day multiplier (NB)": {
+    "loglik": -996.8,
+    "params": 16,
+    "aic": 2025.6
+   }
+  },
+  "gamma_day_shape_r": 10.75,
+  "weekday_rate_per_hour": [
+   2.47,
+   3.41,
+   4.71,
+   4.53,
+   5.35,
+   5.35,
+   4.94,
+   6.12,
+   5.35,
+   7.3,
+   6.18,
+   5.77,
+   5.47,
+   5.59
+  ],
+  "weekend_multiplier": 0.571,
+  "minutes_needed": {
+   "8:00 Poisson": {
+    "P(>=1) 80%": 28,
+    "P(>=2) 80%": 52
+   },
+   "8:00 NB": {
+    "P(>=1) 80%": 31,
+    "P(>=2) 80%": 58
+   },
+   "12:00 Poisson": {
+    "P(>=1) 80%": 18,
+    "P(>=2) 80%": 33
+   },
+   "12:00 NB": {
+    "P(>=1) 80%": 20,
+    "P(>=2) 80%": 37
+   },
+   "17:00 Poisson": {
+    "P(>=1) 80%": 16,
+    "P(>=2) 80%": 29
+   },
+   "17:00 NB": {
+    "P(>=1) 80%": 17,
+    "P(>=2) 80%": 32
+   }
+  },
+  "weibull_benchmark": {
+   "waits": 200,
+   "censored": 8,
+   "exp_rate_per_min": 0.0352,
+   "weibull_shape": 0.624,
+   "lr": 106.77,
+   "p": 4.991844928822322e-25,
+   "median_wait_min": 9.5
+  },
+  "validation_P0_Pge1_Pge2": {
+   "10 min": {
+    "obs": [
+     0.509,
+     0.491,
+     0.175
+    ],
+    "pred_poisson": [
+     0.476,
+     0.524,
+     0.187
+    ],
+    "pred_nb": [
+     0.488,
+     0.512,
+     0.189
+    ]
+   },
+   "30 min": {
+    "obs": [
+     0.186,
+     0.814,
+     0.591
+    ],
+    "pred_poisson": [
+     0.139,
+     0.861,
+     0.62
+    ],
+    "pred_nb": [
+     0.161,
+     0.839,
+     0.595
+    ]
+   },
+   "60 min": {
+    "obs": [
+     0.075,
+     0.925,
+     0.828
+    ],
+    "pred_poisson": [
+     0.029,
+     0.971,
+     0.89
+    ],
+    "pred_nb": [
+     0.042,
+     0.958,
+     0.86
+    ]
+   }
+  }
+ }
+}
