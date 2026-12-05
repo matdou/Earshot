@@ -18,6 +18,10 @@ We are building this as a three-step chain:
 2. **How long must we record?** Apply that to a place's flight tracks to count the aircraft we can expect to hear.
 3. **Does the clip match the claim?** Accept a claim only when the sounds fit the claimed time and place.
 
+**What changed since the pitch.** We now assume the claimed start time is known to a few seconds: searching for an
+unknown start never worked on real audio. And real recordings need tens of minutes, where our first tests on
+simulated audio needed only a few, so "how long must we record?" became a central question.
+
 **Data.**
 
 | Source | What it gives | Size |
@@ -43,6 +47,10 @@ We modelled the chance of hearing a pass from its distance and speed (logistic r
 
 **Aircraft type adds nothing once speed is known.** Jets are heard less often because they are fast (about twice
 the speed of propeller planes and helicopters), not because they are jets.
+
+**Hearing also changes from day to day**, probably with weather and background noise: on a good day the odds of
+hearing a pass are about 3 times higher than usual, on a bad day about 3 times lower. Using the first hour of a
+recording to learn the day's level improves the predictions on the rest of it.
 
 ![](figures/fig_nyc_hit_logit.png){width=66%}
 
@@ -105,8 +113,14 @@ A plane is heard along a wide corridor, so the method is much sharper on time th
 
 # 5. Where we are and what's next
 
-**What works.** We know which aircraft a microphone hears, and why. We can say in advance how long to record (about
-40 minutes in New York). Wrong clocks are caught, with false acceptance held near 5 % on unseen recordings.
+| Expected at the pitch | Found so far |
+|:--|:--|
+| False confirmations can be held under 5 % | **Held**: 5.0 to 5.4 % on unseen recordings |
+| Aircraft type matters for hearing | **Not held**: distance and speed are enough |
+| A few minutes of audio are enough | **Not held**: about 40 minutes for a good chance |
+| The method also checks the place | **Not yet**: a place 1 km away is accepted 30 % of the time |
+
+*Table 5. What held and what did not.*
 
 **What does not work yet.** Telling places apart: a place 1 km away is still accepted 30 % of the time. We think
 we know why. A Doppler curve starts almost as a flat line (the plane approaching) and ends almost as a flat line
@@ -121,7 +135,8 @@ clock. Sections 2 and 3 rest on one camera in New York, and the Australian sites
 **Next steps.**
 
 1. **Better on place (our main focus next).** Score only the brightness at the centre of the Doppler curve, where
-   the pitch drops, since that is the part that depends on the position. Then test against more kinds of wrong
+   the pitch drops, since that is the part that depends on the position. A first try, requiring the curve to slope
+   rather than stay flat, only cut wrong-place detections from 9.3 % to 8.8 %, so this needs more work. Then test against more kinds of wrong
    claims: small clock errors, nearby places, wrong days.
 2. **More good data.** We plan to spend a large part of our time finding more recordings with a known place and
    an accurate clock, so we can fit the hearing model and the recording time at many sites, not just one camera.
