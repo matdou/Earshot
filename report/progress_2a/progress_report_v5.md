@@ -105,14 +105,18 @@ we know why. A Doppler curve starts almost as a flat line (the plane approaching
 (the plane leaving). Those two lines depend only on the plane's speed, not on where the microphone is: seen from any
 nearby spot, the plane comes in and goes out at nearly the same speed. Only the centre of the curve, where the pitch
 drops, depends on the position. Our score adds up brightness along the whole curve, so most of it comes from the two
-flat parts, which look the same from a wrong place. Also, all of Sections 2 and 3 come from one camera in New York.
+flat parts, which look the same from a wrong place.
+
+**Data is our biggest limit.** Good recordings are rare: they must be outdoors, with an exact place and an accurate
+clock. Sections 2 and 3 rest on one camera in New York, and the Australian sites hear few aircraft.
 
 **Next steps.**
 
 1. **Better on place (our main focus next).** Score only the brightness at the centre of the Doppler curve, where
    the pitch drops, since that is the part that depends on the position. Then test against more kinds of wrong
    claims: small clock errors, nearby places, wrong days.
-2. **More places.** Fit the hearing model and the recording time at quieter sites, such as the Australian recorders.
+2. **More good data.** We plan to spend a large part of our time finding more recordings with a known place and
+   an accurate clock, so we can fit the hearing model and the recording time at many sites, not just one camera.
 3. **Recording time by hour.** Traffic is not really constant: it rises from about 3 usable flybys per hour at
    07:00 to 7 at 16:00, drops on weekends, and varies by about ±30 % from day to day. The recording time should
    depend on when the clip starts.
