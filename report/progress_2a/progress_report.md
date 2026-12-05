@@ -94,8 +94,7 @@ $$\Lambda(S, n) = \frac{P(S, n \mid \text{true})}{P(S, n \mid \text{wrong})},$$
 where "wrong" means the clock shifted by 2.5–15 minutes. The pass count enters because the scale and the baseline of
 $S$ both grow with the number of passes.
 Because the whole clip is one data point, the dependence among its passes no longer inflates confidence. We estimate
-$\log \Lambda(S, n)$ by a logistic regression of true vs. wrong claims on $S/\sqrt{n}$ and $\log(1+n)$, with $n$ the
-clip's number of passes, weighting the 24 wrong claims by 1/24 so the fitted log-odds equal the log-likelihood ratio.
+$\log \Lambda(S, n)$ by a logistic regression of true vs. wrong claims on $S/\sqrt{n}$ and $\log(1+n)$, weighting the 24 wrong claims by 1/24 so the fitted log-odds equal the log-likelihood ratio.
 A claim is supported when $\Lambda$ exceeds a cut-off set on the training streams to allow 5 % false support. Model
 and cut-off are fitted leaving one stream or site out, so false support is measured on unseen recordings.
 
@@ -181,22 +180,22 @@ traffic peaks in late morning before falling to about two-thirds by 17:00 (Fig. 
 correlated (lag-1 0.35), so likelihood-ratio tests overstate the effective sample size and should be read alongside
 the observed fit (Fig. 2A).
 
-Waiting times point to the same mechanism. On 600 place-days, censored at the end of the day, an exponential wait
+Waiting times point to the same mechanism (Fig. 3). On 600 place-days, censored at the end of the day, an exponential wait
 for the first close flyby is rejected against a Weibull with a falling hazard (shape 0.62 < 1, LR = 112). An
 exponential-gamma (Pareto II) wins on AIC and BIC with the same number of parameters, and adding Weibull duration
 dependence adds nothing (p = 0.25). The falling hazard is therefore heterogeneity across
 places, not memory: in the busiest quarter of places the median wait is 10 minutes for a first flyby and 38 for a
 third, against 27 minutes for a first flyby at a random place.
 
-![](figures/fig_waiting.png){width=100%}
-
-*Figure 3. Probability of no close flyby yet (left) and of fewer than 3 (right), over 600 place-days: Kaplan–Meier
-(black: all places; grey: busiest quarter) and the fitted exponential, Weibull, Pareto II and Weibull-gamma models.*
-
 ![](figures/fig_counts3.png){width=100%}
 
 *Figure 2. (A) Windows with 0–10+ flybys, observed and fitted (log scale). (B) Average flybys per 30 minutes across
 places: observed, one Poisson rate, gamma across places. (C) Traffic by local hour, relative to 08:00.*
+
+![](figures/fig_waiting.png){width=100%}
+
+*Figure 3. Probability of no close flyby yet (left) and of fewer than 3 (right), over 600 place-days: Kaplan–Meier
+(black: all places; grey: busiest quarter) and the fitted exponential, Weibull, Pareto II and Weibull-gamma models.*
 
 # 5. What still blocks a real verification decision
 
