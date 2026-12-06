@@ -1,0 +1,56 @@
+{
+ "windows": 12000,
+ "places": 200,
+ "mean_per_30min": 1.115,
+ "variance_per_30min": 2.378,
+ "models": {
+  "Poisson": {
+   "params": 1,
+   "loglik": -19115.6,
+   "aic": 38233.1,
+   "bic": 38240.5,
+   "lambda": 1.115
+  },
+  "NBD": {
+   "params": 2,
+   "loglik": -17547.0,
+   "aic": 35098.0,
+   "bic": 35112.8,
+   "r": 1.154,
+   "alpha": 1.035,
+   "mean": 1.115
+  },
+  "Poisson regression": {
+   "params": 15,
+   "loglik": -18734.9,
+   "aic": 37499.8,
+   "bic": 37610.7
+  },
+  "NBD regression": {
+   "params": 16,
+   "loglik": -17345.6,
+   "aic": 34723.3,
+   "bic": 34841.6
+  }
+ },
+ "lrt_poisson_vs_nbd": {
+  "lr": 3137.1,
+  "p": 0.0
+ },
+ "nbd_regression_hour_multipliers_vs_08h": {
+  "C(hour)[T.09]": 1.149,
+  "C(hour)[T.10]": 1.228,
+  "C(hour)[T.11]": 1.179,
+  "C(hour)[T.12]": 1.011,
+  "C(hour)[T.13]": 0.92,
+  "C(hour)[T.14]": 0.925,
+  "C(hour)[T.15]": 0.85,
+  "C(hour)[T.16]": 0.808,
+  "C(hour)[T.17]": 0.651
+ },
+ "decision_numbers": {
+  "p_at_least_1_in_30min_nbd": 0.542,
+  "p_at_least_3_in_30min_nbd": 0.144,
+  "p_at_least_1_in_30min_observed": 0.552
+ }
+}
