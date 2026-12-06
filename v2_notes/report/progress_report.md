@@ -20,11 +20,9 @@ We use three datasets: a US flight-track sample for counts and waiting times, no
 
 | Source | What it gives | Size |
 |:--|:--|:--|
-| Public US ADS-B archive ([adsb.lol](https://www.adsb.lol/), 2025-07-15) | Low-altitude aircraft passes within 5 km (3D distance, including altitude) across 200 populated US locations over 10 daytime hours | 200 places × 20 half-hour windows = 4,000 windows |
+| Public ADS-B archive ([adsb.lol](https://www.adsb.lol/)) | Flight tracks used both for our 200 populated US locations (low-altitude passes within 5 km over 10 daytime hours) and to compare against every NYC and A2O audio recording | 200 US places × 20 half-hour windows = 4,000 windows, plus all NYC & A2O recording days |
 | NYC urban audio ([YouTube railcam](https://www.youtube.com/watch?v=81zxtE82Eik) + team street clip) | Noisy city outdoor audio at known locations and times; heavy air traffic (~54 passes/hour within 5 km) | 3 full hours (162 passes < 5 km) + 20-min unseen Manhattan clip |
 | [Australian Acoustic Observatory (A2O)](https://acousticobservatory.org/) | Quiet rural field sensors (Townsville & Aroona; exact unblurred sensor coordinates obtained from A2O by email); much lower background noise and far fewer planes (~6 passes/hour), so aircraft are heard more clearly and from farther away | 5 sensors, 8 hours (50 passes < 5 km) |
-
-*Table 1. The three datasets used in this progress report.*
 
 To connect flight tracks to audio, an acoustic detector compares each passing aircraft's predicted pitch drop (the Doppler effect) against the recording and outputs a single match score. We treat propeller planes, helicopters, and jets separately, and drop unlabeled tracks so types are never mixed. Because field recorders in A2O can have small clock drift relative to GPS time, we first lock each sensor's time offset before running the statistical analysis below.
 
@@ -44,13 +42,13 @@ Before listening to a clip, a reviewer needs to know how often aircraft pass nea
 | 2nd pass | 22 / 200 | 981.9 | 700.3 ($c = 0.68$) | **688.2** | **63 min** (80 %: 294 min) |
 | 3rd pass | 31 / 200 | 1,180.7 | 779.5 ($c = 0.75$) | **758.1** | **97 min** (80 %: 437 min) |
 
-*Table 2. Right-censored waiting-time models across 200 US places (10-hour daytime window, within 5 km; Weibull-Gamma for 1st pass gives AIC = 464.4, $c = 0.57$).*
+*Table 1. Right-censored waiting-time models across 200 US places (10-hour daytime window, within 5 km; Weibull-Gamma for 1st pass gives AIC = 464.4, $c = 0.57$).*
 
 Comparing the models against the observed Kaplan-Meier stairs (Fig. 1B), Exponential models lose by 105 to 423 AIC points on every target: they are too slow at the start (missing busy cities that see a plane in minutes) and drop too fast in the tail (missing quieter towns). For the 1st pass, Weibull ($c = 0.54 < 1$) captures the steep initial drop, and adding a Gamma mixture (Weibull-Gamma, AIC = 464.4) adds nothing. For the 2nd and 3rd passes, pure Exponential-Gamma (constant hazard at each place, Gamma-distributed across places) beats Weibull by 12 to 21 AIC points and stays close to the observed curve. This is a selection effect: busy places see planes quickly, so the places still waiting are mostly quiet ones.
 
-![](figures/fig1_counts_timing.png){width=96%}
+![](figures/fig1_counts_timing.png){width=88%}
 
-*Figure 1. (A) Observed 30-minute close-pass counts across 200 US places vs Poisson and NBD. (B) Observed empirical survival stairs (Kaplan-Meier) vs fitted Exponential and Exponential-Gamma curves for waiting until the 1st and 3rd pass (2nd pass in Table 2).*
+*Figure 1. (A) Observed 30-minute close-pass counts across 200 US places vs Poisson and NBD. (B) Observed empirical survival stairs (Kaplan-Meier) vs fitted Exponential and Exponential-Gamma curves for waiting until the 1st and 3rd pass (2nd pass in Table 1).*
 
 # 4. Hearing probability
 
@@ -66,7 +64,7 @@ $$\text{logit}\, P(\text{heard}) = \beta_0 + \beta_d \log\frac{d}{1\text{ km}} +
 | Speed (per 100 m/s) | −1.19 | 0.46 | 0.30 | [−2.09, −0.28] | Fast planes (jets) cross too briefly |
 | Quiet rural site (A2O) | +0.78 | 0.53 | 2.18 | [−0.26, +1.82] | Quiet sites more than double hearing odds |
 
-*Table 3. Pooled logistic regression of $P(\text{heard})$ across NYC urban ($n=162$) and A2O rural ($n=50$) passes within 5 km.*
+*Table 2. Pooled logistic regression of $P(\text{heard})$ across NYC urban ($n=162$) and A2O rural ($n=50$) passes within 5 km.*
 
 In noisy NYC, the hearing rate drops from 54 % (< 2 km) to 15 % (2 to 3.5 km) and 0 % (0/17) at 3.5 to 5 km (Fig. 2A). In quiet rural A2O, despite having about 9× fewer planes per hour, we still hear 58 % (14/24) of aircraft at 3.5 to 5 km. Across aircraft types (Fig. 2B), slower propeller planes (88 % in NYC, 66 % in A2O) and helicopters (73 % in NYC) are heard far more often than fast jets (33 % in NYC), matching the negative speed coefficient.
 
@@ -80,7 +78,7 @@ In noisy NYC, the hearing rate drops from 54 % (< 2 km) to 15 % (2 to 3.5 km) an
 
 **Using the whole-clip score instead.** To avoid assuming independence across passes, we sum all passes in a clip into a single overall match score $S$ and apply the decision rule directly to $S$. We compare $S$ at the claimed time against $S$ at 24 wrong (shifted) times in the same recording, and support the claim only if the claimed time beats all 24 controls. This caps false confirmations at $1/25 = 4\,\% \le 5\,\%$.
 
-**Results.** On our evaluation hours, the whole-clip rule supported all 11 tested hours across both noisy urban and quiet rural environments, with a clear margin over the strongest wrong-time control in every case (Table 4).
+**Results.** On our evaluation hours, the whole-clip rule supported all 11 tested hours across both noisy urban and quiet rural environments, with a clear margin over the strongest wrong-time control in every case (Table 3).
 
 | Site | Hours tested | Passes / hour | Supported (4 % FPR cap) | True score $S$ | Worst control score |
 |:--|:--:|:--:|:--:|:--:|:--:|
@@ -88,7 +86,7 @@ In noisy NYC, the hearing rate drops from 54 % (< 2 km) to 15 % (2 to 3.5 km) an
 | A2O Townsville (rural) | 6 | 4 to 11 | 6 / 6 | 43.9 to 90.9 | 10.3 to 53.5 |
 | A2O Aroona (quiet rural) | 2 | 2 | 2 / 2 | 34.9 to 36.0 | 8.7 to 10.2 |
 
-*Table 4. Whole-clip verification results across 1-hour recordings (false confirmation capped at 1/25 = 4 %).*
+*Table 3. Whole-clip verification results across 1-hour recordings (false confirmation capped at 1/25 = 4 %).*
 
 **Addressing conclusiveness.** Combining Section 3 (how many aircraft pass near the claimed place) and Section 4 (the probability each pass is heard given distance, speed, and noise level) tells the reviewer before testing whether a clip is expected to contain enough audible passes. In a quiet region where a short clip expects less than one audible aircraft, failing to clear the 5 % threshold means inconclusive (escalate) rather than contradicted. Setting the exact cut-off between *contradict* and *escalate* remains work in progress.
 
