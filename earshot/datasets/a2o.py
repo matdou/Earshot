@@ -122,30 +122,18 @@ def fetch_audio_slice(recording_id: int, offset_s: float, duration_s: float, out
 
 def fetch_adsb_day(day: str, sites: list[A2OSite], pad_deg: float = 0.6) -> Path:
     """Stream-extract an adsb.lol day tarball for bounding boxes around `sites` into a compact parquet."""
+    from .adsblol import fetch_adsb_boxes
+
     ADSB_DIR.mkdir(parents=True, exist_ok=True)
     out = ADSB_DIR / f"adsb_{day.replace('-', '')}_a2o.parquet"
     if out.exists():
         return out
-
-    year = day[:4]
-    tag = f"v{day.replace('-', '.')}-planes-readsb-prod-0"
-    api_url = f"https://api.github.com/repos/adsblol/globe_history_{year}/releases/tags/{tag}"
-    with urllib.request.urlopen(urllib.request.Request(api_url, headers={"User-Agent": "Earshot-v2"}), timeout=30) as r:
-        assets = [a["browser_download_url"] for a in json.load(r).get("assets", []) if ".tar." in a["name"]]
-    if not assets:
-        raise RuntimeError(f"No adsb.lol tarball assets found for {day} ({api_url})")
-
-    # Build one tight box per region (avoids storing unrelated global points)
     by_reg: dict[str, list[A2OSite]] = {}
     for s in sites:
         by_reg.setdefault(s.region, []).append(s)
     boxes = [
-        f"{min(s.lat for s in g)-pad_deg:.3f},{max(s.lat for s in g)+pad_deg:.3f},"
-        f"{min(s.lon for s in g)-pad_deg:.3f},{max(s.lon for s in g)+pad_deg:.3f}"
+        (min(s.lat for s in g) - pad_deg, max(s.lat for s in g) + pad_deg,
+         min(s.lon for s in g) - pad_deg, max(s.lon for s in g) + pad_deg)
         for g in by_reg.values()
     ]
-    bbox_env = ";".join(boxes)
-    curl_cmds = "; ".join(f'curl -sL "{u}"' for u in sorted(assets))
-    cmd = f'({curl_cmds}) | BBOX="{bbox_env}" uv run python scripts/extract_adsblol.py "{out}"'
-    subprocess.run(cmd, shell=True, check=True)
-    return out
+    return fetch_adsb_boxes(day, boxes, out)
