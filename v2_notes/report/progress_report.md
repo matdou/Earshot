@@ -90,7 +90,9 @@ The A2O results match what we expected (Fig. 2):
 
 # 6. Next steps: searching large areas
 
-Everything above checks a *claimed* place and time. A natural next question is: if we know the approximate time of a clip, can we **find where it was recorded** over a large area? As a proof of concept on an unseen 20-minute Manhattan street recording, scanning a normalized whole-clip score across a 20 km × 8.5 km Manhattan grid (known clock) narrows the true location to **122 m**, while a local blind-clock scan locks onto the exact spot (**0 m**) with a sharp 14.8σ spike at `dt = 0 s` (Fig. 3).
+Everything above checks a *claimed* place and time. A natural next question is: if we know the approximate time of a clip, can we **find where it was recorded** over a large area?
+
+To test this idea, our team recorded a 20-minute outdoor street clip in Manhattan. Only **one** aircraft passed close enough to be heard during those 20 minutes — very little data, yet already enough to rule out almost the entire city. Scanning our normalized whole-clip score across a 20 km × 8.5 km Manhattan grid (known clock) narrows the true location to **122 m**, and a local blind-clock scan locks onto the exact spot (**0 m**) with a sharp 14.8σ spike at `dt = 0 s` (Fig. 3). Because that single plane flew almost in a straight line above the Hudson River, the spatial score is nearly symmetric on both sides of its path (leaving a small mirror lobe on the New Jersey side in Fig. 4); a second plane on a different heading would remove that symmetry.
 
 ![](figures/fig3_manhattan_merged.png){width=98%}
 
