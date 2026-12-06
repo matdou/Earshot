@@ -78,7 +78,17 @@ In noisy NYC, the hearing rate drops from 54 % (< 2 km) to 15 % (2 to 3.5 km) an
 
 **Why per-pass likelihoods failed.** Our first attempt at a verdict modeled each passing aircraft separately and multiplied their likelihood ratios (a Naive Bayes rule). On real recordings this failed: aircraft in the same clip share background noise, weather, and flight corridors, so their scores are strongly correlated. Multiplying correlated evidence double-counted the same signal and gave very high probability to wrong times or places.
 
-**Using the whole-clip score instead.** To avoid assuming independence across passes, we sum all passes in a clip into a single overall match score $S$ and apply the decision rule directly to $S$. We compare $S$ at the claimed time against $S$ at 24 wrong (shifted) times in the same recording, and support the claim only if the claimed time beats all 24 controls. This caps false confirmations at $1/25 = 4\,\% \le 5\,\%$. On our evaluation hours, this whole-clip rule supported 3/3 NYC hours and 8/8 A2O hours, including quiet rural hours at Aroona Station with only 2 passing aircraft in an entire hour.
+**Using the whole-clip score instead.** To avoid assuming independence across passes, we sum all passes in a clip into a single overall match score $S$ and apply the decision rule directly to $S$. We compare $S$ at the claimed time against $S$ at 24 wrong (shifted) times in the same recording, and support the claim only if the claimed time beats all 24 controls. This caps false confirmations at $1/25 = 4\,\% \le 5\,\%$.
+
+**Results.** On our evaluation hours, the whole-clip rule supported all 11 tested hours across both noisy urban and quiet rural environments, with a clear margin over the strongest wrong-time control in every case (Table 4).
+
+| Site | Hours tested | Passes / hour | Supported (4 % FPR cap) | True score $S$ | Worst control score |
+|:--|:--:|:--:|:--:|:--:|:--:|
+| NYC urban (railcam) | 3 | 48 to 57 | 3 / 3 | 169.8 to 195.9 | 32.4 to 44.6 |
+| A2O Townsville (rural) | 6 | 4 to 11 | 6 / 6 | 43.9 to 90.9 | 10.3 to 53.5 |
+| A2O Aroona (quiet rural) | 2 | 2 | 2 / 2 | 34.9 to 36.0 | 8.7 to 10.2 |
+
+*Table 4. Whole-clip verification results across 1-hour recordings (false confirmation capped at 1/25 = 4 %).*
 
 **Addressing conclusiveness.** Combining Section 3 (how many aircraft pass near the claimed place) and Section 4 (the probability each pass is heard given distance, speed, and noise level) tells the reviewer before testing whether a clip is expected to contain enough audible passes. In a quiet region where a short clip expects less than one audible aircraft, failing to clear the 5 % threshold means inconclusive (escalate) rather than contradicted. Setting the exact cut-off between *contradict* and *escalate* remains work in progress.
 
