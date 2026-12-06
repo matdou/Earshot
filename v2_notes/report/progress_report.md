@@ -20,9 +20,9 @@ We use three datasets: a US flight-track sample for counts and waiting times, no
 
 | Source | What it gives | Size |
 |:--|:--|:--|
-| Public US ADS-B archive (adsb.lol, 2025-07-15) | Low-altitude aircraft passes within 5 km (3D distance, including altitude) across 200 populated US locations over 10 daytime hours | 200 places × 20 half-hour windows = 4,000 windows |
-| NYC urban audio (YouTube railcam + street clip) | Noisy city outdoor audio at known locations and times; heavy air traffic (~54 passes/hour within 5 km) | 3 full hours (162 passes < 5 km) + 20-min unseen Manhattan clip |
-| Australian Acoustic Observatory (A2O) | Quiet rural field sensors (Townsville & Aroona); much lower background noise and far fewer planes (~6 passes/hour), so aircraft are heard more clearly and from farther away | 5 sensors, 8 hours (50 passes < 5 km) |
+| Public US ADS-B archive ([adsb.lol](https://www.adsb.lol/), 2025-07-15) | Low-altitude aircraft passes within 5 km (3D distance, including altitude) across 200 populated US locations over 10 daytime hours | 200 places × 20 half-hour windows = 4,000 windows |
+| NYC urban audio ([YouTube railcam](https://www.youtube.com/watch?v=81zxtE82Eik) + team street clip) | Noisy city outdoor audio at known locations and times; heavy air traffic (~54 passes/hour within 5 km) | 3 full hours (162 passes < 5 km) + 20-min unseen Manhattan clip |
+| [Australian Acoustic Observatory (A2O)](https://acousticobservatory.org/) | Quiet rural field sensors (Townsville & Aroona; exact unblurred sensor coordinates obtained from A2O by email); much lower background noise and far fewer planes (~6 passes/hour), so aircraft are heard more clearly and from farther away | 5 sensors, 8 hours (50 passes < 5 km) |
 
 *Table 1. The three datasets used in this progress report.*
 
