@@ -46,7 +46,7 @@ Before listening to a clip, a reviewer needs to know how often aircraft pass nea
 
 Comparing the models against the observed Kaplan-Meier stairs (Fig. 1B), Exponential models lose by 105 to 423 AIC points on every target: they are too slow at the start (missing busy cities that see a plane in minutes) and drop too fast in the tail (missing quieter towns). For the 1st pass, Weibull ($c = 0.54 < 1$) captures the steep initial drop, and adding a Gamma mixture (Weibull-Gamma, AIC = 464.4) adds nothing. For the 2nd and 3rd passes, pure Exponential-Gamma (constant hazard at each place, Gamma-distributed across places) beats Weibull by 12 to 21 AIC points and stays close to the observed curve. This is a selection effect: busy places see planes quickly, so the places still waiting are mostly quiet ones.
 
-![](figures/fig1_counts_timing.png){width=88%}
+![](figures/fig1_counts_timing.png){width=84%}
 
 *Figure 1. (A) Observed 30-minute close-pass counts across 200 US places vs Poisson and NBD. (B) Observed empirical survival stairs (Kaplan-Meier) vs fitted Exponential and Exponential-Gamma curves for waiting until the 1st and 3rd pass (2nd pass in Table 1).*
 
