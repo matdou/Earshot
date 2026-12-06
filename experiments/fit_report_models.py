@@ -19,10 +19,10 @@ from scipy.optimize import minimize
 from scipy.spatial import cKDTree
 from scipy.special import gammaln
 
+from earshot.datasets.nyc import CONUS_ADSB as CONUS_PARQUET
 from .bench import OUT_DIR
 from .locate_audio import classify_type
 
-CONUS_PARQUET = Path("data/adsb_20250715_conus_low.parquet")
 FIG_DIR = Path("report/figures")
 MODELS_JSON = OUT_DIR / "fresh_report_models.json"
 

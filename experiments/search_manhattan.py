@@ -8,8 +8,7 @@ Zero prior knowledge of Morningside Heights:
   - Ground truth (40.814806, -73.959519) is ONLY used at the very end to measure error in meters.
 
 Usage:
-  uv run python -m experiments.search_manhattan --audio "/Users/matdou/Downloads/3155 Broadway 4.m4a" \
-      --adsb data/youtube/adsb/adsb_20261107_nyc.parquet
+  uv run python -m experiments.search_manhattan
 """
 from __future__ import annotations
 
@@ -30,12 +29,13 @@ from earshot.core.doppler import predict_doppler
 from .locate_audio import FAST_CFG, _medsub_spec, classify_type, fetch_basemap, probe_audio
 from earshot.core.score import time_scan
 from earshot.core.tracks import load_tracks
+from earshot.datasets.nyc import MANHATTAN_ADSB, MANHATTAN_AUDIO, MANHATTAN_CLIP
 
 # Fixed whole-Manhattan box (Battery Park to Inwood, Hudson to East River)
 MANHATTAN_LAT = (40.70, 40.88)
 MANHATTAN_LON = (-74.02, -73.92)
-TRUE_LAT = 40.81480641830409
-TRUE_LON = -73.95951938342945
+TRUE_LAT = MANHATTAN_CLIP.lat
+TRUE_LON = MANHATTAN_CLIP.lon
 
 
 def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -108,8 +108,8 @@ def eval_grid(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--audio", required=True)
-    ap.add_argument("--adsb", nargs="+", required=True)
+    ap.add_argument("--audio", default=str(MANHATTAN_AUDIO))
+    ap.add_argument("--adsb", nargs="+", default=[str(MANHATTAN_ADSB)])
     args = ap.parse_args()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -121,7 +121,7 @@ def main() -> None:
     audio = decode_audio(audio_path, offset_s=0.0, duration_s=dur_s, fs=FS)
     specs = {cls: _medsub_spec(audio, cfg) for cls, cfg in FAST_CFG.items()}
 
-    # Load ALL tracks across the entire Manhattan area (centered on Midtown, NOT on 3155 Broadway)
+    # Load ALL tracks across the entire Manhattan area (centered on Midtown, not on the true site)
     ref_lat, ref_lon = 40.79, -73.97
     all_tracks = load_tracks(args.adsb, ref_lat, ref_lon, start_utc - 120.0, start_utc + dur_s + 120.0, radius_km=16.0)
     tracks_info = [(classify_type(tr.aircraft_type), tr, tr.xyz) for tr in all_tracks]

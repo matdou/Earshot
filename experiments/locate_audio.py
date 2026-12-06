@@ -6,9 +6,9 @@ a real street map (CartoDB Voyager tiles).
 
 Usage:
   uv run python -m experiments.locate_audio \
-      --audio "/Users/matdou/Downloads/3155 Broadway 4.m4a" \
-      --adsb data/youtube/adsb/adsb_20261107_nyc.parquet \
-      --lat 40.8149 --lon -73.9567 --name 3155_broadway
+      --audio data/manhattan/audio/manhattan_street.m4a \
+      --adsb data/manhattan/adsb/adsb_20261107_nyc.parquet \
+      --lat 40.8148 --lon -73.9595 --name manhattan_street
 """
 from __future__ import annotations
 
@@ -248,7 +248,7 @@ def main() -> None:
             tr_lons = args.lon + p["tr"].xyz[:, 0] / m_per_lon
             tr_lats = args.lat + p["tr"].xyz[:, 1] / m_per_lat
             ax.plot(tr_lons, tr_lats, color="#00f5ff", lw=0.6, alpha=0.35, zorder=3)
-        ax.scatter([args.lon], [args.lat], marker="*", s=240, color="#ffffff", edgecolors="#000", lw=1.0, zorder=5, label="3155 Broadway (truth)")
+        ax.scatter([args.lon], [args.lat], marker="*", s=240, color="#ffffff", edgecolors="#000", lw=1.0, zorder=5, label="True location")
         ax.scatter([elon], [elat], marker="X", s=130, color="#76ff03", edgecolors="#000", lw=1.0, zorder=6, label=f"Acoustic peak ({err_m:.0f} m)")
         ax.set_xlim(lons[0] - pad_lon, lons[-1] + pad_lon)
         ax.set_ylim(lats[0] - pad_lat, lats[-1] + pad_lat)

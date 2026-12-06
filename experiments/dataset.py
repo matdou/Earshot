@@ -13,18 +13,18 @@ import pandas as pd
 
 from earshot.core.audio import FS, decode_audio
 from earshot.core.tracks import Track, load_tracks
+from earshot.datasets.nyc import (
+    NYC_RAILCAM,
+    RAILCAM_ADSB as ADSB_PATHS,
+    RAILCAM_AUDIO as AUDIO_PATH,
+    RAILCAM_CLOCKS_CSV as CLOCKS_CSV,
+    RAILCAM_PASSES_CSV as PASSES_CSV,
+    RAILCAM_STREAM_ID as STREAM_ID,
+)
 
-CAM_LAT = 40.876903
-CAM_LON = -73.917781
-MIC_XYZ = np.array([0.0, 0.0, 1.5])
-STREAM_ID = "81zxtE82Eik"
-AUDIO_PATH = Path("data/youtube/audio") / f"{STREAM_ID}.opus"
-ADSB_PATHS = [
-    Path("data/youtube/adsb/adsb_20251021_nyc.parquet"),
-    Path("data/youtube/adsb/adsb_20251022_nyc.parquet"),
-]
-CLOCKS_CSV = Path("data/youtube/clocks.csv")
-PASSES_CSV = Path("data/youtube/contrast_passes.csv")
+CAM_LAT = NYC_RAILCAM.lat
+CAM_LON = NYC_RAILCAM.lon
+MIC_XYZ = NYC_RAILCAM.mic_xyz
 CACHE_DIR = Path("cache/nyc_all")
 CLIP_HALF_S = 50.0
 
