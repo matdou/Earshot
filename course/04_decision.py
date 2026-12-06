@@ -133,6 +133,19 @@ def main():
     fig.tight_layout()
     (OUT / "figures").mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT / "figures/decision.png", dpi=170)
+    # progress report: observed support rate by clip length only (no power prediction)
+    f2, ax = plt.subplots(figsize=(4.8, 3.2))
+    sup = [C.supported[C.L == L].mean() for L in Ls]
+    n = [int((C.L == L).sum()) for L in Ls]
+    ax.plot(Ls, sup, "o-", color="#2e4a7d")
+    for L, v, k in zip(Ls, sup, n):
+        ax.annotate(f"{v:.0%}", (L, v), textcoords="offset points", xytext=(0, 7), ha="center", fontsize=8)
+    ax.set_xlabel("clip length (min)")
+    ax.set_ylabel("true claims supported")
+    ax.set_ylim(0, 1)
+    ax.spines[["top", "right"]].set_visible(False)
+    f2.tight_layout()
+    f2.savefig(OUT / "figures/support_by_length.png", dpi=170)
     print(json.dumps(res, indent=1))
 
 

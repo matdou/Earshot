@@ -17,7 +17,7 @@ at the predicted moments. The verification team has two decisions to make:
 
 We model three quantities with the course's tools (**quantity**: how many aircraft pass close to a place, Poisson vs
 NBD; **timing**: how long until the first one, Weibull and Weibull-gamma; **choice**: is a passing aircraft heard,
-logit), then combine them into the two decisions (a hypothesis test and its predicted power).
+logit), then combine them into the two decisions (a hypothesis test, and whether the clip is long enough to be conclusive).
 
 ## 2. Data
 
@@ -86,9 +86,7 @@ Standard errors clustered by stream.
 Distance matters a lot (M0 vs M1: LR = 297, 3 df, p < 10<sup>-60</sup>). The log-distance slopes are -1.1 (jets),
 -1.8 (propellers) and -1.3 (helicopters): doubling the distance divides the odds of hearing a propeller by about 3.4.
 Altitude adds little (LR = 5.3, p = 0.02, but 0.24 +/- 0.13 with clustered errors) and BIC prefers **M1**, which we use.
-Predicted P(heard) at 1 km: 0.32 (jet), 0.62 (propeller), 0.60 (helicopter); at 2 km: 0.16, 0.31, 0.38. Jets closer
-than 1 km are heard less than predicted (Fig. 3), probably because they are taking off or landing; left for the final
-report.
+Predicted P(heard) at 1 km: 0.32 (jet), 0.62 (propeller), 0.60 (helicopter); at 2 km: 0.16, 0.31, 0.38.
 
 ![](../course/figures/detection.png){width=50%}
 
@@ -100,52 +98,39 @@ report.
 claimed clock hears strictly more aircraft than every one of the 24 wrong clocks (p = 1/25 = 0.04). If the claim were
 false, the claimed clock would be one more wrong clock and would beat the 24 others at most 1 time in 25 (4 % < 5 %).
 
-**Decision 2: is the clip conclusive? (predicted power).** Before running the test, the ADS-B archive alone lists the
-aircraft in the clip. The logit M1 gives each one q_i = P(heard | claim true). The number heard at the true clock, T, is
-a sum of independent Bernoulli(q_i) (Poisson-binomial); the number heard at a wrong clock, W, is approximately
-Binomial(n, 0.05). Then **power = P(supported | claim true) = sum over k of P(T = k) x P(W < k)<sup>24</sup>**. Each
-stream's q_i come from a logit fitted on the 19 other streams. We cut every NYC hour into clips of 5 to 60 min and
-compare the predicted power with what happened (true claims only):
+**Decision 2: is the clip conclusive?** We cut every NYC hour into clips of 5 to 60 minutes and applied the test
+to the true claims:
 
-| Clip length | Clips | Median aircraft | Supported | Mean predicted power | Brier: power / length only | Supported if power >= 0.8 | Supported if power < 0.2 |
-|:--|--:|--:|--:|--:|--:|--:|--:|
-| 5 min | 2,196 | 3 | 18.6 % | 13.5 % | 0.132 / 0.152 | none | 11.4 % (1,700) |
-| 10 min | 1,098 | 5 | 29.4 % | 25.4 % | 0.171 / 0.208 | none | 10.2 % (490) |
-| 20 min | 549 | 11 | 45.2 % | 44.2 % | 0.183 / 0.248 | 85.3 % (34) | 8.4 % (95) |
-| 30 min | 366 | 16 | 57.4 % | 58.0 % | 0.166 / 0.245 | 91.5 % (82) | 3.1 % (32) |
-| 60 min | 183 | 32 | 73.2 % | 80.2 % | 0.141 / 0.196 | 87.6 % (121) | 0.0 % (5) |
+| Clip length | Clips | Median aircraft in the clip | True claims supported |
+|:--|--:|--:|--:|
+| 5 min | 2,196 | 3 | 18.6 % |
+| 10 min | 1,098 | 5 | 29.4 % |
+| 20 min | 549 | 11 | 45.2 % |
+| 30 min | 366 | 16 | 57.4 % |
+| 60 min | 183 | 32 | 73.2 % |
 
-- **Calibrated** (Fig. 4, right): clips predicted at 0.86 are supported 85 % of the time, at 0.49, 53 %. It slightly
-  underestimates between 0.1 and 0.4. It **beats a "clip length only" rule** at every length (lower Brier score).
-- **It separates the two kinds of "not supported".** With power >= 0.8, a true claim fails only 9 to 15 % of the time,
-  so failing is real evidence against it (**contradict**). With power < 0.2, a true claim fails about 90 % of the
-  time, so failing says almost nothing (**escalate: too short**). A typical 5 to 10-min NYC clip is not conclusive; a
-  30-min clip usually is.
+A typical 5 to 10-minute clip is not conclusive: a true claim fails most of the time, so "not supported" there means
+"too short" (**escalate**), not "false". Support grows steadily with the number of aircraft in the clip (Fig. 4). Our
+next step is to use the logit of 3.3 to predict, from the ADS-B archive alone and before running the test, whether a
+given clip will be conclusive.
 
-![](../course/figures/decision.png){width=88%}
+![](../course/figures/support_by_length.png){width=55%}
 
-*Figure 4. Left: true claims supported by clip length, observed and predicted. Right: calibration of the predicted
-power over all clip lengths (95 % intervals).*
-
-**Limit: wrong places close by.** The 5 % cap holds for a wrong *time*. A wrong *place* near the truth is harder: the
-same aircraft are often heard 1 km away. On 58 NYC hours, with the project's full scoring pipeline (a slightly different
-statistic), the true place was supported in 98 % of hours, a point 3 km away in 8.6 % and a point 1 km away in 33 %.
-**The method verifies the time well, and the place only to within a few kilometres.**
+*Figure 4. True claims supported by clip length (NYC).*
 
 ## 5. Scope changes and plan to the final report
 
 **Scope.** The final report rests on these four models with NYC as the real test set. Explored work outside the
 course's scope (blind search for an unknown place, other audio datasets, detector engineering) moves to an appendix.
-Decision 2 changed from a general "how long to record" into a per-clip power prediction. Two expectations did not hold:
+Decision 2 changed from a general "how long to record" into "is this clip conclusive?". Two expectations did not hold:
 gaps between flybys are not exponential, and a few minutes of real audio are not enough.
 
-**Next steps.** (1) **Cost-based verdict:** costs for false support, false contradiction and escalation; choose the power
-threshold that minimises expected cost, using the posterior probability that the claim is true given "not supported";
+**Next steps.** (1) **Cost-based verdict:** costs for false support, false contradiction and escalation; choose the thresholds
+that minimise expected cost, using the posterior probability that the claim is true given "not supported";
 trade-off curve. (2) **Power before recording:** combine the NBD and timing models with the logit to answer "how many
-minutes does this place and hour need?". (3) **Heterogeneity in detection:** a random day effect (odds of detection
-x0.35 to x2.8 between the 10th and 90th percentile days), averaged into the power and updated from the first minutes of
-a clip (posterior analysis). (4) **Robustness:** independence of the wrong clocks, the close-jet misfit, the wrong-place
-limit, and if time allows a second camera with a verified position.
+minutes does this place and hour need?". (3) **Heterogeneity in detection:** model the day-to-day variation in how well aircraft are
+heard. (4) **Robustness:** independence of the wrong clocks, and if time allows a second camera with a
+verified position. (5) **Wrong places:** test claims placed 1 to 3 km from the true place.
 
 ## 6. Reproducibility and use of AI tools
 
