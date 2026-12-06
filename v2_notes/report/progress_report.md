@@ -22,7 +22,7 @@ We use three datasets: a US flight-track sample for counts and waiting times, no
 |:--|:--|:--|
 | Public ADS-B archive ([adsb.lol](https://www.adsb.lol/)) | Flight tracks used both for our 200 populated US locations (low-altitude passes within 5 km over 10 daytime hours) and to compare against every NYC and A2O audio recording | 200 US places × 20 half-hour windows = 4,000 windows, plus all NYC & A2O recording days |
 | NYC urban audio ([YouTube railcam](https://www.youtube.com/watch?v=81zxtE82Eik) + team street clip) | Noisy city outdoor audio at known locations and times; heavy air traffic (~54 passes/hour within 5 km) | 3 full hours (162 passes < 5 km) + 20-min unseen Manhattan clip |
-| [Australian Acoustic Observatory (A2O)](https://acousticobservatory.org/) | Quiet rural field sensors (Townsville & Aroona; exact unblurred sensor coordinates obtained from A2O by email); much lower background noise and far fewer planes (~6 passes/hour), so aircraft are heard more clearly and from farther away | 5 sensors, 8 hours (50 passes < 5 km) |
+| [Australian Acoustic Observatory (A2O)](https://acousticobservatory.org/) | Quiet rural sensors (Townsville & Aroona; exact coordinates from A2O by email); low noise and light traffic (~6 passes/hour) | 5 sensors, 8 hours (50 passes < 5 km) |
 
 To connect flight tracks to audio, an acoustic detector compares each passing aircraft's predicted pitch drop (the Doppler effect) against the recording and outputs a single match score. We treat propeller planes, helicopters, and jets separately, and drop unlabeled tracks so types are never mixed. Because field recorders in A2O can have small clock drift relative to GPS time, we first lock each sensor's time offset before running the statistical analysis below.
 
