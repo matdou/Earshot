@@ -1,0 +1,77 @@
+{
+ "place_days": 600,
+ "censored": 6,
+ "models": {
+  "exponential": {
+   "params": {
+    "lambda": 0.971
+   },
+   "loglik": -1029.29,
+   "aic": 2060.58,
+   "bic": 2064.98,
+   "minutes_for_50pct": 42.9,
+   "minutes_for_80pct": 99.5
+  },
+  "Weibull": {
+   "params": {
+    "lambda": 1.195,
+    "c": 0.679
+   },
+   "loglik": -977.69,
+   "aic": 1959.38,
+   "bic": 1968.18,
+   "minutes_for_50pct": 26.9,
+   "minutes_for_80pct": 92.9
+  },
+  "exponential-gamma": {
+   "params": {
+    "r": 2.181,
+    "alpha": 1.287
+   },
+   "loglik": -970.23,
+   "aic": 1944.46,
+   "bic": 1953.25,
+   "minutes_for_50pct": 28.9,
+   "minutes_for_80pct": 84.3
+  },
+  "Weibull-gamma": {
+   "params": {
+    "r": 1.703,
+    "alpha": 0.905,
+    "c": 1.104
+   },
+   "loglik": -970.0,
+   "aic": 1946.01,
+   "bic": 1959.2,
+   "minutes_for_50pct": 29.4,
+   "minutes_for_80pct": 82.6
+  }
+ },
+ "lrt": [
+  {
+   "restricted": "exponential",
+   "general": "Weibull",
+   "lr": 103.2,
+   "p": 3.0296610861610103e-24
+  },
+  {
+   "restricted": "exponential",
+   "general": "exponential-gamma",
+   "lr": 118.12,
+   "p": 8.160453098085211e-28
+  },
+  {
+   "restricted": "Weibull",
+   "general": "Weibull-gamma",
+   "lr": 15.38,
+   "p": 4.395695060652708e-05
+  },
+  {
+   "restricted": "exponential-gamma",
+   "general": "Weibull-gamma",
+   "lr": 0.46,
+   "p": 0.4976239731755905
+  }
+ ],
+ "best_aic": "exponential-gamma"
+}

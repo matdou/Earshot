@@ -1,0 +1,109 @@
+{
+ "note": "NYC railcam, true claims only; q from a logit fitted without the clip's stream",
+ "by_length": {
+  "5 min": {
+   "clips": 2196,
+   "median_aircraft": 3.0,
+   "supported": 0.186,
+   "mean_predicted_power": 0.135,
+   "brier_power": 0.1318,
+   "brier_length_only": 0.1516,
+   "high_power_clips": 0,
+   "supported_if_high_power": null,
+   "low_power_clips": 1700,
+   "supported_if_low_power": 0.114
+  },
+  "10 min": {
+   "clips": 1098,
+   "median_aircraft": 5.0,
+   "supported": 0.294,
+   "mean_predicted_power": 0.254,
+   "brier_power": 0.1714,
+   "brier_length_only": 0.2076,
+   "high_power_clips": 0,
+   "supported_if_high_power": null,
+   "low_power_clips": 490,
+   "supported_if_low_power": 0.102
+  },
+  "20 min": {
+   "clips": 549,
+   "median_aircraft": 11.0,
+   "supported": 0.452,
+   "mean_predicted_power": 0.442,
+   "brier_power": 0.1829,
+   "brier_length_only": 0.2477,
+   "high_power_clips": 34,
+   "supported_if_high_power": 0.853,
+   "low_power_clips": 95,
+   "supported_if_low_power": 0.084
+  },
+  "30 min": {
+   "clips": 366,
+   "median_aircraft": 16.0,
+   "supported": 0.574,
+   "mean_predicted_power": 0.58,
+   "brier_power": 0.1661,
+   "brier_length_only": 0.2446,
+   "high_power_clips": 82,
+   "supported_if_high_power": 0.915,
+   "low_power_clips": 32,
+   "supported_if_low_power": 0.031
+  },
+  "60 min": {
+   "clips": 183,
+   "median_aircraft": 32.0,
+   "supported": 0.732,
+   "mean_predicted_power": 0.802,
+   "brier_power": 0.1413,
+   "brier_length_only": 0.1961,
+   "high_power_clips": 121,
+   "supported_if_high_power": 0.876,
+   "low_power_clips": 5,
+   "supported_if_low_power": 0.0
+  }
+ },
+ "calibration_all_lengths": [
+  {
+   "bin": "[0.0, 0.1)",
+   "clips": 1417,
+   "predicted": 0.05,
+   "observed": 0.053
+  },
+  {
+   "bin": "[0.1, 0.2)",
+   "clips": 905,
+   "predicted": 0.145,
+   "observed": 0.197
+  },
+  {
+   "bin": "[0.2, 0.4)",
+   "clips": 987,
+   "predicted": 0.288,
+   "observed": 0.363
+  },
+  {
+   "bin": "[0.4, 0.6)",
+   "clips": 536,
+   "predicted": 0.488,
+   "observed": 0.53
+  },
+  {
+   "bin": "[0.6, 0.8)",
+   "clips": 310,
+   "predicted": 0.691,
+   "observed": 0.706
+  },
+  {
+   "bin": "[0.8, 0.9)",
+   "clips": 116,
+   "predicted": 0.858,
+   "observed": 0.845
+  },
+  {
+   "bin": "[0.9, 1.0)",
+   "clips": 121,
+   "predicted": 0.952,
+   "observed": 0.926
+  }
+ ]
+}

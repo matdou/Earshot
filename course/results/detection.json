@@ -1,0 +1,148 @@
+{
+ "passes": 5682,
+ "streams": 20,
+ "hours": 183,
+ "passes_by_class": {
+  "jet": 4341,
+  "propeller": 414,
+  "helicopter": 927
+ },
+ "heard_share_by_class": {
+  "jet": 0.195,
+  "propeller": 0.372,
+  "helicopter": 0.481
+ },
+ "models": {
+  "M0": {
+   "formula": "heard ~ C(cls) - 1",
+   "params": 3,
+   "loglik": -3057.7,
+   "aic": 6121.3,
+   "bic": 6141.3,
+   "coef": {
+    "C(cls)[jet]": [
+     -1.417,
+     0.163
+    ],
+    "C(cls)[prop]": [
+     -0.524,
+     0.161
+    ],
+    "C(cls)[rotor]": [
+     -0.076,
+     0.228
+    ]
+   }
+  },
+  "M1": {
+   "formula": "heard ~ C(cls) + C(cls):log_km - 1",
+   "params": 6,
+   "loglik": -2909.2,
+   "aic": 5830.4,
+   "bic": 5870.2,
+   "coef": {
+    "C(cls)[jet]": [
+     -0.816,
+     0.194
+    ],
+    "C(cls)[prop]": [
+     0.296,
+     0.258
+    ],
+    "C(cls)[rotor]": [
+     0.202,
+     0.246
+    ],
+    "C(cls)[jet]:log_km": [
+     -1.111,
+     0.198
+    ],
+    "C(cls)[prop]:log_km": [
+     -1.787,
+     0.293
+    ],
+    "C(cls)[rotor]:log_km": [
+     -1.272,
+     0.192
+    ]
+   }
+  },
+  "M2": {
+   "formula": "heard ~ C(cls) + C(cls):log_km + alt_km - 1",
+   "params": 7,
+   "loglik": -2906.5,
+   "aic": 5827.1,
+   "bic": 5873.6,
+   "coef": {
+    "C(cls)[jet]": [
+     -1.028,
+     0.175
+    ],
+    "C(cls)[prop]": [
+     0.219,
+     0.269
+    ],
+    "C(cls)[rotor]": [
+     0.123,
+     0.242
+    ],
+    "C(cls)[jet]:log_km": [
+     -1.306,
+     0.274
+    ],
+    "C(cls)[prop]:log_km": [
+     -1.867,
+     0.274
+    ],
+    "C(cls)[rotor]:log_km": [
+     -1.274,
+     0.19
+    ],
+    "alt_km": [
+     0.236,
+     0.128
+    ]
+   }
+  }
+ },
+ "lrt": [
+  {
+   "restricted": "M0",
+   "general": "M1",
+   "lr": 297.0,
+   "df": 3,
+   "p": 4.530949735358401e-64
+  },
+  {
+   "restricted": "M1",
+   "general": "M2",
+   "lr": 5.3,
+   "df": 1,
+   "p": 0.021459619459644082
+  }
+ ],
+ "p_heard_M2_at_median_altitude": {
+  "jet": {
+   "0.5 km": 0.537,
+   "1 km": 0.32,
+   "2 km": 0.16,
+   "3 km": 0.101,
+   "5 km": 0.054
+  },
+  "propeller": {
+   "0.5 km": 0.856,
+   "1 km": 0.621,
+   "2 km": 0.31,
+   "3 km": 0.174,
+   "5 km": 0.075
+  },
+  "helicopter": {
+   "0.5 km": 0.782,
+   "1 km": 0.598,
+   "2 km": 0.38,
+   "3 km": 0.268,
+   "5 km": 0.16
+  }
+ },
+ "median_altitude_m": 1154
+}
