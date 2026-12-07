@@ -160,6 +160,14 @@ Searched the entire island of Manhattan (`20 km × 8.5 km`, Battery Park `40.70�
 
 ---
 
+## 7. Failed / Dropped Experiments (Zooming Bandit Dev)
+
+- **Per-level parameter schedules (`window_half_s`, `tol_s`, `max_slant_m`) — dropped (`experiments/ablate_zoom_params.py`):** Shrinking `window_half_s` (`25→12.5 s`), `tol_s` (`6→2 s` + re-centering), and `max_slant_m` (`3.2→2.8 km`) across zoom levels gave `28.4 m` error, whereas a **single constant `(win=18 s, tol=±4 s, slant=2.8 km)` with no schedule** got **`21.2 m`** (`Z/√n = 50.5`, `19.2 s`). Extra schedules didn't help and shouldn't exist.
+- **Direct coarse Doppler zooming at `4–5 km` tiles + `±30 s` per-tooth wiggle — failed:** Opposite-direction passes inside a `5 km` tile cancel in a rigid comb (`Z/√n = 0.83`), and `±30 s` max-pooling diluted SNR into the `5–7` noise floor while airport traffic dominated the closest-20 passes (true tile ranked `#34/66`). Coarse Doppler zooming starts at `~2 km` tiles; wider areas need Stage-0 blind S-curve detection + sparse tile voting (`0.5 s`, `#1/867`).
+- **i.i.d. random pass pulling vs. closest-first — worse (`experiments/ablate_bandit.py`):** Random draws wasted early bandit pulls on quiet `2.5–3 km` passes (`233–338 m` error vs. `58 m` closest-first).
+
+---
+
 ## Next Steps
 1. **Multi-hour validation** across all 10 hours of `81zxtE82Eik` (and additional NYC cameras / recordings).
 2. **Broadband power-envelope detector** (`1/slant²`) to capture close overhead jets (`< 950 m`) dominated by exhaust roar.

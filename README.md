@@ -9,16 +9,32 @@ Acoustic verification and localization of outdoor audio recordings using public 
   - `tracks.py` — multi-day ADS-B parquet loader to local ENU coordinates
   - `doppler.py` — retarded arrival time and Doppler frequency ratio prediction
   - `score.py` — Numba `@njit(parallel=True)` + `O(1)` frequency prefix-sum scanner
+- `earshot/search/` — wide-area blind localization pipeline:
+  - `detect.py` — Action 1: blind Doppler S-curve detector (audio only)
+  - `vote.py` — Action 2: traffic-normalized sparse `2 km` tile voting over ADS-B
+  - `bandit.py` — Action 3: hierarchical zooming bandit (Successive Halving & Top-K LUCB)
 - `earshot/datasets/` — clean dataset definitions and loaders:
   - `a2o.py` — Australian Acoustic Observatory (A2O) API audio & ADS-B downloader
   - `nyc.py` — NYC YouTube railcam, team Manhattan clip, and US CONUS ADS-B paths & public coordinates
-- `experiments/` — standalone evaluation, localization, and modeling scripts (`run_a2o.py`, `report_eval.py`, `fit_report_models.py`, `search_manhattan.py`, `locate_audio.py`, etc.)
+  - `adsblol.py` — streaming ADS-B.lol archive downloader
+  - `gt.py` — optional post-hoc `<site>/gt.json` loader (kept outside `earshot/search/`)
+  - `sync_hf.py` — 1-command sync from private Hugging Face dataset (`matdou/earshot-data`)
+- `tools/yt_recorder/` — crash- and Wi-Fi-resilient parallel YouTube Live audio recorder
+- `experiments/` — standalone evaluation, localization, ablation, and modeling scripts (`run_pipeline.py`, `ablate_bandit.py`, `ablate_zoom_params.py`, `run_a2o.py`, `report_eval.py`, `fit_report_models.py`, `search_manhattan.py`, etc.)
 - `report/` — ORCS E4200 progress report ([`progress_report.pdf`](report/progress_report.pdf), `progress_report.md`, `figures/`) by Mathis Doutre, Jules Charrier, and Pauline Arrighi
 - `notes/` — chronological research notebook (`NOTEBOOK.md`)
 
 *(The legacy v1 codebase is preserved on branch `legacy/v1-main`.)*
 
 ## Local `data/` setup (gitignored)
+
+Sync directly from the private Hugging Face dataset (`matdou/earshot-data`):
+
+```bash
+uv sync
+uv run hf auth login   # use the team read-only HF token
+uv run python -m earshot.datasets.sync_hf
+```
 
 All audio and ADS-B files live under `data/`, which is ignored by Git:
 
@@ -45,7 +61,14 @@ data/
 ## Quick start
 
 ```bash
+# 1. Install dependencies & sync datasets from Hugging Face (matdou/earshot-data)
 uv sync
+uv run hf auth login                                  # paste team read-only HF token
+uv run python -m earshot.datasets.sync_hf             # all datasets (~3.7 GB), or --only winterpark manhattan
+
+# 2. Run wide-area blind localization pipeline & experiments
+uv run python -m experiments.run_pipeline
+uv run python -m experiments.ablate_bandit
 uv run python -m experiments.run_a2o --site 137 --day 2025-07-15
 uv run python -m experiments.search_manhattan
 uv run python -m experiments.report_eval
