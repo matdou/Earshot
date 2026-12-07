@@ -13,7 +13,7 @@ Acoustic verification and localization of outdoor audio recordings using public 
   - `a2o.py` — Australian Acoustic Observatory (A2O) API audio & ADS-B downloader
   - `nyc.py` — NYC YouTube railcam, team Manhattan clip, and US CONUS ADS-B paths & public coordinates
 - `experiments/` — standalone evaluation, localization, and modeling scripts (`run_a2o.py`, `report_eval.py`, `fit_report_models.py`, `search_manhattan.py`, `locate_audio.py`, etc.)
-- `report/` — ORCS E4200 progress report (`progress_report.md`, `progress_report.pdf`, `figures/`)
+- `report/` — ORCS E4200 progress report ([`progress_report.pdf`](report/progress_report.pdf), `progress_report.md`, `figures/`) by Mathis Doutre, Jules Charrier, and Pauline Arrighi
 - `notes/` — chronological research notebook (`NOTEBOOK.md`)
 
 *(The legacy v1 codebase is preserved on branch `legacy/v1-main`.)*
