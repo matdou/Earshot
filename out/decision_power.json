@@ -1,0 +1,133 @@
+{
+ "hearing": {
+  "n_passes": 5682,
+  "n_days": 20,
+  "heard_rate": 0.27155931010207673,
+  "logit": {
+   "params": {
+    "Intercept": 0.408,
+    "log_d": -1.931,
+    "v100": -0.505
+   },
+   "se_clustered": {
+    "Intercept": 0.241,
+    "log_d": 0.15,
+    "v100": 0.207
+   },
+   "odds_ratio": {
+    "Intercept": 1.504,
+    "log_d": 0.145,
+    "v100": 0.604
+   },
+   "llf": -2914.1441307342093,
+   "aic": 5834.288261468419
+  },
+  "class_test": {
+   "lr": 273.9252657754805,
+   "df": 2,
+   "p": 3.2952192036997916e-60
+  },
+  "day_effect": {
+   "params": {
+    "Intercept": 0.344,
+    "log_d": -1.819,
+    "v100": -0.609
+   },
+   "tau": 0.458,
+   "llf": -2877.6406791249187,
+   "aic": 5763.2813582498375,
+   "lr_vs_logit": 73.0069032185811,
+   "p_boundary": 6.459857818111607e-18,
+   "odds_10th_90th_day": [
+    0.56,
+    1.8
+   ]
+  }
+ },
+ "power_curve": {
+  "params": {
+   "Intercept": -2.4112,
+   "logE": 3.0384
+  },
+  "se": {
+   "Intercept": 0.1141,
+   "logE": 0.1424
+  }
+ },
+ "E_for_80pct_power": 2.49,
+ "by_clip_length": {
+  "5 min": {
+   "clips": 1098,
+   "median_aircraft": 3.0,
+   "mean_E": 0.67,
+   "supported_true": 0.338,
+   "false_support": 0.0236,
+   "mean_power": 0.293,
+   "brier_power": 0.1758,
+   "brier_length_only": 0.2237
+  },
+  "10 min": {
+   "clips": 549,
+   "median_aircraft": 5.0,
+   "mean_E": 1.35,
+   "supported_true": 0.495,
+   "false_support": 0.0197,
+   "mean_power": 0.495,
+   "brier_power": 0.1878,
+   "brier_length_only": 0.25
+  },
+  "15 min": {
+   "clips": 366,
+   "median_aircraft": 8.0,
+   "mean_E": 2.02,
+   "supported_true": 0.574,
+   "false_support": 0.0173,
+   "mean_power": 0.633,
+   "brier_power": 0.1791,
+   "brier_length_only": 0.2446
+  },
+  "30 min": {
+   "clips": 183,
+   "median_aircraft": 16.0,
+   "mean_E": 4.04,
+   "supported_true": 0.727,
+   "false_support": 0.0114,
+   "mean_power": 0.826,
+   "brier_power": 0.1572,
+   "brier_length_only": 0.1986
+  }
+ },
+ "calibration": [
+  {
+   "power": "(-0.001, 0.2]",
+   "n": 503,
+   "predicted": 0.108,
+   "observed": 0.062
+  },
+  {
+   "power": "(0.2, 0.4]",
+   "n": 575,
+   "predicted": 0.298,
+   "observed": 0.358
+  },
+  {
+   "power": "(0.4, 0.6]",
+   "n": 471,
+   "predicted": 0.497,
+   "observed": 0.533
+  },
+  {
+   "power": "(0.6, 0.8]",
+   "n": 327,
+   "predicted": 0.702,
+   "observed": 0.713
+  },
+  {
+   "power": "(0.8, 1.0]",
+   "n": 320,
+   "predicted": 0.897,
+   "observed": 0.828
+  }
+ ],
+ "false_support_all": 0.0205
+}

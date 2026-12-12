@@ -1,0 +1,132 @@
+{
+ "assumptions": {
+  "prior_true": 0.5,
+  "cost_false_support": 20.0,
+  "cost_false_contradict": 10.0,
+  "cost_escalate": 1.0
+ },
+ "false_support": 0.0205,
+ "contradict_if_confidence_below": 0.1,
+ "power_only_threshold": 0.891,
+ "by_clip_length": {
+  "5 min": {
+   "rank_and_power": {
+    "true claim": {
+     "support": 0.338,
+     "contradict": 0.001,
+     "escalate": 0.661
+    },
+    "false claim": {
+     "support": 0.024,
+     "contradict": 0.029,
+     "escalate": 0.947
+    },
+    "expected_cost_per_claim": 1.049
+   },
+   "power_only": {
+    "true claim": {
+     "support": 0.338,
+     "contradict": 0.0,
+     "escalate": 0.662
+    },
+    "false claim": {
+     "support": 0.024,
+     "contradict": 0.0,
+     "escalate": 0.976
+    },
+    "expected_cost_per_claim": 1.059
+   }
+  },
+  "10 min": {
+   "rank_and_power": {
+    "true claim": {
+     "support": 0.495,
+     "contradict": 0.018,
+     "escalate": 0.486
+    },
+    "false claim": {
+     "support": 0.02,
+     "contradict": 0.2,
+     "escalate": 0.78
+    },
+    "expected_cost_per_claim": 0.923
+   },
+   "power_only": {
+    "true claim": {
+     "support": 0.495,
+     "contradict": 0.007,
+     "escalate": 0.497
+    },
+    "false claim": {
+     "support": 0.02,
+     "contradict": 0.023,
+     "escalate": 0.957
+    },
+    "expected_cost_per_claim": 0.962
+   }
+  },
+  "15 min": {
+   "rank_and_power": {
+    "true claim": {
+     "support": 0.574,
+     "contradict": 0.033,
+     "escalate": 0.393
+    },
+    "false claim": {
+     "support": 0.017,
+     "contradict": 0.395,
+     "escalate": 0.587
+    },
+    "expected_cost_per_claim": 0.825
+   },
+   "power_only": {
+    "true claim": {
+     "support": 0.574,
+     "contradict": 0.019,
+     "escalate": 0.407
+    },
+    "false claim": {
+     "support": 0.017,
+     "contradict": 0.128,
+     "escalate": 0.855
+    },
+    "expected_cost_per_claim": 0.896
+   }
+  },
+  "30 min": {
+   "rank_and_power": {
+    "true claim": {
+     "support": 0.727,
+     "contradict": 0.071,
+     "escalate": 0.202
+    },
+    "false claim": {
+     "support": 0.011,
+     "contradict": 0.726,
+     "escalate": 0.263
+    },
+    "expected_cost_per_claim": 0.698
+   },
+   "power_only": {
+    "true claim": {
+     "support": 0.727,
+     "contradict": 0.077,
+     "escalate": 0.197
+    },
+    "false claim": {
+     "support": 0.011,
+     "contradict": 0.565,
+     "escalate": 0.423
+    },
+    "expected_cost_per_claim": 0.805
+   }
+  }
+ },
+ "mean_confidence_by_rank_30min": {
+  "1st": 0.971,
+  "2nd": 0.54,
+  "3rd-5th": 0.302,
+  "6th-12th": 0.169,
+  "13th-25th": 0.216
+ }
+}
