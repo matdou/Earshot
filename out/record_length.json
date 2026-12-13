@@ -1,4 +1,5 @@
 {
+ "table": "tables/nyc_passes.csv",
  "nbd": {
   "r": 0.4073120543853127,
   "alpha": 0.17965025688305544
@@ -7,17 +8,17 @@
  "nyc_flybys_per_hour": 31.0,
  "busy_place": {
   "minutes_for_50pct": 10,
-  "minutes_for_80pct": 20
+  "minutes_for_80pct": 22
  },
  "typical_place": {
-  "minutes_for_50pct": 162,
+  "minutes_for_50pct": 172,
   "minutes_for_80pct": null,
   "conclusive_at": {
-   "10 min": 0.093,
-   "30 min": 0.216,
-   "60 min": 0.328,
-   "120 min": 0.449,
-   "240 min": 0.564
+   "10 min": 0.094,
+   "30 min": 0.213,
+   "60 min": 0.321,
+   "120 min": 0.44,
+   "240 min": 0.554
   },
   "no_flyby_at_all": {
    "10 min": 0.652,

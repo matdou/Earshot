@@ -1,9 +1,10 @@
-"""Checks for the decision scripts on simulated data (run: python -m pytest -q tests/test_decision.py)."""
+"""Checks for the decision scripts on simulated and real data (run: python -m pytest -q tests/test_decision.py)."""
+from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from experiments.decision_common import N_WRONG, DayLogit, clip_scores, posterior_true
-from experiments.decision_rule import power_only_threshold, rank_bin
+from experiments.decision_common import N_WRONG, DayLogit, clip_scores, load_passes, posterior_true
+from experiments.decision_rule import bayes_verdicts, evidence_bin, power_only_threshold, rank_bin
 
 
 def _simulate(tau: float, n_days: int = 40, n_per_day: int = 150, seed: int = 0):
@@ -44,5 +45,30 @@ def test_clip_rule_supports_only_a_clear_winner():
     assert (c.false_supported == 0).all()
 
 
-def test_rank_bins():
+def test_false_claims_do_not_leak_true_clock():
+    """A huge S_true must never suppress false_supported or distort wrong-clock ranks."""
+    r = dict(stream="s", hour="h0", hex="x", th_s=1200.0, z=1000.0)
+    r.update({f"z_w{j:02d}": float(j + 1) for j in range(N_WRONG)})
+    c = clip_scores(pd.DataFrame([r]), 30)
+    assert bool(c.loc[0, "supported"]) is True
+    assert int(c.loc[0, "false_supported"]) == 1     # wrong clock 23 uniquely beats wrong clocks 0..22
+    assert int(c.loc[0, "rank_w23"]) == 1            # rank 1 among the 24 wrong clocks, unaffected by z=1000
+
+
+def test_rank_and_evidence_bins():
     assert rank_bin([1, 2, 3, 5, 6, 12, 13, 25]).tolist() == [0, 1, 2, 2, 3, 3, 4, 4]
+    eb = evidence_bin([1, 1, 2, 4, 9, 20], [5.0, 2.0, 1.0, 0.5, 0.0, -1.0], z_thr=4.0)
+    assert eb.tolist() == [0, 1, 2, 3, 4, 5]
+    v = bayes_verdicts(np.array([0.98, 0.50, 0.05]), c_fs=20.0, c_fc=10.0, c_e=1.0)
+    assert v.tolist() == [0, 2, 1]
+
+
+def test_v2_passes_table_loads_and_scores():
+    p = Path("tables/passes_v2.csv")
+    if p.exists():
+        df = load_passes(p)
+        assert len(df) > 500
+        assert set(["log_d", "is_rotor", "is_jet", "heard", "hour_id"]).issubset(df.columns)
+        c = clip_scores(df, 30)
+        assert len(c) == df.hour.nunique()
+        assert c["zgap_true"].notna().all()
