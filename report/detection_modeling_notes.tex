@@ -89,6 +89,8 @@ Even a 5\% correlation between every pair of passes adds up when a clip contains
 \end{equation}
 In plain terms, 24 passes inside one clip carry roughly the statistical information of $24 / 2.22 \approx 11$ independent passes.
 
+As an independent large-sample check, we refit the exact same covariate and random-intercept tests on the team's 183-hour NYC railcam archive (5,682 passes across 20 recording days, \texttt{nyc\_passes.csv} and \texttt{decision\_power.py}). Both conclusions replicate cleanly: aircraft class beats ground speed by $\text{LR} = 273.9$ ($p = 3.3 \times 10^{-60}$, while speed adds no significant signal once class is included, $\text{LR} = 2.50,\ p = 0.11$), and the hour-level random intercept is $\hat{\tau}_{\text{hour}} = 0.47$ ($\text{LR} = 55.6,\ p = 4.3 \times 10^{-14}$; 10th-to-90th hour detection odds range from $0.55\times$ to $1.83\times$), closely matching our multi-site estimate $\hat{\sigma}_u = 0.43$.
+
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{figs/fig1_detection_model.png}

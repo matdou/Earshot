@@ -1,6 +1,6 @@
 \documentclass[11pt,letterpaper]{article}
 
-\usepackage[margin=0.95in]{geometry}
+\usepackage[margin=0.88in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
@@ -129,15 +129,22 @@ We also tested the reverse check: detecting aircraft swoops blindly from audio a
   \label{fig:power}
 \end{figure}
 
-\section{Newsroom triage simulation}
+\section{Newsroom triage simulation and user-tunable costs}
 
-To quantify operational value, we simulated a newsroom verification desk handling 10,000 incoming claims (30\% fake; reported per 1,000 claims in Table~\ref{tab:newsroom}). Following an explicit decision-cost structure where escalating an Inconclusive claim takes 30 minutes of analyst review ($C_E = 1$), killing a real clip costs $C_{\text{FC}} = 10$, and publishing a fake costs $C_{\text{FS}} = 20$, escalating every claim costs 1.000 per claim (500 analyst hours per 1,000 claims).
+Costs are not estimated from audio data; they are policy weights set by each newsroom or investigator according to their own risk tolerance. A useful feature of our pipeline is that it separates probability estimation from cost preferences. The statistical layer outputs a calibrated log-likelihood ratio ($\text{LLR}_j$) or posterior confidence $p_j = P(\text{claim true} \mid \text{evidence})$. Given any decision-maker's costs normalized to one 30-minute manual analyst review ($C_E = 1$, $C_{\text{FC}}$ for falsely contradicting a true clip, and $C_{\text{FS}}$ for publishing a fake), the Bayes-optimal decision rule follows directly in closed form without refitting the model:
+\begin{equation}
+  \text{Support if } C_{\text{FS}}(1 - p_j) < C_E \;\; \left(p_j > 1 - \frac{C_E}{C_{\text{FS}}}\right), \qquad
+  \text{Contradict if } C_{\text{FC}}\cdot p_j < C_E \;\; \left(p_j < \frac{C_E}{C_{\text{FC}}}\right),
+\end{equation}
+and escalate to a human analyst otherwise. As an illustrative newsroom benchmark, we set $C_E = 1$, $C_{\text{FC}} = 10$ (discarding real footage), and $C_{\text{FS}} = 20$ (publishing a fake, the worst error). Under a 50/50 prior, $C_{\text{FS}} = 20$ implies a $0.95$ posterior cutoff ($\approx 20{:}1$ odds), while a stricter outlet setting $C_{\text{FS}} = 100$ simply shifts the Support threshold to $100{:}1$ without changing the underlying model.
+
+To quantify operational value, we simulated 10,000 incoming claims (30\% fake; reported per 1,000 claims in Table~\ref{tab:newsroom}). Escalating every claim costs 1.000 per claim (500 analyst hours per 1,000 claims).
 
 \begin{table}[htbp]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4.2pt}
-\caption{Newsroom triage simulation (10,000 simulated claims, reported per 1,000; 30\% fake; costs $C_{\text{FS}}=20,\ C_{\text{FC}}=10,\ C_E=1$).}
+\caption{Newsroom triage simulation (10,000 simulated claims, reported per 1,000; 30\% fake; benchmark costs $C_{\text{FS}}=20,\ C_{\text{FC}}=10,\ C_E=1$).}
 \label{tab:newsroom}
 \begin{tabular}{lccccc}
 \toprule
@@ -161,5 +168,39 @@ Policy & Auto & Hours/1k & False Sup./1k & False Con./1k & Cost / claim \\
 \end{table}
 
 On 1-hour monitoring clips, the naive $q = 0.01$ rule leaks 19.0 fake claims per 1,000 (expected cost 0.545 per claim). At the exact same analyst workload ($\sim 77$\,h per 1,000 claims, 84.6\% saved), our calibrated $20{:}1$ rule cuts falsely published fakes by $38\times$ (from 19.0 down to 0.5 per 1,000) and lowers expected cost per claim to 0.212 (a 61\% drop relative to the naive rule and a 79\% drop relative to manual review). At $100{:}1$, our rule saves 73.8\% of analyst hours (369 hours per 1,000 claims) while reducing false supports to 0.1 per 1,000 (cost 0.273 per claim).
+
+\section{Short-clip benchmark: continuous rank ordered logit (5--30\,min)}
+
+On shorter clips (5 to 30 minutes), where only a few aircraft pass overhead, we also evaluated a complementary whole-clip architecture (\texttt{experiments/decision\_power.py} and \texttt{decision\_rule.py}) across the 183-hour NYC archive (5,682 passes, 20 streams) and the 26-hour multi-site v2 table (\texttt{tables/passes\_v2.csv}, 945 passes). Instead of counting binary pass detections, it sums positive Doppler scores over all passes in the clip ($S_{\text{claim}}$) and compares that sum against 24 off-time control clocks ($S_{w_1}, \dots, S_{w_{24}}$).
+
+Each clip is placed into one of six ordered evidence tiers combining rank and separation $Z = (S_{\text{claim}} - \bar{S}_w) / \text{sd}(S_w)$: $\text{1st }(Z \ge 4) \mid \text{1st }(Z < 4) \mid \text{2nd} \mid \text{3rd--5th} \mid \text{6th--12th} \mid \text{13th+}$. Following Lectures~10 and~11 on ordered choice models, we fit two out-of-fold ordered logits on expected audible passes $\log(1 + E)$ (one on true clocks, one on wrong clocks) to obtain the likelihood ratio and posterior confidence $p_j = P(\text{claim true} \mid \text{tier}, E)$, then apply the symmetric Bayes cost rule in Equation~(3) ($p_j > 0.95$ to Support, $p_j < 0.10$ to Contradict; empty clips always escalate).
+
+One evaluation detail matters here. When testing fake claims from real recordings, each wrong clock must be ranked strictly against the other 23 wrong clocks, never with the true clock $S_{\text{true}}$ left in the control pool (a real fake recording has no true clock sitting among its shifted controls). Under that clean null, supporting blindly on raw rank~1 leaks 4.0--4.2\% false supports (since $1/24 \approx 4.2\%$), costing 0.98--1.22 per claim under $C_{\text{FS}} = 20$ (worse than escalating everything). Separating clear $Z \ge 4$ winners cuts false support honestly to 0.4--0.6\% and brings expected cost well below 1.00 across every clip length (Table~\ref{tab:ordered}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\caption{Out-of-fold short-clip benchmark for the continuous whole-clip ordered logit (50/50 prior; $C_{\text{FS}}=20,\ C_{\text{FC}}=10,\ C_E=1$; uncontaminated wrong-clock null).}
+\label{tab:ordered}
+\begin{tabular}{llccccccc}
+\toprule
+ & & \multicolumn{3}{c}{True claims} & \multicolumn{3}{c}{Fake claims} & \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Dataset & Clip / rule & Sup. & Con. & Esc. & Sup. & Con. & Esc. & Cost \\
+\midrule
+NYC 183\,h & 5\,min (Bayes $Z\ge 4$) & 16\% & 0.1\% & 84\% & 0.4\% & 2\% & 98\% & 0.953 \\
+NYC 183\,h & 10\,min (Bayes $Z\ge 4$) & 31\% & 1.5\% & 67\% & 0.5\% & 15\% & 84\% & 0.883 \\
+NYC 183\,h & 15\,min (Bayes $Z\ge 4$) & 41\% & 3.0\% & 56\% & 0.4\% & 32\% & 67\% & 0.807 \\
+NYC 183\,h & \textbf{30\,min (Bayes $Z\ge 4$)} & \textbf{57\%} & 6.0\% & 37\% & \textbf{0.4\%} & \textbf{65\%} & 35\% & \textbf{0.698} \\
+NYC 183\,h & 30\,min (raw rank-1, unguarded) & 73\% & 6.0\% & 21\% & 4.2\% & 65\% & 31\% & 0.983 \\
+\addlinespace[3pt]
+Multi-site v2 & \textbf{30\,min (Bayes $Z\ge 4$)} & \textbf{46\%} & 7.7\% & 46\% & \textbf{0.6\%} & \textbf{40\%} & 60\% & \textbf{0.974} \\
+Multi-site v2 & 30\,min (raw rank-1, unguarded) & 65\% & 7.7\% & 27\% & 4.2\% & 40\% & 56\% & 1.219 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Comparing the two decision layers clarifies when each works best. Continuous whole-clip score ranking extracts signal even on short clips (on busy NYC audio, reaching 50\% Support power in 10\,min and 80\% in 22\,min, with mean 30-min posterior confidence rising cleanly from 0.18 at ranks 6th--12th to 0.52 at 2nd, 0.76 at marginal 1st, and 0.99 at clear 1st with $Z \ge 4$). However, because the ordered logit conditions only on expected passes $E$ without integrating out a clip-level noise shock $u_j$, it still falsely contradicts 6.0\% (NYC) to 7.7\% (multi-site v2) of noisy true 30-minute clips. When longer clips (30 to 60\,min) are available, integrating out $u_j$ in our pass-level Random-Intercept LLR (Sections~1--4) eliminates those false contradictions (0.0\% on real data) and lowers expected cost per claim to 0.21--0.27.
 
 \end{document}
