@@ -137,8 +137,12 @@ def record_stream_forever(
     stall_s: float = 45.0,
     max_hours: float | None = None,
     grab_frame: bool = True,
+    start_delay_s: float = 0.0,
 ) -> None:
     """Supervisor loop for one YouTube Live stream: auto-reconnects on Wi-Fi/sleep/errors."""
+    if start_delay_s > 0.0:
+        if STOP_EVENT.wait(start_delay_s):
+            return
     stream_dir = out_root / name
     stream_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = stream_dir / "manifest.jsonl"
@@ -344,8 +348,9 @@ def main() -> None:
                     args.stall_s,
                     args.hours,
                     not args.no_frame,
+                    idx * 3.0,
                 )
-                for name, url in streams.items()
+                for idx, (name, url) in enumerate(streams.items())
             ]
             for f in futs:
                 f.result()

@@ -17,6 +17,8 @@ def fetch_adsb_boxes(
     boxes: list[tuple[float, float, float, float]],
     out_parquet: Path,
     max_alt_ft: float = 15000.0,
+    t_lo: float | None = None,
+    t_hi: float | None = None,
 ) -> Path:
     """Stream an adsb.lol day tarball for one or more (lat_lo, lat_hi, lon_lo, lon_hi) boxes."""
     out_parquet.parent.mkdir(parents=True, exist_ok=True)
@@ -31,7 +33,7 @@ def fetch_adsb_boxes(
     if not assets:
         raise RuntimeError(f"No adsb.lol tarball assets found for {day} ({api_url})")
 
-    curl_cmds = "; ".join(f'curl -sL "{u}"' for u in assets)
+    curl_cmds = "; ".join(f'curl -sL --retry 5 --retry-delay 2 --speed-limit 10000 --speed-time 30 "{u}"' for u in assets)
     proc = subprocess.Popen(f"({curl_cmds})", shell=True, stdout=subprocess.PIPE)
     assert proc.stdout is not None
 
@@ -78,6 +80,11 @@ def fetch_adsb_boxes(
                 trace = obj.get("trace") or []
                 for pt in trace:
                     if len(pt) < 4:
+                        continue
+                    ts = t0 + float(pt[0])
+                    if t_lo is not None and ts < t_lo:
+                        continue
+                    if t_hi is not None and ts > t_hi:
                         continue
                     lat, lon = pt[1], pt[2]
                     if lat is None or lon is None:

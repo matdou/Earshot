@@ -1,0 +1,121 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{parskip}
+\usepackage{caption}
+
+\captionsetup{font=small, labelfont=bf, margin=8pt}
+
+\title{\vspace{-1.2cm}\textbf{Acoustic localization as a best-arm bandit problem}\\[0.25em]
+\large Why tail-based coarse zooming hits a 4\,km wall, and how Thompson sampling pinpoints a microphone across two cities}
+\author{}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.2em}
+
+\section{Finding an unknown microphone location}
+
+In verification, we test a claimed coordinate against radar tracks. In localization, we drop the claim: given only an outdoor audio recording and regional ADS-B radar (a $50 \times 50$\,km box covering 2{,}700\,km$^2$), we want to pinpoint the microphone to tens of meters.
+
+To score any candidate coordinate $(x, y)$, we predict the Doppler pitch curve of each nearby passing aircraft and run a harmonic comb matched filter on the audio spectrogram, subtracting off-time background shifts. Scoring one coordinate is fast; the real bottleneck is searching thousands of candidate coordinates over 2{,}700\,km$^2$ without blowing up compute or getting lost in flat noise.
+
+\section{First attempt: longer Doppler tails and the 4\,km physical wall}
+
+Our initial idea was to widen the Doppler time window (``use more of the tails'') so the 2D score surface would become wider and smoother, letting us scan a large region on a coarse grid and zoom in recursively.
+
+The idea follows directly from straight-line Doppler physics. For an aircraft flying straight at constant speed $v$, the Doppler pitch ratio as a function of time $u = t - t_{\text{cpa}}$ relative to closest approach is:
+\begin{equation}
+  r(u) = \frac{f_{\text{obs}}(u)}{f_0} = \frac{1}{1 + \frac{v}{c}\,\frac{u}{\sqrt{(d_{\text{cpa}}/v)^2 + u^2}}},
+\end{equation}
+where $c = 343$\,m/s is the speed of sound and $d_{\text{cpa}}$ is the closest slant distance. Far before and after closest approach ($|u| \gg d_{\text{cpa}}/v$, Figure~\ref{fig:tail}, left), the incoming and leaving frequency shifts flatten to constant plateaus $f_0 / (1 \mp v/c)$ that depend mostly on ground speed $v$ rather than exact microphone position. Including longer tails should therefore tolerate larger position errors.
+
+To test how far out this actually reaches, we scored 12 audible propeller and helicopter passes across two hours of Winter Park audio at radial offsets from 0\,km to 10\,km (four cardinal directions per radius) under three window widths: core ($\pm 10$\,s), standard ($\pm 25$\,s), and wide tails ($\pm 60$\,s; Figure~\ref{fig:tail}, right).
+
+Two clear results broke the coarse-zooming plan. First, every window hits a flat background noise floor ($\text{SNR} \approx 0.5$) by 3 to 4\,km and stays flat out to 10\,km; past 5\,km the plane is simply inaudible, so no grid score can point toward the microphone. Second, extending the window to $\pm 60$\,s cuts peak SNR at the true spot nearly in half (from 4.28 down to 2.23), because averaging 120 seconds of spectrogram mixes quiet background noise into the brief window when the aircraft is loud. Direct recursive zooming therefore only works once candidate tiles are already smaller than 4 to 5\,km.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig_tail_wall.png}
+  \caption{Left: straight-line Doppler curves flatten to position-insensitive $\pm v/c$ plateaus in the incoming and leaving tails. Right: empirical radial SNR decay from 0 to 10\,km (12 audible Winter Park prop/rotor passes $\times$ 4 directions); all windows hit a flat noise wall by 4\,km, and wide $\pm 60$\,s tails dilute peak SNR in half.}
+  \label{fig:tail}
+\end{figure}
+
+\section{Switching strategy: reverse matching plus zooming bandits}
+
+Because a blurred grid cannot search 2{,}700\,km$^2$ directly, we split localization into two stages (Figure~\ref{fig:pipe}). In Stage~1 (\texttt{detect.py} and \texttt{vote.py}), we look directly at the audio spectrogram for loud descending Doppler swoops, look up which radar aircraft were airborne at those timestamps, and intersect two or more matched planes on a 2\,km grid. That reverse coincidence step immediately cuts 2{,}700\,km$^2$ down to the top 15 candidate 2\,km tiles ($\sim 60$\,km$^2$), well inside the 4\,km audible radius.
+
+In Stage~2 (\texttt{bandit.py}), we zoom from those 15 tiles down to a 31\,m pinpoint across four levels: L0 (2\,km) $\to$ L1 (500\,m) $\to$ L2 (125\,m) $\to$ L3 (31\,m). Splitting surviving tiles at each level creates dozens of candidate cells, each with up to 40 nearby propeller or helicopter passes. Evaluating every plane at every cell (Full Exhaustive across L0--L3) requires 3{,}600 to 3{,}800 Doppler evaluations per site, spending most of its budget on cells that are already weak after 3 or 4 planes.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig_bandit_pipeline.png}
+  \caption{Localization pipeline: reverse audio-to-radar matching reduces 2{,}700\,km$^2$ to 15 coarse 2\,km tiles, then hierarchical bandit search zooms from 2\,km to 31\,m.}
+  \label{fig:pipe}
+\end{figure}
+
+\subsection*{Framing Stage~2 as best-arm identification}
+
+At each zoom level, candidate grid cells are \emph{arms}, and scoring one passing plane $t$ at cell $k$ yields a noisy Doppler reward $X_{k,t}$ (\emph{one pull}). Our goal is to identify the single best cell with as few Doppler evaluations as possible (connecting to Lectures~14 and~15 on UCB and Thompson sampling). We compare five policies in \texttt{earshot/search/bandit.py}:
+\begin{itemize}
+  \item \emph{Successive Halving (\texttt{SH-tight}):} scores every active cell on a small fixed batch of passes, drops the bottom half (or two-thirds), and increases the passes evaluated on survivors.
+  \item \emph{LUCB (Lecture~14):} tracks confidence bounds around each cell's mean score and pulls the current leader and strongest challenger until their bounds separate.
+  \item \emph{Thompson Sampling and Top-Two TS (Lecture~15):} draws from each cell's posterior mean and allocates the next plane evaluation to the cell most likely to be optimal (or splits pulls between the top two contenders).
+  \item \emph{Spatial GP-UCB (final level):} fits a 2D Gaussian Process across adjacent cells on L3 so neighboring cells share signal.
+  \item \emph{Full Exhaustive (L0--L3):} scores all candidate passes at every level as the exact accuracy ceiling.
+\end{itemize}
+
+Standard bandit theory assumes i.i.d.\ random pulls. Here, our detection model already proved that closer aircraft carry much higher signal-to-noise ($\hat{\beta}_d = -1.65$). We therefore test ordering each cell's candidate planes \textbf{closest-first} against random i.i.d.\ order.
+
+\section{Two-site multi-seed benchmark (Winter Park and NYC)}
+
+To check that a bandit policy generalizes beyond one clean recording, we benchmarked all methods across two independent 2{,}700\,km$^2$ sites: suburban Winter Park, FL (2 hours, 753 regional prop/rotor passes) and noisy urban NYC Railcam (3 hours next to an active train line, 184 prop/rotor passes). All stochastic policies (Thompson, Top-Two TS, and random-order SH) were run across 5 independent random seeds (\texttt{experiments/run\_bandit\_benchmark.py}; Table~\ref{tab:bandit}, Figure~\ref{fig:shootout}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\caption{Two-site multi-seed bandit benchmark over 2{,}700\,km$^2$ (all methods zoomed to the 31\,m L3 grid; 5-seed median and [min--max] range shown for stochastic policies).}
+\label{tab:bandit}
+\begin{tabular}{llcccc}
+\toprule
+ & & \multicolumn{2}{c}{Site 1: Winter Park, FL} & \multicolumn{2}{c}{Site 2: NYC Railcam (noisy)} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Algorithm & Pass order & Evals & Final error & Evals & Final error \\
+\midrule
+\textbf{Thompson Sampling} & Closest-first & 1{,}220 & \textbf{13.5\,m} [13.5--50.0] & 1{,}172 & \textbf{74.9\,m} [74.9--161] \\
+\textbf{Top-Two TS} & Closest-first & 1{,}221 & \textbf{19.3\,m} [13.5--56.7] & 1{,}172 & \textbf{74.9\,m} [65.2--74.9] \\
+SH-tight (all levels) & Closest-first & \textbf{797} & \textbf{13.5\,m} & 535 & 17{,}930\,m (failed) \\
+SH-tight + GP-UCB L3 & Closest-first & 805 & 56.7\,m & 535 & 17{,}926\,m (failed) \\
+LUCB (all levels) & Closest-first & 1{,}033 & 263.2\,m & 462 & 17{,}930\,m (failed) \\
+SH (random order) & Random i.i.d. & 1{,}425 & 205.7\,m [112--548] & 1{,}412 & 94.7\,m [63--159] \\
+\addlinespace[3pt]
+Full Exhaustive (L0--L3) & Closest-first & 3{,}622 & 13.5\,m & 3{,}794 & 74.9\,m \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig_bandit_shootout.png}
+  \caption{Final L3 localization error (log scale, with 5-seed min--max bars for stochastic policies) vs.\ total Doppler evaluations across Winter Park, FL (left) and noisy urban NYC (right).}
+  \label{fig:shootout}
+\end{figure}
+
+Testing on a second, noisier site exposed a sharp failure mode that a single-site experiment would have missed:
+
+\begin{enumerate}
+  \item \emph{Aggressive hard elimination (\texttt{SH-tight}) breaks under urban noise.} On clean Winter Park audio, \texttt{SH-tight} reaches the exact 13.5\,m grid optimum in just 797 evaluations (78\% less compute than Full Exhaustive). On noisy NYC audio, however, \texttt{SH-tight} survives L0 (1.0\,km) and then aggressively prunes the 500\,m child grid on L1 after only 4 noisy passes; the true NYC tile gets permanently eliminated in Round~1 of L1, collapsing final error to 17.9\,km. LUCB fails even earlier on NYC (dropping the true tile on L0 at 5.0\,km and ending at 17.9\,km; 263\,m on Winter Park) because non-stationary closest-first pulls violate LUCB's stationary confidence bounds.
+  \item \emph{Thompson Sampling and Top-Two TS match Full Exhaustive on both sites at a third of the compute.} Because posterior sampling never hard-eliminates an uncertain tile prematurely, \textbf{Top-Two TS} and \textbf{Thompson Sampling} (closest-first) match Full Exhaustive Search on both Winter Park (13.5--19.3\,m vs.\ 13.5\,m) and noisy NYC (74.9\,m vs.\ 74.9\,m; all 5 seeds of Top-Two TS land within 65--75\,m), cutting total Doppler evaluations by \textbf{66--69\%} ($\sim 1{,}200$ vs.\ 3{,}622--3{,}794).
+  \item \emph{Closest-first ordering beats random i.i.d.\ sampling.} On Winter Park, random-order SH yields a median error of 205.7\,m (range 112--548\,m), $15\times$ worse than closest-first SH-tight and Thompson Sampling; on NYC, Top-Two TS (closest-first) beats random-order SH on both accuracy (74.9\,m vs.\ 94.7\,m) and compute (1{,}172 vs.\ 1{,}412 evals).
+\end{enumerate}
+
+\end{document}

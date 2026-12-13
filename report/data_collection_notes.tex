@@ -1,0 +1,91 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{parskip}
+\usepackage{caption}
+
+\captionsetup{font=small, labelfont=bf, margin=8pt}
+
+\title{\vspace{-1.2cm}\textbf{Data sources, collection methods, and failure modes}\\[0.25em]
+\large Pairing outdoor audio with historical ADS-B flight radar}
+\author{}
+\date{December 2026 (working draft; Batch-2 collection in progress)}
+
+\begin{document}
+\maketitle
+\vspace{-1.2em}
+
+\section{Data requirements}
+
+Acoustic aircraft verification and localization depend on two synchronized inputs:
+\begin{enumerate}
+  \item Outdoor audio recordings with a reliable UTC start timestamp, no silent mid-file time jumps, and (for evaluation) a verified microphone location.
+  \item Historical ADS-B flight tracks covering the same time window and surrounding airspace (5 to 40\,km around the microphone), giving each aircraft's 3D position, ground speed, ICAO hex identifier, and aircraft type.
+\end{enumerate}
+
+Both live webcams and historical radar dumps are public, but getting clean, synchronized pairs turned out to be one of the main bottlenecks of the project.
+
+\section{Sources and current inventory}
+
+\subsection*{Historical ADS-B radar (\texttt{adsb.lol})}
+
+All flight trajectories come from the open \texttt{adsb.lol} historical globe releases on GitHub, which archive daily global ADS-B feeds continuously since mid-2023. (Older community archives such as OpenSky extend further back, though low-altitude general-aviation coverage is densest in recent years.) Because raw daily dumps are multi-gigabyte global tarballs, our downloader (\texttt{adsblol.py}) streams them straight through a geographic bounding box and an altitude cap ($\le 15{,}000$\,ft) into Apache Parquet files without storing the raw tarballs on disk. A single continental-US low-altitude day file holds roughly 16.3 million position reports in about 500\,MB.
+
+\subsection*{Audio datasets}
+
+To test across different acoustic settings (noisy urban rail corridors, street canyons, suburbs, and rural reserves), we assembled four evaluated datasets alongside an active 12-camera live-recording batch (Table~\ref{tab:inventory}, Figure~\ref{fig:data}). Raw audio and private sensor coordinates stay out of Git and sync across the team through a private Hugging Face dataset (\texttt{matdou/earshot-data}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\caption{Current audio and ADS-B dataset inventory. Batch-2 live streams are recording overnight and will be updated.}
+\label{tab:inventory}
+\begin{tabular}{llccc>{\raggedright\arraybackslash}p{4.6cm}}
+\toprule
+Dataset & Setting & Sites & Hours & Status & Ground-truth notes \\
+\midrule
+NYC Railcam (\texttt{81zxtE82Eik}) & Urban (rail) & 1 & 10.0\,h$^\dagger$ & Evaluated & Fixed public camera; known GPS \\
+Manhattan street clip & Urban canyon & 1 & 0.3\,h & Evaluated & Team-recorded; exact GPS and UTC \\
+A2O Australia (Jul 2025) & Rural reserve & 5 & 8.0\,h & Evaluated & Private GPS (excluded from Git); 3--15\,s RTC drift \\
+Winter Park, FL (Dec 2 \& 7) & Suburban & 1 & 15.0\,h & Evaluated & Live eagle cam; $\sim$22\,s HLS broadcast lag \\
+\addlinespace[3pt]
+Batch-2 wildlife cams$^*$ & US / CA / NZ & 12 & $\sim$136\,h$^*$ & Recording & 12 new cams (TX, NC, SC, CA, LA, NY, MT, Ontario, NZ) \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\raggedright\footnotesize
+$^\dagger$10\,h paired with Oct 21--22, 2025 ADS-B in the \texttt{v2} pipeline (plus 183\,h across 20 days in the earlier railcam archive). $^*$Batch-2 total reflects $\sim$11\,h per stream saved so far across 12 concurrent streams and continues growing.
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig_data_overview.png}
+  \caption{Left: audio hours collected so far across evaluated sites and the active 12-camera Batch-2 batch. Right: chunked recording and quality-filtering workflow.}
+  \label{fig:data}
+\end{figure}
+
+\clearpage
+\section{Difficulties encountered in data collection}
+
+Four recurring issues made raw public streams unusable without careful filtering:
+
+\begin{enumerate}
+  \item \emph{Scarce verified timestamps and coordinates.} Most uploaded videos carry no exact UTC start time, and wildlife cam operators hide exact nest coordinates to protect animals. Even when a camera's town or park is public, pinning down coordinates to tens of meters requires visual landmarks or blind localization. Recordings also have to fall in years with dense low-altitude ADS-B coverage.
+  \item \emph{Hidden clock offsets and silent stitching.} Public YouTube Live streams arrive behind wall-clock UTC because of HLS buffering (for example, a consistent $+22$\,s lag on our Dec~7 Winter Park recording). Autonomous field sensors (A2O Australia) show 3 to 15\,s of real-time-clock (RTC) drift between devices. Passing \texttt{-reconnect} to \texttt{ffmpeg} makes this worse: after a brief Wi-Fi drop, \texttt{ffmpeg} stitches the stream across the gap and leaves an unknown mid-file time jump.
+  \item \emph{Fake ``LIVE'' streams looping past footage.} Many 24/7 YouTube ``LIVE'' nature cameras quietly loop pre-recorded highlight reels at night or during outages. Our \emph{Sacramento National Wildlife Refuge} (\texttt{explore.org}) recording turned out to be a 51.7-minute pre-recorded highlight reel playing on repeat. Because YouTube still shows a live badge, you only discover the loop after downloading hours of audio and checking self-similarity or ADS-B alignment.
+  \item \emph{Weather-bound sites with almost no low-altitude traffic.} Even genuine live cameras can fail to capture usable flybys. Our 16-hour \emph{Ohio Backyard Wildlife} recording (Cuyahoga Valley, Dec~7 winter weather) had only 3 low-altitude propeller or helicopter passes across 2{,}500\,km$^2$ (against 131 high-altitude jets), leaving too few acoustic matches to localize the microphone.
+\end{enumerate}
+
+\section{Resilient recording and dataset hygiene}
+
+To capture 12 live cameras at once without corrupting timestamps, we built a chunked recorder (\texttt{tools/yt\_recorder/record.py}) with three simple rules. First, each stream writes separate 30-minute \texttt{.mka} Opus files and logs exact UTC start and end timestamps to \texttt{manifest.jsonl}; we removed \texttt{ffmpeg -reconnect} so any Wi-Fi drop ends the current chunk cleanly and opens a fresh timestamped chunk instead of stitching across a gap. Second, streams launch with a 3-second stagger under macOS \texttt{caffeinate} (\texttt{-{}-keep-awake}), using roughly 0.7\,GB/hour across all 12 cameras combined. Third, derived pass tables committed to Git (\texttt{tables/passes\_v2.csv}) hold no raw audio and no GPS coordinates, while raw audio and private A2O metadata sync through the team's private Hugging Face dataset (\texttt{earshot/datasets/sync\_hf.py}).
+
+\end{document}

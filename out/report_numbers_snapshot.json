@@ -1,0 +1,57 @@
+{
+  "n_passes": 938,
+  "n_clips": 39,
+  "re_beta": [
+    0.9658,
+    -1.7001,
+    0.072,
+    -1.0657
+  ],
+  "re_sigma_u": 0.4292,
+  "re_icc": 0.053,
+  "re_ll": -502.663,
+  "ind_ll": -506.618,
+  "loro_auc_re": 0.7391,
+  "wrong_time_scorable_passes": 13121,
+  "wrong_time_q_empirical": 0.07393,
+  "wrong_time_disp": 0.977,
+  "wrong_time_rho": 0.0,
+  "place_decoys": [
+    {
+      "label": "0.5 km",
+      "passes": 1043,
+      "match_pct": 20.2,
+      "disp": 2.76,
+      "rho": 0.0325,
+      "lrt": 14.73,
+      "p_val": 6.200794699890928e-05
+    },
+    {
+      "label": "1.0 km",
+      "passes": 1029,
+      "match_pct": 15.5,
+      "disp": 2.08,
+      "rho": 0.0246,
+      "lrt": 7.87,
+      "p_val": 0.0025137609302314963
+    },
+    {
+      "label": "2.0 km",
+      "passes": 980,
+      "match_pct": 9.9,
+      "disp": 1.01,
+      "rho": 0.0004,
+      "lrt": 0.0,
+      "p_val": 0.47928301250358873
+    },
+    {
+      "label": "5.0 km",
+      "passes": 860,
+      "match_pct": 8.1,
+      "disp": 1.17,
+      "rho": 0.0033,
+      "lrt": 0.21,
+      "p_val": 0.3228656966868908
+    }
+  ]
+}

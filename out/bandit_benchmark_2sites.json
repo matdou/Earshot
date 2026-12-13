@@ -1,0 +1,630 @@
+{
+  "winterpark_dec2": [
+    {
+      "name": "SH-tight (all levels)",
+      "order": "closest",
+      "n_seeds": 1,
+      "evals_med": 797,
+      "evals_min": 797,
+      "evals_max": 797,
+      "time_med_s": 13.8,
+      "err_med_m": 13.5,
+      "err_min_m": 13.5,
+      "err_max_m": 13.5,
+      "score_med": 47.4,
+      "traj": [
+        [
+          "L0 2km",
+          87,
+          371.0,
+          18.57
+        ],
+        [
+          "L1 500m",
+          333,
+          35.8,
+          37.84
+        ],
+        [
+          "L2 125m",
+          525,
+          58.9,
+          40.43
+        ],
+        [
+          "L3 31m",
+          797,
+          13.5,
+          47.41
+        ]
+      ]
+    },
+    {
+      "name": "Thompson (closest)",
+      "order": "closest",
+      "n_seeds": 5,
+      "evals_med": 1220,
+      "evals_min": 1220,
+      "evals_max": 1221,
+      "time_med_s": 13.2,
+      "err_med_m": 13.5,
+      "err_min_m": 13.5,
+      "err_max_m": 50.0,
+      "score_med": 53.9,
+      "traj": [
+        [
+          "L0 2km",
+          220,
+          371.0,
+          33.07
+        ],
+        [
+          "L1 500m",
+          560,
+          35.8,
+          51.04
+        ],
+        [
+          "L2 125m",
+          880,
+          58.9,
+          50.39
+        ],
+        [
+          "L3 31m",
+          1220,
+          13.5,
+          53.86
+        ]
+      ]
+    },
+    {
+      "name": "Top-Two TS (closest)",
+      "order": "closest",
+      "n_seeds": 5,
+      "evals_med": 1221,
+      "evals_min": 1220,
+      "evals_max": 1221,
+      "time_med_s": 13.2,
+      "err_med_m": 19.3,
+      "err_min_m": 13.5,
+      "err_max_m": 56.7,
+      "score_med": 52.5,
+      "traj": [
+        [
+          "L0 2km",
+          220,
+          371.0,
+          33.07
+        ],
+        [
+          "L1 500m",
+          560,
+          35.8,
+          51.04
+        ],
+        [
+          "L2 125m",
+          880,
+          58.9,
+          50.39
+        ],
+        [
+          "L3 31m",
+          1220,
+          19.3,
+          52.54
+        ]
+      ]
+    },
+    {
+      "name": "LUCB (all levels)",
+      "order": "closest",
+      "n_seeds": 1,
+      "evals_med": 1033,
+      "evals_min": 1033,
+      "evals_max": 1033,
+      "time_med_s": 12.8,
+      "err_med_m": 263.2,
+      "err_min_m": 263.2,
+      "err_max_m": 263.2,
+      "score_med": 44.8,
+      "traj": [
+        [
+          "L0 2km",
+          95,
+          371.0,
+          14.91
+        ],
+        [
+          "L1 500m",
+          379,
+          464.6,
+          37.76
+        ],
+        [
+          "L2 125m",
+          693,
+          405.5,
+          42.08
+        ],
+        [
+          "L3 31m",
+          1033,
+          263.2,
+          44.78
+        ]
+      ]
+    },
+    {
+      "name": "SH-tight + GP-UCB L3",
+      "order": "closest",
+      "n_seeds": 1,
+      "evals_med": 805,
+      "evals_min": 805,
+      "evals_max": 805,
+      "time_med_s": 10.0,
+      "err_med_m": 56.7,
+      "err_min_m": 56.7,
+      "err_max_m": 56.7,
+      "score_med": 18.4,
+      "traj": [
+        [
+          "L0 2km",
+          87,
+          371.0,
+          18.57
+        ],
+        [
+          "L1 500m",
+          333,
+          35.8,
+          37.84
+        ],
+        [
+          "L2 125m",
+          525,
+          58.9,
+          40.43
+        ],
+        [
+          "L3 31m",
+          805,
+          56.7,
+          18.41
+        ]
+      ]
+    },
+    {
+      "name": "SH-tight + Exhaustive L3",
+      "order": "closest",
+      "n_seeds": 1,
+      "evals_med": 1805,
+      "evals_min": 1805,
+      "evals_max": 1805,
+      "time_med_s": 21.0,
+      "err_med_m": 13.5,
+      "err_min_m": 13.5,
+      "err_max_m": 13.5,
+      "score_med": 50.6,
+      "traj": [
+        [
+          "L0 2km",
+          87,
+          371.0,
+          18.57
+        ],
+        [
+          "L1 500m",
+          333,
+          35.8,
+          37.84
+        ],
+        [
+          "L2 125m",
+          525,
+          58.9,
+          40.43
+        ],
+        [
+          "L3 31m",
+          1805,
+          13.5,
+          50.59
+        ]
+      ]
+    },
+    {
+      "name": "Full Exhaustive (L0\u2013L3)",
+      "order": "closest",
+      "n_seeds": 1,
+      "evals_med": 3622,
+      "evals_min": 3622,
+      "evals_max": 3622,
+      "time_med_s": 38.3,
+      "err_med_m": 13.5,
+      "err_min_m": 13.5,
+      "err_max_m": 13.5,
+      "score_med": 50.6,
+      "traj": [
+        [
+          "L0 2km",
+          248,
+          371.0,
+          33.07
+        ],
+        [
+          "L1 500m",
+          1318,
+          35.8,
+          51.04
+        ],
+        [
+          "L2 125m",
+          2342,
+          58.9,
+          50.17
+        ],
+        [
+          "L3 31m",
+          3622,
+          13.5,
+          50.59
+        ]
+      ]
+    },
+    {
+      "name": "SH (random order)",
+      "order": "random",
+      "n_seeds": 5,
+      "evals_med": 1425,
+      "evals_min": 1389,
+      "evals_max": 1436,
+      "time_med_s": 14.8,
+      "err_med_m": 205.7,
+      "err_min_m": 112.0,
+      "err_max_m": 547.8,
+      "score_med": 38.8,
+      "traj": [
+        [
+          "L0 2km",
+          173,
+          371.0,
+          28.27
+        ],
+        [
+          "L1 500m",
+          656,
+          35.8,
+          30.72
+        ],
+        [
+          "L2 125m",
+          1000,
+          227.2,
+          34.47
+        ],
+        [
+          "L3 31m",
+          1436,
+          205.7,
+          38.82
+        ]
+      ]
+    }
+  ],
+  "nyc_oct21": [
+    {
+      "name": "SH-tight (all levels)",
+      "order": "closest",
+      "n_seeds": 1,
+      "evals_med": 535,
+      "evals_min": 535,
+      "evals_max": 535,
+      "time_med_s": 5.4,
+      "err_med_m": 17929.5,
+      "err_min_m": 17929.5,
+      "err_max_m": 17929.5,
+      "score_med": 9.7,
+      "traj": [
+        [
+          "L0 2km",
+          83,
+          1042.0,
+          4.3
+        ],
+        [
+          "L1 500m",
+          295,
+          17811.6,
+          7.09
+        ],
+        [
+          "L2 125m",
+          407,
+          17977.6,
+          7.83
+        ],
+        [
+          "L3 31m",
+          535,
+          17929.5,
+          9.69
+        ]
+      ]
+    },
+    {
+      "name": "Thompson (closest)",
+      "order": "closest",
+      "n_seeds": 5,
+      "evals_med": 1172,
+      "evals_min": 1172,
+      "evals_max": 1172,
+      "time_med_s": 11.6,
+      "err_med_m": 74.9,
+      "err_min_m": 74.9,
+      "err_max_m": 160.6,
+      "score_med": 28.3,
+      "traj": [
+        [
+          "L0 2km",
+          172,
+          1042.0,
+          8.72
+        ],
+        [
+          "L1 500m",
+          512,
+          240.7,
+          25.28
+        ],
+        [
+          "L2 125m",
+          832,
+          96.4,
+          29.18
+        ],
+        [
+          "L3 31m",
+          1172,
+          74.9,
+          25.64
+        ]
+      ]
+    },
+    {
+      "name": "Top-Two TS (closest)",
+      "order": "closest",
+      "n_seeds": 5,
+      "evals_med": 1172,
+      "evals_min": 1172,
+      "evals_max": 1172,
+      "time_med_s": 11.6,
+      "err_med_m": 74.9,
+      "err_min_m": 65.2,
+      "err_max_m": 74.9,
+      "score_med": 26.4,
+      "traj": [
+        [
+          "L0 2km",
+          172,
+          1042.0,
+          8.72
+        ],
+        [
+          "L1 500m",
+          512,
+          240.7,
+          25.28
+        ],
+        [
+          "L2 125m",
+          832,
+          96.4,
+          29.18
+        ],
+        [
+          "L3 31m",
+          1172,
+          74.9,
+          26.44
+        ]
+      ]
+    },
+    {
+      "name": "LUCB (all levels)",
+      "order": "closest",
+      "n_seeds": 1,
+      "evals_med": 462,
+      "evals_min": 462,
+      "evals_max": 462,
+      "time_med_s": 4.5,
+      "err_med_m": 17929.5,
+      "err_min_m": 17929.5,
+      "err_max_m": 17929.5,
+      "score_med": 9.7,
+      "traj": [
+        [
+          "L0 2km",
+          47,
+          4985.9,
+          4.32
+        ],
+        [
+          "L1 500m",
+          226,
+          17811.6,
+          7.09
+        ],
+        [
+          "L2 125m",
+          334,
+          17977.6,
+          7.83
+        ],
+        [
+          "L3 31m",
+          462,
+          17929.5,
+          9.69
+        ]
+      ]
+    },
+    {
+      "name": "SH-tight + GP-UCB L3",
+      "order": "closest",
+      "n_seeds": 1,
+      "evals_med": 535,
+      "evals_min": 535,
+      "evals_max": 535,
+      "time_med_s": 5.2,
+      "err_med_m": 17926.4,
+      "err_min_m": 17926.4,
+      "err_max_m": 17926.4,
+      "score_med": 8.7,
+      "traj": [
+        [
+          "L0 2km",
+          83,
+          1042.0,
+          4.3
+        ],
+        [
+          "L1 500m",
+          295,
+          17811.6,
+          7.09
+        ],
+        [
+          "L2 125m",
+          407,
+          17977.6,
+          7.83
+        ],
+        [
+          "L3 31m",
+          535,
+          17926.4,
+          8.74
+        ]
+      ]
+    },
+    {
+      "name": "SH-tight + Exhaustive L3",
+      "order": "closest",
+      "n_seeds": 1,
+      "evals_med": 535,
+      "evals_min": 535,
+      "evals_max": 535,
+      "time_med_s": 5.2,
+      "err_med_m": 17929.5,
+      "err_min_m": 17929.5,
+      "err_max_m": 17929.5,
+      "score_med": 9.7,
+      "traj": [
+        [
+          "L0 2km",
+          83,
+          1042.0,
+          4.3
+        ],
+        [
+          "L1 500m",
+          295,
+          17811.6,
+          7.09
+        ],
+        [
+          "L2 125m",
+          407,
+          17977.6,
+          7.83
+        ],
+        [
+          "L3 31m",
+          535,
+          17929.5,
+          9.69
+        ]
+      ]
+    },
+    {
+      "name": "Full Exhaustive (L0\u2013L3)",
+      "order": "closest",
+      "n_seeds": 1,
+      "evals_med": 3794,
+      "evals_min": 3794,
+      "evals_max": 3794,
+      "time_med_s": 37.2,
+      "err_med_m": 74.9,
+      "err_min_m": 74.9,
+      "err_max_m": 74.9,
+      "score_med": 33.4,
+      "traj": [
+        [
+          "L0 2km",
+          172,
+          1042.0,
+          8.72
+        ],
+        [
+          "L1 500m",
+          1490,
+          240.7,
+          25.28
+        ],
+        [
+          "L2 125m",
+          2514,
+          96.4,
+          29.18
+        ],
+        [
+          "L3 31m",
+          3794,
+          74.9,
+          33.38
+        ]
+      ]
+    },
+    {
+      "name": "SH (random order)",
+      "order": "random",
+      "n_seeds": 5,
+      "evals_med": 1412,
+      "evals_min": 1412,
+      "evals_max": 1422,
+      "time_med_s": 14.0,
+      "err_med_m": 94.7,
+      "err_min_m": 63.0,
+      "err_max_m": 158.8,
+      "score_med": 33.4,
+      "traj": [
+        [
+          "L0 2km",
+          144,
+          1042.0,
+          11.05
+        ],
+        [
+          "L1 500m",
+          632,
+          240.7,
+          21.77
+        ],
+        [
+          "L2 125m",
+          976,
+          183.2,
+          27.02
+        ],
+        [
+          "L3 31m",
+          1412,
+          94.7,
+          33.13
+        ]
+      ]
+    }
+  ]
+}
