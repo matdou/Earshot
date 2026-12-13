@@ -284,3 +284,166 @@ def split_cells(parents: list[CellArm], sub_n: int, next_level: int) -> list[Cel
             for lo in lons:
                 children.append(CellArm(float(la), float(lo), h_lat, h_lon, next_level))
     return children
+
+
+def ts_level(
+    arms: list[CellArm],
+    pass_items: list,
+    cfg_by_cls: dict,
+    ref_lat: float,
+    ref_lon: float,
+    mode: str | float,
+    tol_s: float,
+    keep_k: int,
+    init_pulls: int = 4,
+    max_evals: int = 350,
+    max_pulls_per_arm: int = 40,
+    top_two: bool = False,
+    dt_center: float = -3.0,
+    seed: int = 0,
+) -> tuple[list[CellArm], int, np.ndarray]:
+    """Standard Thompson Sampling (`top_two=False`) or Top-Two Thompson Sampling (`top_two=True`, Russo 2016)."""
+    shifts, sig_mask, bg_mask = _make_shifts(dt_center, tol_s)
+    pool = list(arms)
+    if not pool:
+        return [], 0, sig_mask
+    keep_k = min(keep_k, len(pool))
+    rng = np.random.default_rng(seed)
+    total_evals = 0
+
+    for arm in pool:
+        total_evals += pull_cell(arm, init_pulls, pass_items, cfg_by_cls, ref_lat, ref_lon, mode, shifts, sig_mask, bg_mask)
+
+    batch = 2
+    while total_evals < max_evals:
+        elig = [a for a in pool if a.n_pulls < min(max_pulls_per_arm, len(a.candidates))]
+        if not elig:
+            break
+        # Draw posterior sample ~ N(mu_a, std_a^2 / n_a) for each eligible arm
+        draws = np.empty(len(elig), dtype=np.float64)
+        for i, a in enumerate(elig):
+            mu, sd = a.mean_and_std(sig_mask)
+            draws[i] = rng.normal(mu, sd / math.sqrt(max(1, a.n_pulls)))
+        order = np.argsort(draws)[::-1]
+        if top_two and len(elig) >= 2 and rng.random() < 0.5:
+            target = elig[int(order[1])]
+        else:
+            target = elig[int(order[0])]
+        got = pull_cell(target, batch, pass_items, cfg_by_cls, ref_lat, ref_lon, mode, shifts, sig_mask, bg_mask)
+        total_evals += got
+        if got == 0:
+            break
+
+    for a in pool:
+        a.comb_score(sig_mask)
+    pool.sort(key=lambda a: a.score, reverse=True)
+    return pool[:keep_k], total_evals, sig_mask
+
+
+def exhaustive_level(
+    arms: list[CellArm],
+    pass_items: list,
+    cfg_by_cls: dict,
+    ref_lat: float,
+    ref_lon: float,
+    mode: str | float,
+    tol_s: float,
+    keep_k: int = 1,
+    max_pulls_per_arm: int = 40,
+    dt_center: float = -3.0,
+) -> tuple[list[CellArm], int, np.ndarray]:
+    """Deterministic exhaustive evaluation on a small final grid (e.g. L3 = 31 m cells)."""
+    shifts, sig_mask, bg_mask = _make_shifts(dt_center, tol_s)
+    pool = list(arms)
+    if not pool:
+        return [], 0, sig_mask
+    total_evals = 0
+    for arm in pool:
+        need = max(0, min(max_pulls_per_arm, len(arm.candidates)) - arm.n_pulls)
+        if need > 0:
+            total_evals += pull_cell(arm, need, pass_items, cfg_by_cls, ref_lat, ref_lon, mode, shifts, sig_mask, bg_mask)
+        arm.comb_score(sig_mask)
+    pool.sort(key=lambda a: a.score, reverse=True)
+    return pool[:min(keep_k, len(pool))], total_evals, sig_mask
+
+
+def gp_ucb_level(
+    arms: list[CellArm],
+    pass_items: list,
+    cfg_by_cls: dict,
+    ref_lat: float,
+    ref_lon: float,
+    mode: str | float,
+    tol_s: float,
+    keep_k: int = 1,
+    init_pulls: int = 2,
+    max_evals: int = 320,
+    max_pulls_per_arm: int = 40,
+    lengthscale_m: float = 90.0,
+    beta: float = 1.5,
+    dt_center: float = -3.0,
+) -> tuple[list[CellArm], int, np.ndarray]:
+    """Spatial Gaussian Process UCB (Srinivas et al. 2010) using 2D cell adjacency (RBF kernel).
+
+    Pulling one cell updates the GP posterior mean and uncertainty of all neighboring cells
+    within `lengthscale_m`, concentrating evaluations smoothly around the spatial peak.
+    """
+    shifts, sig_mask, bg_mask = _make_shifts(dt_center, tol_s)
+    pool = list(arms)
+    if not pool:
+        return [], 0, sig_mask
+    keep_k = min(keep_k, len(pool))
+    n = len(pool)
+
+    # 2D coordinates in meters for spatial RBF kernel K_ij = exp(-||x_i - x_j||^2 / (2 l^2))
+    m_lat = 111132.0
+    m_lon = 111320.0 * math.cos(math.radians(ref_lat))
+    xy = np.array([[(a.lon - ref_lon) * m_lon, (a.lat - ref_lat) * m_lat] for a in pool], dtype=np.float64)
+    d2 = np.sum((xy[:, None, :] - xy[None, :, :]) ** 2, axis=-1)
+    K_base = np.exp(-0.5 * d2 / (lengthscale_m ** 2))
+
+    # Light initial sweep so every cell has a noisy anchor (or seed subset if budget is tiny)
+    total_evals = 0
+    for arm in pool:
+        if total_evals >= max_evals:
+            break
+        total_evals += pull_cell(arm, init_pulls, pass_items, cfg_by_cls, ref_lat, ref_lon, mode, shifts, sig_mask, bg_mask)
+
+    batch = 2
+    post_mu = np.zeros(n, dtype=np.float64)
+
+    def _fit_gp() -> tuple[np.ndarray, np.ndarray]:
+        obs = [i for i, a in enumerate(pool) if a.n_pulls > 0]
+        if not obs:
+            return np.zeros(n), np.ones(n)
+        y = np.array([pool[i].mean_and_std(sig_mask)[0] for i in obs], dtype=np.float64)
+        s = np.array([pool[i].mean_and_std(sig_mask)[1] for i in obs], dtype=np.float64)
+        n_p = np.array([pool[i].n_pulls for i in obs], dtype=np.float64)
+        y_mean = float(np.mean(y))
+        sig_f2 = max(float(np.var(y)), 1.0)
+        K = sig_f2 * K_base
+        K_oo = K[np.ix_(obs, obs)] + np.diag((s * s) / n_p + 1e-4)
+        K_so = K[:, obs]
+        alpha = np.linalg.solve(K_oo, y - y_mean)
+        mu = y_mean + K_so @ alpha
+        v = np.linalg.solve(K_oo, K_so.T)
+        var = np.maximum(np.diag(K) - np.sum(K_so * v.T, axis=1), 1e-6)
+        return mu, np.sqrt(var)
+
+    while total_evals < max_evals:
+        post_mu, post_sd = _fit_gp()
+        ucb = post_mu + beta * post_sd
+        elig = [i for i, a in enumerate(pool) if a.n_pulls < min(max_pulls_per_arm, len(a.candidates))]
+        if not elig:
+            break
+        best_i = max(elig, key=lambda i: float(ucb[i]))
+        got = pull_cell(pool[best_i], batch, pass_items, cfg_by_cls, ref_lat, ref_lon, mode, shifts, sig_mask, bg_mask)
+        total_evals += got
+        if got == 0:
+            break
+
+    post_mu, _ = _fit_gp()
+    for i, a in enumerate(pool):
+        a.comb_score(sig_mask)
+    order = sorted(range(n), key=lambda i: float(post_mu[i]), reverse=True)
+    return [pool[i] for i in order[:keep_k]], total_evals, sig_mask

@@ -56,32 +56,41 @@ def _tiles_hit_at_time(
 
 def vote_tiles(
     event_times_utc: list[float],
-    adsb_df: pd.DataFrame,
+    adsb_df: pd.DataFrame | None = None,
     tile_km: float = 2.0,
     radius_km: float = 3.0,
     dt_tol_s: float = 12.0,
     max_alt_m: float = 4000.0,
     n_bg_samples: int = 120,
     top_k: int | None = 20,
+    pre_sorted: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
 ) -> list[TileCandidate]:
-    """Rank sparse `tile_km` tiles by traffic-normalized binomial z-score over `event_times_utc`."""
-    if not event_times_utc or adsb_df.empty:
+    """Rank sparse `tile_km` tiles by time-of-day-matched binomial z-score over `event_times_utc`."""
+    if not event_times_utc:
         return []
 
-    df = adsb_df
-    if "alt_m" in df.columns:
-        df = df[df["alt_m"] <= max_alt_m]
-    elif "alt_baro" in df.columns:
-        df = df[df["alt_baro"] * 0.3048 <= max_alt_m]
-    if df.empty:
-        return []
+    if pre_sorted is not None:
+        t_arr, lat_arr, lon_arr = pre_sorted
+        if len(t_arr) == 0:
+            return []
+    else:
+        if adsb_df is None or adsb_df.empty:
+            return []
+        df = adsb_df
+        if "alt_m" in df.columns:
+            df = df[df["alt_m"] <= max_alt_m]
+        elif "alt_baro_ft" in df.columns:
+            df = df[df["alt_baro_ft"] * 0.3048 <= max_alt_m]
+        elif "alt_baro" in df.columns:
+            df = df[df["alt_baro"] * 0.3048 <= max_alt_m]
+        if df.empty:
+            return []
+        order = np.argsort(df["t"].to_numpy(dtype=np.float64))
+        t_arr = df["t"].to_numpy(dtype=np.float64)[order]
+        lat_arr = df["lat"].to_numpy(dtype=np.float32)[order]
+        lon_arr = df["lon"].to_numpy(dtype=np.float32)[order]
 
-    order = np.argsort(df["t"].to_numpy(dtype=np.float64))
-    t_arr = df["t"].to_numpy(dtype=np.float64)[order]
-    lat_arr = df["lat"].to_numpy(dtype=np.float64)[order]
-    lon_arr = df["lon"].to_numpy(dtype=np.float64)[order]
-
-    ref_lat = float(np.median(lat_arr))
+    ref_lat = float(np.median(lat_arr[::max(1, len(lat_arr) // 10000)]))
     dlat_tile = (tile_km * 1000.0) / 111132.0
     dlon_tile = (tile_km * 1000.0) / (111320.0 * math.cos(math.radians(ref_lat)))
     r_lat = max(1, int(round(radius_km / tile_km)))
@@ -96,14 +105,13 @@ def vote_tiles(
     if not hits:
         return []
 
-    # 2. Estimate background occupancy p_tile on uniform timestamps across the event span
-    t_lo, t_hi = min(event_times_utc), max(event_times_utc)
-    if t_hi <= t_lo:
-        t_lo, t_hi = float(t_arr[0]), float(t_arr[-1])
-    bg_times = np.linspace(t_lo, t_hi, n_bg_samples)
+    # 2. Estimate time-of-day-matched background occupancy p_tile right around each event (+-3, 6, 9 min)
+    bg_offsets = (-540.0, -360.0, -180.0, 180.0, 360.0, 540.0)
+    bg_times = [t_ev + off for t_ev in event_times_utc for off in bg_offsets]
+    n_bg = len(bg_times)
     bg_hits: dict[tuple[int, int], int] = {}
     for t_bg in bg_times:
-        for tile in _tiles_hit_at_time(t_arr, lat_arr, lon_arr, float(t_bg), dt_tol_s, dlat_tile, dlon_tile, r_lat, r_lon):
+        for tile in _tiles_hit_at_time(t_arr, lat_arr, lon_arr, t_bg, dt_tol_s, dlat_tile, dlon_tile, r_lat, r_lon):
             if tile in hits:
                 bg_hits[tile] = bg_hits.get(tile, 0) + 1
 
@@ -111,7 +119,7 @@ def vote_tiles(
     k_ev = len(event_times_utc)
     cands: list[TileCandidate] = []
     for (ix, iy), h in hits.items():
-        p = (bg_hits.get((ix, iy), 0) + 0.5) / (n_bg_samples + 1.0)
+        p = (bg_hits.get((ix, iy), 0) + 0.5) / (n_bg + 1.0)
         exp_h = k_ev * p
         z = (h - exp_h) / math.sqrt(k_ev * p * (1.0 - p) + 0.5)
         cands.append(
