@@ -155,6 +155,89 @@ def build_unlocked_dataset(force: bool = False) -> pd.DataFrame:
         lh = ((w0_2 % 86400.0) / 3600.0 + 10.0) % 24.0
         add_clip(p_rows, cid, f"A2O_{reg}_{sid}", lh)
 
+    # 6. Batch-2 YouTube Live (Dec 12-14, 2026): all 7 locked, steady-clock, >=5-pass retained sites.
+    #    Coordinates for wild-nest / private sites stay strictly in local gitignored out/batch2_pinpoints.json (never written to CSV/Git).
+    b2_dir = Path("data/youtube_live_b2")
+    b2_adsb = sorted(Path("data/batch2_adsb").glob("adsb_*_batch2.parquet"))
+    pp_json = OUT_DIR / "batch2_pinpoints.json"
+    loc_json = OUT_DIR / "batch2_localized.json"
+    if b2_dir.exists() and b2_adsb:
+        t_adsb_min = min(float(pd.read_parquet(p, columns=["t"])["t"].min()) for p in b2_adsb)
+        t_adsb_max = max(float(pd.read_parquet(p, columns=["t"])["t"].max()) for p in b2_adsb)
+        pp_map = json.loads(pp_json.read_text()) if pp_json.exists() else {}
+        loc_map = json.loads(loc_json.read_text()) if loc_json.exists() else {}
+        b2_specs: list[tuple[str, str, str, float, float, float, int, float, float]] = []
+        # (folder, env, rec_group, lat, lon, elev_m, cal_chunk, init_lag_s, tz_offset_h)
+        if gt is not None:
+            b2_specs.append(("winterpark_eagle_fl_b2", "WinterPark", "WP_Dec13", gt[0], gt[1], 30.0, 1, 18.0, -5.0))
+        # Landmark GT for two wildlife cams is kept out of Git (out/batch2_landmarks.json, also in the private HF dataset)
+        lm_path = Path("out/batch2_landmarks.json")
+        lm = json.loads(lm_path.read_text()) if lm_path.exists() else {}
+        for folder, strm, elev_m, cal_ch, dt1, dt2 in [("cornell_feederwatch_ny", "Cornell_Dec13", 335.0, 53, 18.0, -5.0), ("hellgate_ospreys_mt", "Hellgate_Dec13", 978.0, 2, 20.0, -7.0)]:
+            if folder in lm:
+                b2_specs.append((folder, "Batch2", strm, lm[folder]["lat"], lm[folder]["lon"], elev_m, cal_ch, dt1, dt2))
+            else:
+                print(f"  [skip] {folder}: out/batch2_landmarks.json missing (sync from private HF dataset)")
+        for folder, rg, elev_m, cal_ch, default_lag, tz_h in [
+            ("kisatchie_eagle_la", "Kisatchie_Dec13", 55.0, 1, 17.0, -6.0),
+            ("crittervision_sc", "LowcountrySC_Dec13", 5.0, 10, 15.0, -5.0),
+            ("backwoods_deer_nc", "BackwoodsNC_Dec13", 340.0, 37, 25.0, -5.0),
+            ("bigbear_eagle_ca", "BigBearCA_Dec13", 2057.0, 3, 20.0, -8.0),
+        ]:
+            meta = pp_map.get(folder) or loc_map.get(folder)
+            if meta is not None and meta.get("locked", True):
+                b2_specs.append((folder, "Batch2", rg, float(meta["pred_lat"]), float(meta["pred_lon"]), elev_m, cal_ch, float(meta.get("best_dt_s", default_lag)), tz_h))
+
+        print("6. Scoring Batch-2 steady-clock sites (1 held-out calibration chunk -> lock_clock=False on remaining)...")
+        mic_b2 = np.array([0.0, 0.0, 15.0])
+        for folder, env, rg, slat, slon, elev_m, cal_ch, init_lag, tz_h in b2_specs:
+            sdir = b2_dir / folder
+            mf = sdir / "manifest.jsonl"
+            if not mf.exists():
+                continue
+            entries = [json.loads(line) for line in mf.read_text().splitlines() if line.strip()]
+            entries = [
+                e for e in entries
+                if e.get("exit_reason") == "chunk_done"
+                and (sdir / e["file"]).exists()
+                and float(e.get("duration_s", 0.0)) >= 1200.0
+            ]
+            entries = [
+                e for e in entries
+                if datetime.fromisoformat(e["utc_start"]).timestamp() + float(e["duration_s"]) > t_adsb_min + 120.0
+                and datetime.fromisoformat(e["utc_start"]).timestamp() < t_adsb_max - 120.0
+            ]
+            cal_e = next((e for e in entries if int(e["chunk"]) == cal_ch), None)
+            if cal_e is None:
+                continue
+            t_min = min(datetime.fromisoformat(e["utc_start"]).timestamp() for e in entries) - 180.0
+            t_max = max(datetime.fromisoformat(e["utc_start"]).timestamp() + float(e["duration_s"]) for e in entries) + 180.0
+            s_tracks = load_tracks(b2_adsb, slat, slon, t_min, t_max, radius_km=6.0, ground_m=elev_m)
+            # Calibrate single fixed session offset on cal_ch ONLY (excluded from evaluation!)
+            w0_cal = datetime.fromisoformat(cal_e["utc_start"]).timestamp() - init_lag
+            au_cal = decode_audio(sdir / cal_e["file"], offset_s=0.0, duration_s=float(cal_e["duration_s"]), fs=FS)
+            _, s_cal = _score_hour(env, f"{rg}_ch{cal_ch:03d}_CAL", au_cal, w0_cal, s_tracks, mic_b2, lock_clock=True)
+            if not s_cal:
+                continue
+            dt_sess = -init_lag + float(s_cal["dt_lock"])
+            print(f"   {rg}: calibrated fixed offset on ch{cal_ch:03d} = {dt_sess:+.1f} s (ch{cal_ch:03d} excluded from eval)")
+            for e in entries:
+                ch_i = int(e["chunk"])
+                if ch_i == cal_ch:
+                    continue
+                w0 = datetime.fromisoformat(e["utc_start"]).timestamp() + dt_sess
+                dur = float(e["duration_s"])
+                # Skip decoding chunks with zero overlapping tracks to keep export fast
+                if not any(tr.t[-1] >= w0 - 60.0 and tr.t[0] <= w0 + dur + 60.0 for tr in s_tracks):
+                    continue
+                au = decode_audio(sdir / e["file"], offset_s=0.0, duration_s=dur, fs=FS)
+                if len(au) < 60 * FS:
+                    continue
+                cid = f"{rg.lower()}_ch{ch_i:03d}"
+                p_rows, _ = _score_hour(env, cid, au, w0, s_tracks, mic_b2, lock_clock=False)
+                lh = ((w0 % 86400.0) / 3600.0 + tz_h) % 24.0
+                add_clip(p_rows, cid, rg, lh)
+
     df = pd.DataFrame(rows)
     df["slant_km"] = df["slant_m"] / 1000.0
     df["log_dist"] = np.log(np.maximum(df["slant_km"].to_numpy(dtype=float), 0.05))
@@ -166,8 +249,9 @@ def build_unlocked_dataset(force: bool = False) -> pd.DataFrame:
 
 
 def main() -> None:
+    import sys
     t0 = time.perf_counter()
-    df = build_unlocked_dataset(force=False)
+    df = build_unlocked_dataset(force=("--force" in sys.argv))
     y = df["heard"].to_numpy(dtype=float)
     ld = df["log_dist"].to_numpy(dtype=float)
     is_rotor = (df["cls"] == "rotor").to_numpy(dtype=float)

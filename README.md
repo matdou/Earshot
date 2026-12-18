@@ -27,6 +27,26 @@ Acoustic verification and localization of outdoor audio recordings using public 
 
 *(The legacy v1 codebase is preserved on branch `legacy/v1-main`.)*
 
+## Reproducing the final report
+
+The report's numbers and figures come from the committed tables in `out/` and `tables/`, so no raw data is needed to rebuild them:
+
+```bash
+uv sync
+uv run python -m experiments.run_all_reports --no-pdf        # ~1 min: recomputes stats, regenerates report/figs/
+cd report && pdflatex earshot_final_report.tex && pdflatex earshot_final_report.tex
+```
+
+Re-running the underlying experiments needs the raw audio and ADS-B files (see `data/` setup below, from the private Hugging Face dataset):
+
+```bash
+uv run python -m experiments.run_all_reports --rebuild-passes   # re-score unlocked passes from audio
+uv run python -m experiments.run_all_reports --rebuild-decoys   # wrong-time / wrong-place decoy passes
+uv run python -m experiments.run_all_reports --rebuild-bandit   # 0-10 km tail wall + 2-site bandit shootout
+```
+
+`export_v2_passes.py` and `refit_unlocked.py` read two wildlife-cam landmark positions from `out/batch2_landmarks.json` (gitignored, shipped in the Hugging Face dataset); without it they skip those two sites.
+
 ## Local `data/` setup (gitignored)
 
 Sync directly from the private Hugging Face dataset (`matdou/earshot-data`):
@@ -50,6 +70,8 @@ data/
 │   ├── adsb/                       # adsb_20251021_nyc.parquet, adsb_20251022_nyc.parquet
 │   ├── clocks.csv
 │   └── contrast_passes.csv
+├── youtube_live_b2/                # December 2026 live-stream batch (audio chunks + manifest.jsonl)
+├── batch2_adsb/                    # adsb_*_batch2.parquet
 ├── manhattan/
 │   ├── audio/manhattan_street.m4a  # team 20-min Manhattan street recording
 │   └── adsb/adsb_20261107_nyc.parquet
