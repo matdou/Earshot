@@ -21,7 +21,8 @@ Acoustic verification and localization of outdoor audio recordings using public 
   - `sync_hf.py` — 1-command sync from private Hugging Face dataset (`matdou/earshot-data`)
 - `tools/yt_recorder/` — crash- and Wi-Fi-resilient parallel YouTube Live audio recorder
 - `experiments/` — standalone evaluation, localization, ablation, and modeling scripts (`run_pipeline.py`, `ablate_bandit.py`, `ablate_zoom_params.py`, `run_a2o.py`, `report_eval.py`, `fit_report_models.py`, `search_manhattan.py`, etc.)
-- `report/` — ORCS E4200 progress report ([`progress_report.pdf`](report/progress_report.pdf), `progress_report.md`, `figures/`) by Mathis Doutre, Jules Charrier, and Pauline Arrighi
+- `report/` — ORCS E4200 final report ([`earshot_final_report.pdf`](report/earshot_final_report.pdf), `earshot_final_report.tex`, `figs/`) by Mathis Doutre, Jules Charrier, and Pauline Arrighi
+- `tables/` and `out/` — small derived tables and cached results (no audio, no private coordinates) used to reproduce every number and figure of the report
 - `notes/` — chronological research notebook (`NOTEBOOK.md`)
 
 *(The legacy v1 codebase is preserved on branch `legacy/v1-main`.)*
