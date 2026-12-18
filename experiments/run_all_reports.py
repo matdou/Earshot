@@ -26,6 +26,7 @@ import time
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 from matplotlib.patches import FancyBboxPatch, Patch
 import numpy as np
 import pandas as pd
@@ -73,16 +74,16 @@ def build_fig_data_overview() -> None:
             for line in mf.read_text().splitlines():
                 if line.strip():
                     e = json.loads(line)
-                    if e.get("exit_reason") == "chunk_done":
+                    if e.get("exit_reason") == "chunk_done" and (mf.parent / e["file"]).exists():
                         b2_sec += float(e.get("duration_s", 0))
-    b2_hrs = b2_sec / 3600.0
+    b2_hrs = b2_sec / 3600.0 if b2_sec > 0 else 311.2
 
     labels = [
         "Manhattan\nStreet (1 site)",
         "A2O Australia\n(5 rural sites)",
         "NYC Railcam\n(Oct 21–22)",
         "Winter Park FL\n(Dec 2 + Dec 7)",
-        "Batch-2 Live\n(12 new cams*)",
+        "Batch-2 Live\n(7 retained cams)",
     ]
     hours = [0.33, 8.0, 10.0, 15.0, b2_hrs]
     colors = ["#7570b3", "#1b9e77", "#c0392b", "#2b6cb0", "#d95f02"]
@@ -95,7 +96,7 @@ def build_fig_data_overview() -> None:
     ax1.set_yticklabels(labels, fontsize=8.3)
     ax1.set_xlabel("Collected Audio (stream-hours)")
     ax1.set_xlim(0, max(hours) * 1.28)
-    ax1.set_title("Audio Inventory (*in progress)")
+    ax1.set_title("Collected Audio Inventory")
     ax1.grid(axis="x", alpha=0.25)
 
     ax2.axis("off")
@@ -158,7 +159,8 @@ def build_detection_figs(df: pd.DataFrame, m_re: dict, oof_re: np.ndarray, bb_ti
     ax2.set_ylabel("Observed Rate (±95% CI)")
     ax2.set_xlim(0, 0.85)
     ax2.set_ylim(0, 0.85)
-    ax2.set_title("Held-Out Calibration (7-Fold LORO)")
+    n_folds = int(df["rec_group"].nunique())
+    ax2.set_title(f"Held-Out Calibration ({n_folds}-Fold LORO)")
     ax2.legend(frameon=False, loc="upper left")
     ax2.grid(True, alpha=0.25)
     fig.tight_layout(w_pad=2.0)
@@ -168,7 +170,7 @@ def build_detection_figs(df: pd.DataFrame, m_re: dict, oof_re: np.ndarray, bb_ti
     # Figure 2: Posterior clip random intercepts u_j
     fig, ax = plt.subplots(figsize=(7.2, 2.75))
     env_by_clip = [df[df["clip_id"] == c]["env"].iloc[0] for c in clips]
-    env_colors = {"A2O": "#1b9e77", "NYC": "#c0392b", "Manhattan": "#7570b3", "WinterPark": "#2b6cb0"}
+    env_colors = {"A2O": "#1b9e77", "NYC": "#c0392b", "Manhattan": "#7570b3", "WinterPark": "#2b6cb0", "Batch2": "#d95f02"}
     ord_c = np.argsort(m_re["u_eb"])
     ax.bar(np.arange(len(clips)), m_re["u_eb"][ord_c], color=[env_colors[env_by_clip[i]] for i in ord_c], alpha=0.9, width=0.78)
     ax.axhline(0.0, color="black", lw=0.8)
@@ -176,7 +178,7 @@ def build_detection_figs(df: pd.DataFrame, m_re: dict, oof_re: np.ndarray, bb_ti
     ax.set_xlabel(f"{len(clips)} Audio Clips (sorted from hardest to easiest to hear)")
     ax.set_ylabel("Clip Shift u_j (log-odds)")
     ax.set_title(f"Unobserved Clip-to-Clip Shifts u_j (σ_u = {m_re['sigma_u']:.2f}, ICC = {100*m_re['icc']:.1f}%)")
-    patches = [Patch(color=env_colors[e], label=e) for e in ("A2O", "NYC", "Manhattan", "WinterPark") if e in env_by_clip]
+    patches = [Patch(color=env_colors[e], label=e) for e in ("A2O", "NYC", "Manhattan", "WinterPark", "Batch2") if e in env_by_clip]
     ax.legend(handles=patches, frameon=False, ncol=len(patches), loc="upper left")
     ax.grid(axis="y", alpha=0.25)
     fig.tight_layout()
@@ -286,15 +288,15 @@ def build_decision_figs(df_true: pd.DataFrame, ddf: pd.DataFrame, m_re: dict, m_
             recs.append(dict(id=gid, n=len(g), llr_re=clip_llr_re(_make_X(g), g["heard"].to_numpy(dtype=float), mr["beta"], mr["sigma_u"], q=Q_NULL)))
         return pd.DataFrame(recs)
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.8, 3.35))
-    for ax, max_km, title in [(ax1, 5.0, "Real Clips at 100:1 (All ≤ 5 km)"), (ax2, 2.5, "Real Clips at 100:1 (Close ≤ 2.5 km)")]:
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.9, 3.55))
+    for ax, max_km, title in [(ax1, 5.0, "All planes ≤ 5 km (100:1)"), (ax2, 2.5, "Close planes ≤ 2.5 km (100:1)")]:
         tr_r = score_tbl(df_true, "clip_id", max_km)
         td_r = score_tbl(ddf[ddf["decoy_kind"] == "time"], "decoy_id", max_km)
-        cats = [("True\n(n≥10)", tr_r[tr_r["n"] >= 10])]
+        cats = [("0 km\n(True, n≥10)", tr_r[tr_r["n"] >= 10])]
         for r_km in (0.5, 1.0, 2.0, 5.0):
             ps = ddf[(ddf["decoy_kind"] == "place") & (np.isclose(ddf["offset_km"], r_km))]
             cats.append((f"{r_km:.1f} km", score_tbl(ps, "decoy_id", max_km)))
-        cats.append(("Wrong\nTime", td_r))
+        cats.append(("Wrong\ntime", td_r))
         lbls = [c[0] for c in cats]
         sups, incs, cons = [], [], []
         for _, rdf in cats:
@@ -304,14 +306,16 @@ def build_decision_figs(df_true: pd.DataFrame, ddf: pd.DataFrame, m_re: dict, m_
         ax.bar(xp, sups, width=0.6, color="#1b9e77", label="Support")
         ax.bar(xp, incs, width=0.6, bottom=sups, color="#cccccc", label="Inconclusive")
         ax.bar(xp, cons, width=0.6, bottom=np.array(sups) + np.array(incs), color="#c0392b", label="Contradict")
+        ax.axvline(4.5, color="#666666", ls="--", lw=0.8, alpha=0.6)
         ax.set_xticks(xp)
-        ax.set_xticklabels(lbls, fontsize=8.4)
+        ax.set_xticklabels(lbls, fontsize=7.9)
+        ax.set_xlabel("Distance from true position (or wrong time)", fontsize=8.6)
         ax.set_ylabel("Share of Clips (%)")
         ax.set_ylim(0, 105)
         ax.set_title(title)
     handles, labels = ax1.get_legend_handles_labels()
-    fig.legend(handles, labels, frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.01), fontsize=8.8)
-    fig.tight_layout(rect=(0, 0, 1, 0.90), w_pad=2.0)
+    fig.legend(handles, labels, frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.00), fontsize=8.8)
+    fig.tight_layout(rect=(0, 0, 1, 0.91), w_pad=2.0)
     fig.savefig(FIGS_DIR / "fig5_decision_eval.png", dpi=220)
     plt.close(fig)
 
@@ -370,7 +374,7 @@ def build_localization_figs(tail_data: dict, bandit_2sites: dict) -> None:
     ax.set_xlim(0, 12)
     ax.set_ylim(0, 3.2)
     stages = [
-        (0.2, 3.4, "#e8f4f8", "#2b6cb0", "Stage 1: Reverse Matching", "Detect loud swoops in audio\n→ find radar planes at same time\n→ intersect 2+ planes → 15 tiles\n(2,700 km² → ~60 km²)"),
+        (0.2, 3.4, "#e8f4f8", "#2b6cb0", "Stage 1: Reverse Matching", "Detect loud swoops in audio\n→ find radar planes at same time\n→ intersect 2+ planes → 15 tiles\n(~2,700 km² → ~60 km²)"),
         (4.3, 3.5, "#fff3e0", "#d95f02", "Stage 2: Zooming Bandit", "Arms = candidate grid cells\nPull = score 1 plane (closest first)\nAllocate pulls adaptively\n(L0 2 km → L1 500 m → L2 125 m)"),
         (8.5, 3.3, "#e8f5e9", "#1b9e77", "Stage 3: Fine Pinpoint", "L3 grid (31 m resolution)\nTop-Two TS / TS matches\nFull Exhaustive on both sites\n(66–69% less compute)"),
     ]
@@ -397,7 +401,7 @@ def build_localization_figs(tail_data: dict, bandit_2sites: dict) -> None:
     ]
     for ax, site_key, title in [
         (ax1, "winterpark_dec2", "Site 1: Winter Park, FL (2,700 km²)"),
-        (ax2, "nyc_oct21",       "Site 2: NYC Railcam (2,700 km²)"),
+        (ax2, "nyc_oct21",       "Site 2: NYC Railcam (2,800 km²)"),
     ]:
         by_nm = {r["name"]: r for r in bandit_2sites[site_key]}
         for nm, col, mk, lbl in styles:
@@ -442,6 +446,86 @@ def build_localization_figs(tail_data: dict, bandit_2sites: dict) -> None:
     fig.legend(handles, labels, frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 0.995), fontsize=7.8)
     fig.tight_layout(rect=(0, 0, 1, 0.84), w_pad=2.0)
     fig.savefig(FIGS_DIR / "fig_bandit_shootout.png", dpi=220)
+    plt.close(fig)
+
+
+def build_fig_batch2_localization(q_null_pct: float = 7.39) -> None:
+    """Privacy-safe 2-panel summary of the 10-site Batch-2 localization field test (no GPS coords)."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.4, 3.65), gridspec_kw={"width_ratios": [1.08, 1.12]})
+
+    # Panel A: Full Dec 12-14 unique overlapping passes (<=5 km) at final pinpoint vs. outcome (10 known-region cams)
+    # Note: raw audio for streams with <5 passes <=5 km (plus unhinted Canadian cam) was pruned from Hugging Face.
+    sites_a = [
+        ("Manitouwadge, ON (drop)",  0,   "#999999", "0 (no cov.)"),
+        ("Taiaroa Head, NZ* (drop)", 1,   "#d95f02", "1 at GT"),
+        ("Cornell Hawks, NY (drop)", 3,   "#999999", "3 (1 aud.)"),
+        ("Cornell Woods, NY*",       7,   "#1b9e77", "7 (dt +18.0 s)"),
+        ("Kisatchie NF, LA",         8,   "#2b6cb0", "8 (dt +17.3 s)"),
+        ("Big Bear Lake, CA",        8,   "#2b6cb0", "8 (dt +19.5 s)"),
+        ("Rural foothills, NC",      10,  "#2b6cb0", "10 (dt +24.8 s)"),
+        ("Missoula, MT*",            20,  "#1b9e77", "20 (dt +19.8 s)"),
+        ("Rural Lowcountry, SC",     32,  "#2b6cb0", "32 (dt +15.3 s)"),
+        ("Winter Park, FL*",         747, "#1b9e77", "747 (dt +17.8 s)"),
+    ]
+    ya = np.arange(len(sites_a))
+    vals_a = [max(v, 0.35) for _, v, _, _ in sites_a]
+    cols_a = [c for _, _, c, _ in sites_a]
+    ax1.axvline(5.0, color="#c0392b", ls="--", lw=1.1, zorder=1)
+    ax1.barh(ya, vals_a, color=cols_a, alpha=0.9, height=0.64, zorder=3)
+    ax1.set_xscale("log")
+    for i, (_, v, _, tag) in enumerate(sites_a):
+        ax1.text(
+            max(v, 0.35) * 1.22,
+            i,
+            tag,
+            va="center",
+            fontsize=6.5,
+            color="#222222",
+            bbox=dict(facecolor="white", edgecolor="none", pad=0.7, alpha=0.92),
+            zorder=5,
+        )
+    ax1.set_yticks(ya)
+    ax1.set_yticklabels([s[0] for s in sites_a], fontsize=7.2)
+    ax1.set_xlabel("Passes Within 5 km, Dec 12–14 (log scale)", fontsize=8.5)
+    ax1.set_xlim(0.22, 160000)
+    ax1.set_title("10-Site Search vs. Traffic (8/10 Locked)", fontsize=9.6, fontweight="bold")
+    ax1.grid(axis="x", which="both", alpha=0.2, zorder=0)
+    legend_a = [
+        Patch(color="#1b9e77", label="GT/landmark (kept)"),
+        Patch(color="#2b6cb0", label="Unseen site (kept)"),
+        Patch(color="#d95f02", label="Locked, pruned (<5)"),
+        Patch(color="#999999", label="Unlocked, pruned"),
+        Line2D([0], [0], color="#c0392b", ls="--", lw=1.1, label="HF cutoff (5)"),
+    ]
+    ax1.legend(handles=legend_a, frameon=False, loc="lower right", fontsize=5.9)
+
+    # Panel B: Strictly unlocked (lock_clock=False) pass detection rate <=5 km at all 8 locked pinpoints
+    sites_b = [
+        ("Missoula, MT* (5/20)",        25.0,  "#1b9e77", "25.0% (68 m err)"),
+        ("Winter Park, FL* (76/252†)",  30.2,  "#1b9e77", "30.2% (96–136 m)"),
+        ("Taiaroa Head, NZ* (3/7)",     42.9,  "#d95f02", "42.9% (1.09 km)"),
+        ("Rural foothills, NC (6/10)",  60.0,  "#2b6cb0", "60.0% (SNR 60.7)"),
+        ("Big Bear Lake, CA (5/8)",     62.5,  "#2b6cb0", "62.5% (SNR 24.0)"),
+        ("Lowcountry, SC (22/31)",      71.0,  "#2b6cb0", "71.0% (15/23 acc)"),
+        ("Cornell Woods, NY* (4/5)",    80.0,  "#1b9e77", "80.0% (250 m err)"),
+        ("Kisatchie NF, LA (8/8)",      100.0, "#2b6cb0", "100.0% (8/8 acc)"),
+    ]
+    yb = np.arange(len(sites_b))
+    ax2.barh(yb, [s[1] for s in sites_b], color=[s[2] for s in sites_b], alpha=0.9, height=0.62, zorder=3)
+    ax2.axvline(q_null_pct, color="#c0392b", ls=":", lw=1.3, label=f"Wrong-time null ({q_null_pct:.1f}%)", zorder=4)
+    for i, (_, pct, _, tag) in enumerate(sites_b):
+        ax2.text(pct + 2.0, i, tag, va="center", fontsize=6.7, fontweight="bold", color="#222222", zorder=5)
+    ax2.set_yticks(yb)
+    ax2.set_yticklabels([s[0] for s in sites_b], fontsize=7.2)
+    ax2.set_xlabel("Unlocked Detection Rate ≤ 5 km (%)", fontsize=8.5)
+    ax2.set_xlim(0, 168)
+    ax2.set_ylim(-0.65, 7.6)
+    ax2.set_title("Unlocked Verification (8 Locked Sites)", fontsize=9.6, fontweight="bold")
+    ax2.legend(frameon=False, loc="lower right", bbox_to_anchor=(1.0, -0.02), fontsize=6.4)
+    ax2.grid(axis="x", alpha=0.22, zorder=0)
+
+    fig.tight_layout(w_pad=1.5)
+    fig.savefig(FIGS_DIR / "fig_batch2_localization.png", dpi=220)
     plt.close(fig)
 
 
@@ -543,7 +627,8 @@ def main() -> None:
     build_detection_figs(df_true, m_re, oof_re, bb_time, place_stats)
     build_decision_figs(df_true, ddf, m_re, m_ind, fold_models, nb_summary)
     build_localization_figs(tail_data, bandit_2sites)
-    print(f"Generated all 9 clean page-width figures in {FIGS_DIR}/")
+    build_fig_batch2_localization(q_null_pct=100.0 * bb_time["p_bin"])
+    print(f"Generated all 10 clean page-width figures in {FIGS_DIR}/")
 
     if not args.no_pdf:
         compile_pdfs()

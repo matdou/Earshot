@@ -65,7 +65,7 @@ def run_all(
     newsroom_out = {}
     for key, scen_lbl, size_pool in [
         ("1hr", f"1-hour monitoring clips (n>=10, mean n={clip_sizes_1hr.mean():.1f})", clip_sizes_1hr),
-        ("mixed", f"Mixed clip lengths (all 39 clips, mean n={clip_sizes_all.mean():.1f})", clip_sizes_all),
+        ("mixed", f"Mixed clip lengths (all {len(clip_sizes_all)} clips, mean n={clip_sizes_all.mean():.1f})", clip_sizes_all),
     ]:
         rng = np.random.default_rng(seed)
         is_fake = rng.random(n_claims) < fake_share
@@ -96,10 +96,15 @@ def run_all(
         print(f"    Scenario: {scen_lbl} | Fake share = {100*fake_share:.0f}% | Costs: FS={c_fs:.0f}, FC={c_fc:.0f}, Esc={c_e:.0f}")
         print(f"    {'Policy':<34} | {'Auto':>6} | {'Hrs/1k':>6} | {'FS/1k':>6} | {'FC/1k':>6} | {'Cost/clm':>8}")
         print("    " + "-" * 82)
+        pi_true = 1.0 - fake_share
+        t_sup_bayes = math.log((c_fs / c_e - 1.0) * (1.0 - pi_true) / pi_true)
+        t_con_bayes = -math.log((c_fc / c_e - 1.0) * pi_true / (1.0 - pi_true))
         rows = []
         for pname, dec in [
             ("1. Escalate everything", np.zeros(n_claims, dtype=int)),
+            ("2a. Naive (Indep, q=0.01, Bayes)", np.where(llr_naive >= t_sup_bayes, 1, np.where(llr_naive <= t_con_bayes, -1, 0))),
             ("2. Naive (Indep, q=0.01, 100:1)", np.where(llr_naive >= T_100, 1, np.where(llr_naive <= -T_100, -1, 0))),
+            ("3. Ours (RE, q=0.074, Bayes)", np.where(llr_re >= t_sup_bayes, 1, np.where(llr_re <= t_con_bayes, -1, 0))),
             ("3a. Ours (RE, q=0.074, 100:1)", np.where(llr_re >= T_100, 1, np.where(llr_re <= -T_100, -1, 0))),
             ("3b. Ours (RE, q=0.074, 20:1)", np.where(llr_re >= T_20, 1, np.where(llr_re <= -T_20, -1, 0))),
             ("4. Oracle (perfect)", np.where(is_fake, -1, 1)),

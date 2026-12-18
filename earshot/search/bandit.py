@@ -11,6 +11,7 @@ And two pass-sampling policies:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import ClassVar
 import math
 import numpy as np
 
@@ -33,12 +34,13 @@ class CellArm:
     n_pulls: int = 0
     best_dt: float = 0.0
     score: float = -999.0
+    n0: ClassVar[float] = 0.0  # shrinkage: score = max_dt(sum dz) / sqrt(n + n0)
 
     def comb_score(self, sig_mask: np.ndarray) -> float:
         """Coherent rigid-comb statistic: max_dt(Σ dz(dt)) / sqrt(n)."""
         if self.n_pulls == 0 or self.z_vec is None:
             return -999.0
-        self.score = float(np.max(self.z_vec[sig_mask])) / math.sqrt(self.n_pulls)
+        self.score = float(np.max(self.z_vec[sig_mask])) / math.sqrt(self.n_pulls + self.n0)
         return self.score
 
     def mean_and_std(self, sig_mask: np.ndarray) -> tuple[float, float]:
@@ -133,8 +135,9 @@ def pull_cell(
             arm.n_pulls += 1
             done += 1
             continue
-        i0 = max(0, int(np.searchsorted(full_spec.t, trel - 120.0)))
-        i1 = min(len(full_spec.t), int(np.searchsorted(full_spec.t, trel + 120.0)))
+        pad = max(120.0, float(np.max(np.abs(shifts))) + 40.0)
+        i0 = max(0, int(np.searchsorted(full_spec.t, trel - pad)))
+        i1 = min(len(full_spec.t), int(np.searchsorted(full_spec.t, trel + pad)))
         sub_spec = Spectrogram(
             t=full_spec.t[i0:i1] - full_spec.t[i0],
             f=full_spec.f,
@@ -161,12 +164,21 @@ def pull_cell(
 
 
 def _make_shifts(dt_center: float, tol_s: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    bg_shifts = np.array([-80.0, -65.0, -50.0, 50.0, 65.0, 80.0])
     step = 1.0 if tol_s >= 4.0 else 0.5
     sig_shifts = np.arange(dt_center - tol_s, dt_center + tol_s + 1e-6, step)
-    shifts = np.concatenate([bg_shifts[:3], sig_shifts, bg_shifts[3:]])
-    sig_mask = (shifts >= dt_center - tol_s - 1e-6) & (shifts <= dt_center + tol_s + 1e-6)
-    bg_mask = np.abs(shifts) > 40.0
+    if abs(dt_center) + tol_s <= 40.0:
+        bg_shifts = np.array([-80.0, -65.0, -50.0, 50.0, 65.0, 80.0])
+        shifts = np.concatenate([bg_shifts[:3], sig_shifts, bg_shifts[3:]])
+        sig_mask = (shifts >= dt_center - tol_s - 1e-6) & (shifts <= dt_center + tol_s + 1e-6)
+        bg_mask = np.abs(shifts) > 40.0
+        return shifts, sig_mask, bg_mask
+    # Wide or high-lag HLS windows: keep background shifts strictly outside [dt_center - tol_s, dt_center + tol_s]
+    bg_lo = dt_center - tol_s - np.array([45.0, 30.0, 15.0])
+    bg_hi = dt_center + tol_s + np.array([15.0, 30.0, 45.0])
+    shifts = np.concatenate([bg_lo, sig_shifts, bg_hi])
+    sig_mask = np.zeros(len(shifts), dtype=bool)
+    sig_mask[3 : 3 + len(sig_shifts)] = True
+    bg_mask = ~sig_mask
     return shifts, sig_mask, bg_mask
 
 

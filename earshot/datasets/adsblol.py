@@ -68,9 +68,9 @@ def fetch_adsb_boxes(
                 if f is None:
                     continue
                 raw = f.read()
-                if raw[:2] == b"\x1f\x8b":
-                    raw = gzip.decompress(raw)
                 try:
+                    if raw[:2] == b"\x1f\x8b":
+                        raw = gzip.decompress(raw)
                     obj = json.loads(raw)
                 except Exception:
                     continue
@@ -119,7 +119,15 @@ def fetch_adsb_boxes(
     finally:
         if writer is not None:
             writer.close()
-        proc.wait()
+        if proc.stdout is not None:
+            proc.stdout.close()
+        if proc.poll() is None:
+            proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
 
     if tmp.exists():
         tmp.rename(out_parquet)

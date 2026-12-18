@@ -1,164 +1,164 @@
 {
  "table": "tables/passes_v2.csv",
- "cv_unit": "hour",
+ "cv_unit": "stream",
  "hearing": {
-  "n_passes": 945,
-  "n_days": 6,
-  "n_hours": 26,
-  "heard_rate": 0.2984,
+  "n_passes": 1759,
+  "n_days": 13,
+  "n_hours": 107,
+  "heard_rate": 0.3132,
   "logit_speed": {
    "params": {
-    "Intercept": 0.672,
-    "log_d": -1.575,
-    "v100": -0.658
+    "Intercept": 0.264,
+    "log_d": -1.369,
+    "v100": -0.148
    },
-   "llf": -511.99,
-   "aic": 1029.97
+   "llf": -994.34,
+   "aic": 1994.68
   },
   "logit": {
    "params": {
-    "Intercept": 0.51,
-    "log_d": -1.547,
-    "is_rotor": 0.351,
-    "is_jet": -0.756
+    "Intercept": 0.97,
+    "log_d": -1.598,
+    "is_rotor": -0.016,
+    "is_jet": -1.041
    },
    "se_clustered": {
-    "Intercept": 0.222,
-    "log_d": 0.227,
-    "is_rotor": 0.286,
-    "is_jet": 0.148
+    "Intercept": 0.17,
+    "log_d": 0.146,
+    "is_rotor": 0.256,
+    "is_jet": 0.117
    },
    "odds_ratio": {
-    "Intercept": 1.666,
-    "log_d": 0.213,
-    "is_rotor": 1.42,
-    "is_jet": 0.47
+    "Intercept": 2.638,
+    "log_d": 0.202,
+    "is_rotor": 0.984,
+    "is_jet": 0.353
    },
-   "llf": -501.13,
-   "aic": 1010.27
+   "llf": -958.53,
+   "aic": 1925.06
   },
   "class_test": {
-   "lr_class_over_speed": 24.15,
+   "lr_class_over_speed": 101.8,
    "df": 2,
-   "p": 5.69831527198344e-06,
-   "lr_speed_over_class": 2.45,
-   "p_speed_over_class": 0.11783606285988997
+   "p": 7.825331493925315e-23,
+   "lr_speed_over_class": 30.19,
+   "p_speed_over_class": 3.920776230980577e-08
   },
   "day_effect": {
    "params": {
-    "Intercept": 0.51,
-    "log_d": -1.547,
-    "is_rotor": 0.351,
-    "is_jet": -0.756
+    "Intercept": 1.951,
+    "log_d": -1.786,
+    "is_rotor": 0.144,
+    "is_jet": -1.021
    },
-   "tau": 0.002,
-   "llf": -501.13,
-   "aic": 1012.27,
-   "lr_vs_logit": 0.0,
-   "p_boundary": 0.5
+   "tau": 0.837,
+   "llf": -942.23,
+   "aic": 1894.46,
+   "lr_vs_logit": 32.61,
+   "p_boundary": 5.636220149354865e-09
   },
   "hour_effect": {
    "params": {
-    "Intercept": 0.642,
-    "log_d": -1.594,
-    "is_rotor": 0.266,
-    "is_jet": -0.865
+    "Intercept": 1.32,
+    "log_d": -1.727,
+    "is_rotor": -0.055,
+    "is_jet": -1.144
    },
-   "tau": 0.442,
-   "llf": -495.36,
-   "aic": 1000.71,
-   "lr_vs_logit": 11.55,
-   "p_boundary": 0.0003379150523559852,
+   "tau": 0.589,
+   "llf": -945.95,
+   "aic": 1901.91,
+   "lr_vs_logit": 25.16,
+   "p_boundary": 2.64470294562936e-07,
    "odds_10th_90th_hour": [
-    0.57,
-    1.76
+    0.47,
+    2.13
    ]
   }
  },
  "power_curve": {
   "params": {
-   "Intercept": -1.7701,
-   "logE": 1.498
+   "Intercept": -2.3449,
+   "logE": 1.88
   },
   "se": {
-   "Intercept": 0.2368,
-   "logE": 0.2212
+   "Intercept": 0.114,
+   "logE": 0.1207
   }
  },
- "E_for_80pct_power": 7.22,
+ "E_for_80pct_power": 6.28,
  "by_clip_length": {
   "5 min": {
-   "clips": 156,
-   "median_aircraft": 3.0,
-   "mean_E": 0.94,
-   "supported_true": 0.301,
-   "false_support": 0.0326,
-   "mean_power": 0.271,
-   "brier_power": 0.1866,
-   "brier_length_only": 0.2105
+   "clips": 642,
+   "median_aircraft": 0.0,
+   "mean_E": 0.53,
+   "supported_true": 0.162,
+   "false_support": 0.0182,
+   "mean_power": 0.125,
+   "brier_power": 0.1079,
+   "brier_length_only": 0.1358
   },
   "10 min": {
-   "clips": 78,
-   "median_aircraft": 6.0,
-   "mean_E": 1.88,
-   "supported_true": 0.423,
-   "false_support": 0.0358,
-   "mean_power": 0.392,
-   "brier_power": 0.2227,
-   "brier_length_only": 0.2441
+   "clips": 321,
+   "median_aircraft": 1.0,
+   "mean_E": 1.07,
+   "supported_true": 0.255,
+   "false_support": 0.0218,
+   "mean_power": 0.204,
+   "brier_power": 0.1483,
+   "brier_length_only": 0.1902
   },
   "15 min": {
-   "clips": 52,
-   "median_aircraft": 10.5,
-   "mean_E": 2.82,
-   "supported_true": 0.462,
-   "false_support": 0.0401,
-   "mean_power": 0.488,
-   "brier_power": 0.2244,
-   "brier_length_only": 0.2485
+   "clips": 214,
+   "median_aircraft": 1.0,
+   "mean_E": 1.6,
+   "supported_true": 0.29,
+   "false_support": 0.0249,
+   "mean_power": 0.262,
+   "brier_power": 0.1633,
+   "brier_length_only": 0.2058
   },
   "30 min": {
-   "clips": 26,
-   "median_aircraft": 21.5,
-   "mean_E": 5.64,
-   "supported_true": 0.654,
-   "false_support": 0.0417,
-   "mean_power": 0.626,
-   "brier_power": 0.2265,
-   "brier_length_only": 0.2263
+   "clips": 107,
+   "median_aircraft": 1.0,
+   "mean_E": 3.21,
+   "supported_true": 0.467,
+   "false_support": 0.0315,
+   "mean_power": 0.362,
+   "brier_power": 0.1889,
+   "brier_length_only": 0.2489
   }
  },
  "calibration": [
   {
    "power": "(-0.001, 0.2]",
-   "n": 70,
-   "predicted": 0.06,
-   "observed": 0.071
+   "n": 855,
+   "predicted": 0.037,
+   "observed": 0.099
   },
   {
    "power": "(0.2, 0.4]",
-   "n": 106,
+   "n": 173,
    "predicted": 0.288,
-   "observed": 0.377
+   "observed": 0.399
   },
   {
    "power": "(0.4, 0.6]",
-   "n": 78,
-   "predicted": 0.484,
-   "observed": 0.538
+   "n": 129,
+   "predicted": 0.49,
+   "observed": 0.481
   },
   {
    "power": "(0.6, 0.8]",
-   "n": 46,
-   "predicted": 0.69,
-   "observed": 0.609
+   "n": 84,
+   "predicted": 0.694,
+   "observed": 0.607
   },
   {
    "power": "(0.8, 1.0]",
-   "n": 12,
-   "predicted": 0.86,
-   "observed": 0.5
+   "n": 43,
+   "predicted": 0.869,
+   "observed": 0.721
   }
  ],
- "false_support_all": 0.0354
+ "false_support_all": 0.0213
 }

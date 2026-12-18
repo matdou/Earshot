@@ -1,5 +1,5 @@
 {
- "cv_unit": "hour",
+ "cv_unit": "stream",
  "assumptions": {
   "prior_true": 0.5,
   "cost_false_support": 20.0,
@@ -7,182 +7,182 @@
   "cost_escalate": 1.0,
   "z_clear_threshold": 4.0
  },
- "false_support_raw_rank1": 0.0354,
+ "false_support_raw_rank1": 0.0213,
  "support_if_confidence_above": 0.95,
  "contradict_if_confidence_below": 0.1,
- "power_only_threshold": 0.893,
+ "power_only_threshold": 0.891,
  "by_clip_length": {
   "5 min": {
    "bayes_symmetric": {
     "true claim": {
-     "support": 0.109,
+     "support": 0.045,
      "contradict": 0.0,
-     "escalate": 0.891
+     "escalate": 0.955
     },
     "false claim": {
-     "support": 0.005,
+     "support": 0.003,
      "contradict": 0.0,
-     "escalate": 0.995
+     "escalate": 0.997
     },
-    "expected_cost_per_claim": 0.993
+    "expected_cost_per_claim": 1.006
    },
    "rank1_unguarded": {
     "true claim": {
-     "support": 0.301,
+     "support": 0.162,
      "contradict": 0.0,
-     "escalate": 0.699
+     "escalate": 0.838
     },
     "false claim": {
-     "support": 0.033,
+     "support": 0.018,
      "contradict": 0.0,
-     "escalate": 0.967
+     "escalate": 0.982
     },
-    "expected_cost_per_claim": 1.163
+    "expected_cost_per_claim": 1.09
    },
    "power_only": {
     "true claim": {
-     "support": 0.301,
+     "support": 0.162,
      "contradict": 0.0,
-     "escalate": 0.699
+     "escalate": 0.838
     },
     "false claim": {
-     "support": 0.033,
+     "support": 0.018,
      "contradict": 0.0,
-     "escalate": 0.967
+     "escalate": 0.982
     },
-    "expected_cost_per_claim": 1.163
+    "expected_cost_per_claim": 1.09
    }
   },
   "10 min": {
    "bayes_symmetric": {
     "true claim": {
-     "support": 0.244,
-     "contradict": 0.013,
-     "escalate": 0.744
+     "support": 0.1,
+     "contradict": 0.009,
+     "escalate": 0.891
     },
     "false claim": {
-     "support": 0.005,
-     "contradict": 0.023,
-     "escalate": 0.972
+     "support": 0.003,
+     "contradict": 0.019,
+     "escalate": 0.978
     },
-    "expected_cost_per_claim": 0.973
+    "expected_cost_per_claim": 1.01
    },
    "rank1_unguarded": {
     "true claim": {
-     "support": 0.423,
-     "contradict": 0.013,
-     "escalate": 0.564
+     "support": 0.255,
+     "contradict": 0.009,
+     "escalate": 0.735
     },
     "false claim": {
-     "support": 0.036,
-     "contradict": 0.023,
-     "escalate": 0.941
+     "support": 0.022,
+     "contradict": 0.019,
+     "escalate": 0.959
     },
-    "expected_cost_per_claim": 1.177
+    "expected_cost_per_claim": 1.112
    },
    "power_only": {
     "true claim": {
-     "support": 0.423,
+     "support": 0.255,
      "contradict": 0.0,
-     "escalate": 0.577
+     "escalate": 0.745
     },
     "false claim": {
-     "support": 0.036,
+     "support": 0.022,
      "contradict": 0.0,
-     "escalate": 0.964
+     "escalate": 0.978
     },
-    "expected_cost_per_claim": 1.131
+    "expected_cost_per_claim": 1.081
    }
   },
   "15 min": {
    "bayes_symmetric": {
     "true claim": {
-     "support": 0.308,
-     "contradict": 0.058,
-     "escalate": 0.635
+     "support": 0.107,
+     "contradict": 0.019,
+     "escalate": 0.874
     },
     "false claim": {
-     "support": 0.005,
-     "contradict": 0.13,
-     "escalate": 0.865
+     "support": 0.004,
+     "contradict": 0.078,
+     "escalate": 0.918
     },
-    "expected_cost_per_claim": 1.09
+    "expected_cost_per_claim": 1.031
    },
    "rank1_unguarded": {
     "true claim": {
-     "support": 0.462,
-     "contradict": 0.058,
-     "escalate": 0.481
+     "support": 0.29,
+     "contradict": 0.019,
+     "escalate": 0.692
     },
     "false claim": {
-     "support": 0.04,
-     "contradict": 0.13,
-     "escalate": 0.83
+     "support": 0.025,
+     "contradict": 0.078,
+     "escalate": 0.897
     },
-    "expected_cost_per_claim": 1.345
+    "expected_cost_per_claim": 1.139
    },
    "power_only": {
     "true claim": {
-     "support": 0.462,
+     "support": 0.29,
      "contradict": 0.0,
-     "escalate": 0.538
+     "escalate": 0.71
     },
     "false claim": {
-     "support": 0.04,
+     "support": 0.025,
      "contradict": 0.0,
-     "escalate": 0.96
+     "escalate": 0.975
     },
-    "expected_cost_per_claim": 1.149
+    "expected_cost_per_claim": 1.093
    }
   },
   "30 min": {
    "bayes_symmetric": {
     "true claim": {
-     "support": 0.462,
-     "contradict": 0.077,
-     "escalate": 0.462
+     "support": 0.103,
+     "contradict": 0.037,
+     "escalate": 0.86
     },
     "false claim": {
-     "support": 0.006,
-     "contradict": 0.399,
-     "escalate": 0.595
+     "support": 0.003,
+     "contradict": 0.237,
+     "escalate": 0.76
     },
-    "expected_cost_per_claim": 0.974
+    "expected_cost_per_claim": 1.025
    },
    "rank1_unguarded": {
     "true claim": {
-     "support": 0.654,
-     "contradict": 0.077,
-     "escalate": 0.269
+     "support": 0.467,
+     "contradict": 0.037,
+     "escalate": 0.495
     },
     "false claim": {
-     "support": 0.042,
-     "contradict": 0.399,
-     "escalate": 0.559
+     "support": 0.032,
+     "contradict": 0.236,
+     "escalate": 0.733
     },
-    "expected_cost_per_claim": 1.219
+    "expected_cost_per_claim": 1.119
    },
    "power_only": {
     "true claim": {
-     "support": 0.654,
-     "contradict": 0.077,
-     "escalate": 0.269
+     "support": 0.467,
+     "contradict": 0.028,
+     "escalate": 0.505
     },
     "false claim": {
-     "support": 0.042,
-     "contradict": 0.074,
-     "escalate": 0.885
+     "support": 0.032,
+     "contradict": 0.116,
+     "escalate": 0.852
     },
-    "expected_cost_per_claim": 1.382
+    "expected_cost_per_claim": 1.139
    }
   }
  },
  "mean_confidence_by_tier_30min": {
-  "1st (Z>=4)": 0.966,
-  "1st (Z<4)": 0.73,
-  "2nd": 0.797,
-  "3rd-5th": 0.301,
-  "6th-12th": 0.031,
-  "13th+": 0.389
+  "1st (Z>=4)": 0.928,
+  "1st (Z<4)": 0.609,
+  "2nd": 0.66,
+  "3rd-5th": 0.365,
+  "6th-12th": 0.331,
+  "13th+": 0.49
  }
 }

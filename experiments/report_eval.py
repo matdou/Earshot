@@ -87,7 +87,7 @@ def _score_hour(
             zs, _ = time_scan(spec, fidx, ratio, shifts_lock, f_lo=cfg["f_lo"], f_hi=cfg["f_hi"], n_harm=cfg["n_harm"])
             dz_c = np.where(np.isfinite(zs), zs - float(np.nanmedian(zs)), 0.0)
             z_comb += np.clip(dz_c, -5.0, 20.0)
-        dt_lock = float(shifts_lock[int(np.argmax(z_comb))])
+        dt_lock = float(np.median(shifts_lock[z_comb >= float(np.max(z_comb)) - 1e-9]))
 
     # Score true clock (dt_lock) + 24 off-time controls
     all_shifts = np.concatenate([[dt_lock], CTRL_OFFSETS + dt_lock])

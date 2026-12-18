@@ -48,7 +48,10 @@ PROP_PREFIXES = ("C15", "C17", "C18", "C20", "C21", "C72", "C82", "C31", "C34", 
                  "C130", "C30J", "P28", "P32", "P68", "PA", "SR20", "SR22", "DA20", "DA40", "DA42", "DA62",
                  "DV20", "BE20", "BE30", "BE33", "BE35", "BE36", "BE55", "BE58", "BE9L", "M20", "TBM",
                  "PC12", "B350", "DH8", "DHC", "AT4", "AT7", "SF34", "SW4", "AP22", "EUPA", "RV", "CIRR",
-                 "SLG", "COL", "G58", "P46T", "P180")
+                 "SLG", "COL", "G58", "P46T", "P180",
+                 "BL17", "BL8", "S22T", "ULAC", "B190", "E120", "KODI", "C140", "C170",
+                 "C162", "C177", "AA5", "TEX2", "J3", "CH7", "AC50", "AC90", "AEST",
+                 "MU2", "PAY", "P06T", "P208")
 
 
 def classify_type(ac_type: str) -> str:
