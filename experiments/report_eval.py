@@ -33,7 +33,7 @@ from .bench import OUT_DIR
 from .dataset import ADSB_PATHS, AUDIO_PATH, CAM_LAT, CAM_LON, CLOCKS_CSV, MIC_XYZ, STREAM_ID
 from .locate_audio import FAST_CFG, _medsub_spec, classify_type
 
-REPORT_FIGS = Path("report/progress_2a/figures")
+REPORT_FIGS = Path("figures")
 REPORT_JSON = OUT_DIR / "report_eval_v6.json"
 CTRL_OFFSETS = np.concatenate([np.arange(-1200.0, -119.0, 90.0), np.arange(120.0, 1201.0, 90.0)])[:24]
 

@@ -37,7 +37,7 @@ from .fit_detection_models import fit_logit, fit_random_intercept_logit
 from .refit_unlocked import UNLOCKED_CSV
 
 DECISION_DECOYS_CSV = OUT_DIR / "decision_decoys_passes.csv"
-FIGS_DIR = Path("report/figs")
+FIGS_DIR = Path("figures")
 Q_NULL = 0.0739  # Exact scorable wrong-time false-match rate (970 / 13,121 across 360 unlocked clip-shifts)
 
 
