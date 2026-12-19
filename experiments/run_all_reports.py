@@ -1,18 +1,10 @@
-"""Master reproducible pipeline for all 4 Earshot course-report PDFs & figures.
-
-Designed so that whenever new recordings arrive (e.g., Batch-2 YouTube Live streams), running this single
-entry point recomputes statistics, regenerates all figures in `report/figs/`, and compiles all 4 LaTeX PDFs:
-  1. report/data_collection_notes.pdf
-  2. report/detection_modeling_notes.pdf
-  3. report/decision_layer_notes.pdf
-  4. report/localization_bandit_notes.pdf
+"""Master reproducible pipeline: recomputes the statistics and regenerates all figures in `figures/`.
 
 Usage:
-  uv run python -m experiments.run_all_reports                  # fast (~10 s from cached CSVs/JSONs)
-  uv run python -m experiments.run_all_reports --rebuild-passes # re-score unlocked pass CSV from audio
-  uv run python -m experiments.run_all_reports --rebuild-decoys # re-score time & place decoy pass CSV from audio
-  uv run python -m experiments.run_all_reports --rebuild-bandit # re-run 0-10 km tail wall + 2-site bandit shootout
-  uv run python -m experiments.run_all_reports --no-pdf         # skip pdflatex compilation
+  uv run python -m experiments.run_all_reports                  # fast (from cached CSVs/JSONs in tables/ and out/)
+  uv run python -m experiments.run_all_reports --rebuild-passes # re-score unlocked pass CSV from audio (needs data/)
+  uv run python -m experiments.run_all_reports --rebuild-decoys # re-score time & place decoy pass CSV from audio (needs data/)
+  uv run python -m experiments.run_all_reports --rebuild-bandit # re-run 0-10 km tail wall + 2-site bandit shootout (needs data/)
 """
 from __future__ import annotations
 
@@ -20,7 +12,6 @@ import argparse
 import json
 import math
 from pathlib import Path
-import subprocess
 import time
 
 import matplotlib
@@ -51,8 +42,7 @@ from .run_bandit_benchmark import OUT_JSON as BANDIT_JSON, run_benchmark as run_
 from .run_tail_wall_10km import OUT_JSON as TAIL_JSON, run_tail_wall
 from .verify_detection_checks import _clip_marg_ll_logit, _clip_marg_ll_re, fit_binom_vs_betabinom
 
-REPORT_DIR = Path("report")
-FIGS_DIR = REPORT_DIR / "figs"
+FIGS_DIR = Path("figures")
 PLACE_SUMMARY_JSON = OUT_DIR / "place_decoy_summary.json"
 
 
@@ -529,37 +519,12 @@ def build_fig_batch2_localization(q_null_pct: float = 7.39) -> None:
     plt.close(fig)
 
 
-def compile_pdfs() -> None:
-    pdfs = ["data_collection_notes", "detection_modeling_notes", "decision_layer_notes", "localization_bandit_notes"]
-    print("\n=== COMPILING ALL 4 LATEX PDFs ===")
-    for name in pdfs:
-        tex = REPORT_DIR / f"{name}.tex"
-        if not tex.exists():
-            continue
-        subprocess.run(["pdflatex", "-interaction=nonstopmode", tex.name], cwd=REPORT_DIR, stdout=subprocess.DEVNULL, check=True)
-        res = subprocess.run(["pdflatex", "-interaction=nonstopmode", tex.name], cwd=REPORT_DIR, capture_output=True, text=True, check=True)
-        overfull = [ln.strip() for ln in res.stdout.splitlines() if "Overfull" in ln]
-        undef = [ln.strip() for ln in res.stdout.splitlines() if "undefined" in ln.lower() or "multiply-defined" in ln.lower()]
-        for ext in (".aux", ".log"):
-            (REPORT_DIR / f"{name}{ext}").unlink(missing_ok=True)
-        sz_kb = (REPORT_DIR / f"{name}.pdf").stat().st_size / 1024.0
-        warn_parts = []
-        if overfull:
-            warn_parts.append(f"{len(overfull)} overfull")
-        if undef:
-            warn_parts.append(f"{len(undef)} undef refs")
-        warn_s = ", ".join(warn_parts) if warn_parts else "0 warnings"
-        print(f"  [OK] report/{name}.pdf ({sz_kb:.0f} KB | {warn_s})")
-        for ln in overfull + undef:
-            print(f"       {ln}")
-
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rebuild-passes", action="store_true", help="Re-score unlocked pass CSV from audio")
     ap.add_argument("--rebuild-decoys", action="store_true", help="Re-score pass-level time & place decoys from audio")
     ap.add_argument("--rebuild-bandit", action="store_true", help="Re-run 0-10 km tail wall & 2-site bandit shootout")
-    ap.add_argument("--no-pdf", action="store_true", help="Skip pdflatex compilation")
     args = ap.parse_args()
 
     t0 = time.perf_counter()
@@ -629,9 +594,6 @@ def main() -> None:
     build_localization_figs(tail_data, bandit_2sites)
     build_fig_batch2_localization(q_null_pct=100.0 * bb_time["p_bin"])
     print(f"Generated all 10 clean page-width figures in {FIGS_DIR}/")
-
-    if not args.no_pdf:
-        compile_pdfs()
 
     print(f"\nMaster pipeline completed in {time.perf_counter()-t0:.1f} s.")
 

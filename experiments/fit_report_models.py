@@ -1,6 +1,6 @@
 """Fit count (Poisson vs NBD) and waiting-time (Exp / Weibull / Exp-Gamma / Weibull-Gamma)
 models 100% from scratch directly from raw CONUS ADS-B parquet, and generate all figures
-for our fresh ORCS E4200 progress report in report/figures/.
+for our fresh ORCS E4200 progress report in figures/.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from earshot.datasets.nyc import CONUS_ADSB as CONUS_PARQUET
 from .bench import OUT_DIR
 from .locate_audio import classify_type
 
-FIG_DIR = Path("report/figures")
+FIG_DIR = Path("figures")
 MODELS_JSON = OUT_DIR / "fresh_report_models.json"
 
 
@@ -335,7 +335,7 @@ def make_all_figures(cnt_res: dict, tim_res: dict, raw_waits: dict[int, np.ndarr
     fig.savefig(FIG_DIR / "fig1_counts_timing.png", dpi=180)
     plt.close(fig)
 
-    # Copy our freshly generated v2 figures into report/figures/
+    # Copy our freshly generated v2 figures into figures/
     # Regenerate fig2_nyc_vs_a2o_choice.png directly from out/report_eval_v6.json
     ev = json.loads((OUT_DIR / "report_eval_v6.json").read_text())
     shutil.copy2(OUT_DIR / "manhattan_3155_broadway_exact.png", FIG_DIR / "fig3_manhattan_spike.png")
