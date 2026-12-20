@@ -20,10 +20,9 @@ Acoustic verification and localization of outdoor audio recordings using public 
   - `gt.py` — optional post-hoc `<site>/gt.json` loader (kept outside `earshot/search/`)
   - `sync_hf.py` — 1-command sync from private Hugging Face dataset (`matdou/earshot-data`)
 - `tools/yt_recorder/` — crash- and Wi-Fi-resilient parallel YouTube Live audio recorder
-- `experiments/` — standalone evaluation, localization, ablation, and modeling scripts (`run_pipeline.py`, `ablate_bandit.py`, `ablate_zoom_params.py`, `run_a2o.py`, `report_eval.py`, `fit_report_models.py`, `search_manhattan.py`, etc.)
+- `experiments/` — the scripts behind the report: data export and scoring (`export_v2_passes.py`, `refit_unlocked.py`), detection and decision models (`fit_detection_models.py`, `decision_layer.py`, `decision_rule.py`, `decision_power.py`, `record_length.py`, `newsroom_sim.py`), localization benchmarks (`run_bandit_benchmark.py`, `run_tail_wall_10km.py`), and the single entry point `run_all_reports.py`
 - `report/` — ORCS E4200 final report ([`earshot_final_report.pdf`](report/earshot_final_report.pdf), `earshot_final_report.tex`, `figs/`) by Mathis Doutre, Jules Charrier, and Pauline Arrighi
 - `tables/` and `out/` — small derived tables and cached results (no audio, no private coordinates) used to reproduce every number and figure of the report
-- `notes/` — chronological research notebook (`NOTEBOOK.md`)
 
 *(The legacy v1 codebase is preserved on branch `legacy/v1-main`.)*
 
@@ -79,11 +78,7 @@ uv sync
 uv run hf auth login                                  # paste the HF token
 uv run python -m earshot.datasets.sync_hf             # all datasets (~14 GB), or --only nyc manhattan
 
-# 2. Run wide-area blind localization pipeline & experiments
-uv run python -m experiments.run_pipeline
-uv run python -m experiments.ablate_bandit
-uv run python -m experiments.run_a2o --site 137 --day 2025-07-15
-uv run python -m experiments.search_manhattan
-uv run python -m experiments.report_eval
+# 2. Re-run the report's experiments from the raw data
+uv run python -m experiments.run_all_reports --rebuild-passes --rebuild-decoys --rebuild-bandit
 uv run python -m experiments.fit_report_models
 ```

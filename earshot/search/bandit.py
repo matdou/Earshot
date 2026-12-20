@@ -11,7 +11,6 @@ And two pass-sampling policies:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import ClassVar
 import math
 import numpy as np
 
@@ -34,13 +33,12 @@ class CellArm:
     n_pulls: int = 0
     best_dt: float = 0.0
     score: float = -999.0
-    n0: ClassVar[float] = 0.0  # shrinkage: score = max_dt(sum dz) / sqrt(n + n0)
 
     def comb_score(self, sig_mask: np.ndarray) -> float:
         """Coherent rigid-comb statistic: max_dt(Σ dz(dt)) / sqrt(n)."""
         if self.n_pulls == 0 or self.z_vec is None:
             return -999.0
-        self.score = float(np.max(self.z_vec[sig_mask])) / math.sqrt(self.n_pulls + self.n0)
+        self.score = float(np.max(self.z_vec[sig_mask])) / math.sqrt(self.n_pulls)
         return self.score
 
     def mean_and_std(self, sig_mask: np.ndarray) -> tuple[float, float]:

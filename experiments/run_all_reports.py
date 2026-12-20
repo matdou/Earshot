@@ -1,11 +1,5 @@
-"""Master reproducible pipeline for all 4 Earshot course-report PDFs & figures.
-
-Designed so that whenever new recordings arrive (e.g., Batch-2 YouTube Live streams), running this single
-entry point recomputes statistics, regenerates all figures in `report/figs/`, and compiles all 4 LaTeX PDFs:
-  1. report/data_collection_notes.pdf
-  2. report/detection_modeling_notes.pdf
-  3. report/decision_layer_notes.pdf
-  4. report/localization_bandit_notes.pdf
+"""Reproducible pipeline for the final report: recomputes statistics, regenerates every figure in `report/figs/`,
+and compiles `report/earshot_final_report.pdf`.
 
 Usage:
   uv run python -m experiments.run_all_reports                  # fast (~10 s from cached CSVs/JSONs)
@@ -530,8 +524,8 @@ def build_fig_batch2_localization(q_null_pct: float = 7.39) -> None:
 
 
 def compile_pdfs() -> None:
-    pdfs = ["data_collection_notes", "detection_modeling_notes", "decision_layer_notes", "localization_bandit_notes"]
-    print("\n=== COMPILING ALL 4 LATEX PDFs ===")
+    pdfs = ["earshot_final_report"]
+    print("\n=== COMPILING LATEX PDF ===")
     for name in pdfs:
         tex = REPORT_DIR / f"{name}.tex"
         if not tex.exists():

@@ -7,7 +7,6 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
-import shutil
 import time
 
 import matplotlib
@@ -335,61 +334,7 @@ def make_all_figures(cnt_res: dict, tim_res: dict, raw_waits: dict[int, np.ndarr
     fig.savefig(FIG_DIR / "fig1_counts_timing.png", dpi=180)
     plt.close(fig)
 
-    # Copy our freshly generated v2 figures into report/figures/
-    # Regenerate fig2_nyc_vs_a2o_choice.png directly from out/report_eval_v6.json
-    ev = json.loads((OUT_DIR / "report_eval_v6.json").read_text())
-    shutil.copy2(OUT_DIR / "manhattan_3155_broadway_exact.png", FIG_DIR / "fig3_manhattan_spike.png")
-    shutil.copy2(OUT_DIR / "manhattan_whole_search_norm.png", FIG_DIR / "fig4_manhattan_wide.png")
-
-    # Build fig2 cleanly from out/report_eval_v6.json
-    b = ev["logit"]["pooled_beta"]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.1), dpi=180)
-    ds = np.linspace(0.4, 5.0, 200)
-    # Typical speeds: NYC median ~125 m/s (jet-heavy), A2O median ~70 m/s (prop-heavy)
-    for is_a2o, v_typ, col, lbl, obs_pts in [
-        (0.0, 1.20, "#1f4e79", "NYC urban (noisy)", [(1.0, 53.8), (2.75, 15.4), (4.25, 0.0)]),
-        (1.0, 0.70, "#2e7d32", "A2O rural (quiet)", [(1.0, 50.0), (2.75, 64.3), (4.25, 58.3)]),
-    ]:
-        eta = b[0] + b[1] * np.log(ds) + b[2] * v_typ + b[3] * is_a2o
-        p = 1.0 / (1.0 + np.exp(-eta))
-        ax1.plot(ds, p * 100.0, color=col, lw=2.3, label=lbl)
-        ax1.scatter([x[0] for x in obs_pts], [x[1] for x in obs_pts], color=col, s=50, zorder=5, edgecolors="white", lw=0.8)
-    ax1.axhline(50.0, color="#888", ls=":", lw=1.0)
-    ax1.set_xlabel("Slant distance at closest approach (km)")
-    ax1.set_ylabel("Probability aircraft is heard (%)")
-    ax1.set_title("A. Quiet rural sensors hear aircraft farther away", fontweight="bold")
-    ax1.set_xlim(0.3, 5.1)
-    ax1.set_ylim(-3, 105)
-    ax1.legend(loc="upper right", frameon=False)
-    ax1.grid(True, ls=":", alpha=0.45)
-
-    classes = ["prop", "rotor", "jet"]
-    x = np.arange(3)
-    w = 0.34
-    nyc_r = [100.0 * ev["nyc_by_cls"][c][0] / max(ev["nyc_by_cls"][c][1], 1) for c in classes]
-    a2o_r = [100.0 * ev["a2o_by_cls"][c][0] / max(ev["a2o_by_cls"][c][1], 1) for c in classes]
-    nyc_n = [ev["nyc_by_cls"][c][1] for c in classes]
-    a2o_n = [ev["a2o_by_cls"][c][1] for c in classes]
-    b1 = ax2.bar(x - w / 2, nyc_r, w, color="#1f4e79", label="NYC urban (<5 km)")
-    b2 = ax2.bar(x + w / 2, a2o_r, w, color="#2e7d32", label="A2O rural (<5 km)")
-    for bars, ns in [(b1, nyc_n), (b2, a2o_n)]:
-        for bar, n in zip(bars, ns):
-            if n == 0:
-                ax2.text(bar.get_x() + bar.get_width() / 2, 2.0, "n=0", ha="center", va="bottom", fontsize=8.0, color="#666")
-            else:
-                h = bar.get_height()
-                ax2.text(bar.get_x() + bar.get_width() / 2, h + 1.8, f"{h:.0f}%\n(n={n})", ha="center", va="bottom", fontsize=8.3)
-    ax2.set_xticks(x)
-    ax2.set_xticklabels(["Propeller", "Rotorcraft", "Jet"])
-    ax2.set_ylabel("Passes heard within 5 km (%)")
-    ax2.set_ylim(0, 115)
-    ax2.set_title("B. Hearing rate by aircraft type (separated)", fontweight="bold")
-    ax2.legend(loc="upper right", frameon=False)
-    ax2.grid(True, axis="y", ls=":", alpha=0.45)
-    fig.tight_layout()
-    fig.savefig(FIG_DIR / "fig2_nyc_vs_a2o_choice.png", dpi=180)
-    plt.close(fig)
-    print(f"Saved all 4 fresh figures -> {FIG_DIR}")
+    print(f"Saved figure -> {FIG_DIR / 'fig1_counts_timing.png'}")
 
 
 def main() -> None:
