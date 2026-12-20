@@ -45,49 +45,39 @@ uv run python -m experiments.run_all_reports --rebuild-decoys   # wrong-time / w
 uv run python -m experiments.run_all_reports --rebuild-bandit   # 0-10 km tail wall + 2-site bandit shootout
 ```
 
-`export_v2_passes.py` and `refit_unlocked.py` read two wildlife-cam landmark positions from `out/batch2_landmarks.json` (gitignored, shipped in the Hugging Face dataset); without it they skip those two sites.
+`export_v2_passes.py` and `refit_unlocked.py` read two wildlife-cam landmark positions from `out/batch2_landmarks.json` (gitignored; `sync_hf --only batch2` downloads it); without it they skip those two sites.
 
-## Local `data/` setup (gitignored)
+## Data setup (private Hugging Face dataset)
 
-Sync directly from the private Hugging Face dataset (`matdou/earshot-data`):
+All raw audio, ADS-B files and the private ground truth live in the private dataset `matdou/earshot-data` (~14 GB).
+One command downloads them **and puts every file where the scripts read it** (nothing to move by hand):
 
 ```bash
 uv sync
-uv run hf auth login   # use the team read-only HF token
-uv run python -m earshot.datasets.sync_hf
+uv run hf auth login        # paste the Hugging Face token you were given (or: export HF_TOKEN=...)
+uv run python -m earshot.datasets.sync_hf               # everything, or e.g. --only nyc batch2   (--list shows the keys)
 ```
 
-All audio and ADS-B files live under `data/`, which is ignored by Git:
+| Key | Hugging Face folder | Lands in |
+|:--|:--|:--|
+| `winterpark` | `winterpark_20261202` | `data/winterpark/` |
+| `wp_dec7` | `winterpark_20261207` | `data/youtube_live/winterpark_eagle_fl/` |
+| `manhattan` | `manhattan_street_20261107` | `data/manhattan/` |
+| `a2o` | `a2o` | `data/a2o/` (includes the private `private_sites.json`) |
+| `conus` | `conus_adsb` | `data/conus/` |
+| `nyc` | `nyc_railcam_20251021` | `data/youtube/` (railcam audio, ADS-B, clocks) |
+| `batch2` | `batch2_20261212` | `data/youtube_live_b2/` (recordings), `data/batch2_adsb/`, and `out/batch2_*.json` (private ground truth) |
 
-```text
-data/
-├── a2o/
-│   ├── private_sites.json          # PRIVATE — never commit; ask Mathis for this file
-│   ├── audio/                      # auto-downloaded by earshot/datasets/a2o.py
-│   └── adsb/                       # auto-downloaded by earshot/datasets/a2o.py
-├── youtube/                        # extract shared youtube.zip here
-│   ├── audio/                      # e.g. 81zxtE82Eik.opus
-│   ├── adsb/                       # adsb_20251021_nyc.parquet, adsb_20251022_nyc.parquet
-│   ├── clocks.csv
-│   └── contrast_passes.csv
-├── youtube_live_b2/                # December 2026 live-stream batch (audio chunks + manifest.jsonl)
-├── batch2_adsb/                    # adsb_*_batch2.parquet
-├── manhattan/
-│   ├── audio/manhattan_street.m4a  # team 20-min Manhattan street recording
-│   └── adsb/adsb_20261107_nyc.parquet
-└── conus/
-    └── adsb_20250715_conus_low.parquet
-```
-
-> **Privacy rule:** Public and team-owned coordinates (NYC railcam, Manhattan clip) are committed in `earshot/datasets/nyc.py`. **A2O sensor coordinates (`data/a2o/private_sites.json`) are strictly private and must never be committed.**
+`data/` and `out/batch2_*.json` are gitignored. Never commit them: the A2O sensor coordinates and the wildlife-cam
+positions are private. Public coordinates (NYC railcam, Manhattan clip) are in `earshot/datasets/nyc.py`.
 
 ## Quick start
 
 ```bash
 # 1. Install dependencies & sync datasets from Hugging Face (matdou/earshot-data)
 uv sync
-uv run hf auth login                                  # paste team read-only HF token
-uv run python -m earshot.datasets.sync_hf             # all datasets (~3.7 GB), or --only winterpark manhattan
+uv run hf auth login                                  # paste the HF token
+uv run python -m earshot.datasets.sync_hf             # all datasets (~14 GB), or --only nyc manhattan
 
 # 2. Run wide-area blind localization pipeline & experiments
 uv run python -m experiments.run_pipeline
