@@ -106,7 +106,7 @@ We do not know a plane's resting engine pitch $f_0$, so the radar track produces
 To decide whether pass $i$ in clip $j$ is heard ($Y_{ij} = 1$), we compare its score against about 20--24 off-time control windows from the same recording. A pass is marked heard if it beats both the 95th percentile and the median plus two standard deviations of those control scores.
 
 % ============================================================================
-\section{Data and Aircraft Traffic Supply \lec{Lec.~2, 5, 7--8}}
+\section{Data and Aircraft Traffic Supply}
 \label{sec:data}
 % ============================================================================
 
@@ -123,26 +123,26 @@ Before finding out what a microphone can hear, we need to understand what flies 
   \label{fig:counts_timing}
 \end{herefig}
 
-Figure~\ref{fig:counts_timing} (left) shows the distribution of 30-minute pass counts \lec{Lec.~2, 5}. The average is 2.27 planes per 30 minutes, yet almost half the windows (45.2\%) have zero planes, while a small tail of busy spots sees ten or more. A plain Poisson distribution assumes every location shares the same traffic rate, so it misses both the many zeros and the busy tail. Letting each location have its own hidden rate with a Gamma--Poisson (Negative Binomial) distribution ($r = 0.407$, $\alpha = 0.180$) matches the observed shape closely and improves AIC by 10,995 points.
+Figure~\ref{fig:counts_timing} (left) shows the distribution of 30-minute pass counts. The average is 2.27 planes per 30 minutes, yet almost half the windows (45.2\%) have zero planes, while a small tail of busy spots sees ten or more. A plain Poisson distribution assumes every location shares the same traffic rate, so it misses both the many zeros and the busy tail. Letting each location have its own hidden rate with a Gamma--Poisson (Negative Binomial) distribution ($r = 0.407$, $\alpha = 0.180$) matches the observed shape closely and improves AIC by 10,995 points.
 
-Figure~\ref{fig:counts_timing} (right) shows how long a user must wait until the 1st or 3rd plane flies by, accounting for right-censoring at sites where fewer planes pass before the window ends \lec{Lec.~7--8}. A plain Exponential curve drops too fast because it ignores quiet places. Letting the waiting rate vary across locations (Weibull for the 1st pass, Exponential--Gamma for the 2nd and 3rd) tracks the observed curves closely and beats the Exponential by 105--423 AIC points, with median waits of 34 minutes for the 1st plane, 63 for the 2nd, and 97 for the 3rd (Appendix Table~\ref{tab:timing}).
+Figure~\ref{fig:counts_timing} (right) shows how long a user must wait until the 1st or 3rd plane flies by, accounting for right-censoring at sites where fewer planes pass before the window ends. A plain Exponential curve drops too fast because it ignores quiet places. Letting the waiting rate vary across locations (Weibull for the 1st pass, Exponential--Gamma for the 2nd and 3rd) tracks the observed curves closely and beats the Exponential by 105--423 AIC points, with median waits of 34 minutes for the 1st plane, 63 for the 2nd, and 97 for the 3rd (Appendix Table~\ref{tab:timing}).
 
 % ============================================================================
-\section{Detection Probability and False Matches \lec{Lec.~3--6, 9}}
+\section{Detection Probability and False Matches}
 \label{sec:detection}
 % ============================================================================
 
-\subsection{Observed factors: distance and aircraft type \lec{Lec.~3, 6, 9}}
+\subsection{Observed factors: distance and aircraft type}
 \label{sec:obs_het}
 
-Using logistic regression (fit with BFGS and inverse-Hessian standard errors) \lec{Lec.~3, 9}, we model the log-odds of hearing pass $i$ in clip $j$ from $\log(\text{distance}_{ij})$ (3D slant distance in km) and aircraft type (mapped from each plane's radar code to propeller, helicopter, or jet, with propellers as the baseline). Distance has slope $\hat{\beta}_d = -1.67$ ($\text{SE} = 0.12$, $z = -13.60$): doubling the distance multiplies the detection odds by $2^{-1.67} \approx 0.31$ (a 69\% drop), close to inverse-square sound spreading. Helicopters behave much like propellers ($\hat{\beta}_{\text{rotor}} = -0.23$, $0.80\times$), while jets have roughly one-third the detection odds ($\hat{\beta}_{\text{jet}} = -1.17$, $\text{SE} = 0.14$, $0.31\times$), because on top of its engine tone, a jet emits a roar across the whole frequency band, making the surrounding frequencies noisy and hiding the Doppler curve.
+Using logistic regression (fit with BFGS and inverse-Hessian standard errors), we model the log-odds of hearing pass $i$ in clip $j$ from $\log(\text{distance}_{ij})$ (3D slant distance in km) and aircraft type (mapped from each plane's radar code to propeller, helicopter, or jet, with propellers as the baseline). Distance has slope $\hat{\beta}_d = -1.67$ ($\text{SE} = 0.12$, $z = -13.60$): doubling the distance multiplies the detection odds by $2^{-1.67} \approx 0.31$ (a 69\% drop), close to inverse-square sound spreading. Helicopters behave much like propellers ($\hat{\beta}_{\text{rotor}} = -0.23$, $0.80\times$), while jets have roughly one-third the detection odds ($\hat{\beta}_{\text{jet}} = -1.17$, $\text{SE} = 0.14$, $0.31\times$), because on top of its engine tone, a jet emits a roar across the whole frequency band, making the surrounding frequencies noisy and hiding the Doppler curve.
 
-Extra features (ground speed, background noise) hurt held-out performance under 14-fold Leave-One-Recording-Out (LORO) cross-validation \lec{Lec.~6}, which holds out every clip from one recording session at a time, so we drop them (Appendix~\ref{app:detection}).
+Extra features (ground speed, background noise) hurt held-out performance under 14-fold Leave-One-Recording-Out (LORO) cross-validation, which holds out every clip from one recording session at a time, so we drop them (Appendix~\ref{app:detection}).
 
-\subsection{Unobserved clip differences and model selection \lec{Lec.~4--6}}
+\subsection{Unobserved clip differences and model selection}
 \label{sec:unobs_het}
 
-Rather than assuming every clip has the same baseline chance of hearing a plane, we want to let each clip $j$ have its own intercept $\beta_0 + u_j$, where $u_j$ captures both the microphone's position (quiet forest vs.\ busy street) and that clip's local conditions (wind, traffic, or a passing train). We compare four models \lec{Lec.~4--6}: a constant Bernoulli baseline, plain logistic regression, a multi-start two-segment clip mixture, and a random-intercept logistic regression that models $u_j \sim \mathcal{N}(0, \sigma_u^2)$ and integrates it out numerically for unseen clips (Table~\ref{tab:ladder}):
+Rather than assuming every clip has the same baseline chance of hearing a plane, we want to let each clip $j$ have its own intercept $\beta_0 + u_j$, where $u_j$ captures both the microphone's position (quiet forest vs.\ busy street) and that clip's local conditions (wind, traffic, or a passing train). We compare four models: a constant Bernoulli baseline, plain logistic regression, a multi-start two-segment clip mixture, and a random-intercept logistic regression that models $u_j \sim \mathcal{N}(0, \sigma_u^2)$ and integrates it out numerically for unseen clips (Table~\ref{tab:ladder}):
 \begin{equation}\label{eq:re_logit}
   \log\!\left(\frac{p_{ij}(u_j)}{1 - p_{ij}(u_j)}\right) = (\beta_0 + u_j) + \beta_d \log(\text{distance}_{ij}) + \beta_{\text{rotor}} \mathbf{1}_{\text{rotor}} + \beta_{\text{jet}} \mathbf{1}_{\text{jet}}.
 \end{equation}
@@ -164,9 +164,9 @@ Model & $k$ & In-Sample LL & AIC & BIC & LORO LL & LORO AUC \\
 \end{tabular}
 \end{heretab}
 
-In-sample AIC and BIC pick the two-segment mixture \lec{Lec.~4, 6}, but only because 58 of our 157 clips contain a single plane pass and the mixture can fit those lone passes with a separate near-certain-detection group. On a new recording session (14-fold LORO) it falls below plain logistic regression ($-973.84$ vs.\ $-971.71$), while the smoother random-intercept model wins out of sample ($-968.57$ log-likelihood, AUC $0.723$) \lec{Lec.~5}.
+In-sample AIC and BIC pick the two-segment mixture, but only because 58 of our 157 clips contain a single plane pass and the mixture can fit those lone passes with a separate near-certain-detection group. On a new recording session (14-fold LORO) it falls below plain logistic regression ($-973.84$ vs.\ $-971.71$), while the smoother random-intercept model wins out of sample ($-968.57$ log-likelihood, AUC $0.723$).
 
-We estimate $\hat{\sigma}_u = 0.55$ ($p = 6.4 \times 10^{-6}$). Comparing $\hat{\sigma}_u^2$ to the standard logistic noise variance $\pi^2/3 \approx 3.29$ \lec{Lec.~9} gives an intraclass correlation of $\text{ICC} = 8.3\%$. Because passes in the same clip share $u_j$, they are not fully independent: an average clip of 11 passes carries roughly as much information as 6 independent passes (design effect $\text{DEFF} \approx 1.83$; full slopes in Appendix~\ref{app:detection}).
+We estimate $\hat{\sigma}_u = 0.55$ ($p = 6.4 \times 10^{-6}$). Comparing $\hat{\sigma}_u^2$ to the standard logistic noise variance $\pi^2/3 \approx 3.29$ gives an intraclass correlation of $\text{ICC} = 8.3\%$. Because passes in the same clip share $u_j$, they are not fully independent: an average clip of 11 passes carries roughly as much information as 6 independent passes (design effect $\text{DEFF} \approx 1.83$; full slopes in Appendix~\ref{app:detection}).
 
 \begin{herefig}
   \includegraphics[width=0.68\textwidth]{figs/fig1_detection_model.png}
@@ -176,21 +176,21 @@ We estimate $\hat{\sigma}_u = 0.55$ ($p = 6.4 \times 10^{-6}$). Comparing $\hat{
 
 Figure~\ref{fig:model} (left) shows how fast detection drops with distance, reaching the 7.4\% noise floor around 4--5\,km. Figure~\ref{fig:model} (right) checks whether the model's predicted probabilities are honest on unseen recording sessions: we sort all 1,735 passes by their out-of-sample predicted probability, split them into 8 equal-sized buckets, and plot each bucket's average predicted probability against the fraction of passes heard. The curve follows the diagonal closely (predictions run 0.03--0.08 above observed). Both main results, aircraft type beating speed and significant hour-to-hour clip shifts, replicate on our 183-hour NYC archive and 107-hour multi-site dataset (Appendix~\ref{app:detection}).
 
-\subsection{False matches on wrong times and wrong places \lec{Lec.~5}}
+\subsection{False matches on wrong times and wrong places}
 \label{sec:null}
 
-Before deciding whether a clip is real or fake, we need to know how often our detector fires by chance on a fake claim, and whether those false matches look like independent coin flips or arrive in clusters within the same clip (overdispersion) \lec{Lec.~5}. Using 15 clips from our NYC, Winter Park, and A2O recordings, we tested 360 wrong-time decoys (13,121 pass checks) and 80 wrong-place decoys (shifted 0.5--5\,km on the 12 NYC and Winter Park clips). We compare a plain Binomial to a Beta--Binomial, the binary-count analogue of the Negative Binomial, to test whether false-match counts vary more across clips than independent draws predict (Appendix Table~\ref{tab:null}, Figure~\ref{fig:null}).
+Before deciding whether a clip is real or fake, we need to know how often our detector fires by chance on a fake claim, and whether those false matches look like independent coin flips or arrive in clusters within the same clip (overdispersion). Using 15 clips from our NYC, Winter Park, and A2O recordings, we tested 360 wrong-time decoys (13,121 pass checks) and 80 wrong-place decoys (shifted 0.5--5\,km on the 12 NYC and Winter Park clips). We compare a plain Binomial to a Beta--Binomial, the binary-count analogue of the Negative Binomial, to test whether false-match counts vary more across clips than independent draws predict (Appendix Table~\ref{tab:null}, Figure~\ref{fig:null}).
 
 On wrong-time decoys, the false-match rate is $q = 7.39\%$, steady across sites (7.37--7.38\%) and aircraft types (7.29--7.42\%). This is much higher than a naive 1\% guess because each pass is compared against only $m \approx 20\text{--}23$ control windows: the 95th percentile sits near the second-largest control, so pure noise beats it roughly $2/(m + 1) \approx 8\%$ of the time (trimmed to 7.39\% by the $2\sigma$ check). Wrong-time false matches show no overdispersion (variance ratio $0.98\times$, $p = 1.00$), which justifies modeling them as independent Bernoulli draws in Section~\ref{sec:decision}.
 
 On wrong-place decoys shifted only 0.5 or 1.0\,km away (with the true timestamp), the false-match rate stays elevated at 20.2\% and 15.5\% and is clearly overdispersed ($2.76\times$ and $2.08\times$ the Binomial variance, $p \le 0.0025$): a fake point 500\,m away shares the same flight corridors as the real microphone, so several passes in the same clip match at once. By 2.0\,km the extra correlation disappears, and by 5.0\,km the rate nears the wrong-time baseline (8.1\%).
 
 % ============================================================================
-\section{Verification Decision Layer and Decision Value \lec{Lec.~5, 6}}
+\section{Verification Decision Layer and Decision Value}
 \label{sec:decision}
 % ============================================================================
 
-\subsection{Clip score and user-tunable Bayes rule \lec{Lec.~5}}
+\subsection{Clip score and user-tunable Bayes rule}
 \label{sec:llr}
 
 Combining all $n_j$ passes in clip $j$, we compute a single marginal log-likelihood ratio against the calibrated independent null from Section~\ref{sec:null}:
@@ -199,7 +199,7 @@ Combining all $n_j$ passes in clip $j$, we compute a single marginal log-likelih
 \end{equation}
 This ratio sums only over planes that radar shows passing within 5\,km of the claimed spot; sounds when no radar plane is listed are not counted. For a plane on that radar list, hearing a close, likely-audible pass ($\hat{p}_i$ high) strongly raises $\text{LLR}_j$, missing it lowers $\text{LLR}_j$, and a faraway pass ($\hat{p}_i$ near $q$) barely changes the score either way (numeric examples in Appendix~\ref{app:decision}).
 
-Given a newsroom's prior share of true claims $\pi$, Bayes' rule converts $\text{LLR}_j$ into the posterior probability $p_j = P(\text{true} \mid \mathbf{y}_j)$ \lec{Lec.~5}. Normalizing the cost of one 30-minute manual review to $C_E = 1$, let $C_{\text{FS}}$ be the cost of falsely supporting a fake clip and $C_{\text{FC}}$ be the cost of falsely contradicting a real clip. Minimizing expected cost yields a single decision rule:
+Given a newsroom's prior share of true claims $\pi$, Bayes' rule converts $\text{LLR}_j$ into the posterior probability $p_j = P(\text{true} \mid \mathbf{y}_j)$. Normalizing the cost of one 30-minute manual review to $C_E = 1$, let $C_{\text{FS}}$ be the cost of falsely supporting a fake clip and $C_{\text{FC}}$ be the cost of falsely contradicting a real clip. Minimizing expected cost yields a single decision rule:
 \begin{equation}\label{eq:bayes}
   \text{Support if } p_j > 1 - \frac{C_E}{C_{\text{FS}}}, \qquad
   \text{Contradict if } p_j < \frac{C_E}{C_{\text{FC}}}, \qquad
@@ -252,7 +252,7 @@ On busy clips (Panel~A), our calibrated Bayes rule automates 82.4\% of claims (c
 
 
 % ============================================================================
-\section{Localization as a Best-Arm Bandit \lec{Lec.~14--15}}
+\section{Localization as a Best-Arm Bandit}
 \label{sec:loc}
 % ============================================================================
 
@@ -262,7 +262,7 @@ To search a larger area when an approximate timestamp $t$ is available, we rever
 
 In Stages~2 and~3, we zoom inside those 15 tiles in steps (2\,km $\to$ 500\,m $\to$ 125\,m $\to$ 31\,m). Instead of scoring every plane at every candidate cell, we treat each grid cell as a bandit \emph{arm} and scoring one aircraft pass as a noisy \emph{pull}. Guided by Section~\ref{sec:obs_het} ($\hat{\beta}_d = -1.67$), we order each cell's passes closest-first so the loudest, most informative checks run first.
 
-The main comparison is aggressive Successive Halving~\cite{karnin2013,jamieson2016} (\texttt{SH-tight}), Thompson Sampling~\cite{thompson1933} and Top-Two TS~\cite{russo2020} \lec{Lec.~15}, and exhaustive search, across 5 seeds on Winter Park, FL (2,712\,km$^2$) and noisy NYC (2,801\,km$^2$; Figure~\ref{fig:shootout}, Table~\ref{tab:bandit}). The table also includes LUCB~\cite{kalyanakrishnan2012} \lec{Lec.~14}, random-order Successive Halving, and a spatial GP-UCB variant~\cite{srinivas2010}; none matches Thompson Sampling on both sites.
+The main comparison is aggressive Successive Halving~\cite{karnin2013,jamieson2016} (\texttt{SH-tight}), Thompson Sampling~\cite{thompson1933} and Top-Two TS~\cite{russo2020}, and exhaustive search, across 5 seeds on Winter Park, FL (2,712\,km$^2$) and noisy NYC (2,801\,km$^2$; Figure~\ref{fig:shootout}, Table~\ref{tab:bandit}). The table also includes LUCB~\cite{kalyanakrishnan2012}, random-order Successive Halving, and a spatial GP-UCB variant~\cite{srinivas2010}; none matches Thompson Sampling on both sites.
 
 \begin{herefig}
   \includegraphics[width=0.68\textwidth]{figs/fig_bandit_shootout.png}
@@ -292,7 +292,7 @@ Error was 68\,m--1.09\,km at the four sites with known public landmarks, and the
 Earshot needs post-2023 ADS-B coverage and nearby aircraft. Binary-count verification resolves location to 1--2\,km and cannot catch a replay recorded at the exact claimed time and place. Localization on 4 sparse single-corridor sites relied on a 12--29\,s broadcast-lag prior plus 3D refinement; all 10 field-test sites used an approximate region hint. Because localization can be misused, exact GPS coordinates and street addresses for protected wildlife nests and private backyards are withheld from this report and from our public repository.
 
 \textbf{Conclusion.}
-Accounting for unobserved clip noise and measuring the true 7.39\% wrong-time false-match rate gave no false contradictions on our 157 clips and cut busy-clip triage cost by 72\% relative to manual review (69\% below an uncalibrated model; 32\% on the full 157-clip mix) under one user-tunable Bayes rule. For localization, reverse audio-to-radar screening followed by closest-first Thompson Sampling cuts compute by roughly two-thirds under urban noise. A next step is framing adaptive recording length as a sequential stopping problem with MDPs or POMDPs \lec{Lec.~17--19}.
+Accounting for unobserved clip noise and measuring the true 7.39\% wrong-time false-match rate gave no false contradictions on our 157 clips and cut busy-clip triage cost by 72\% relative to manual review (69\% below an uncalibrated model; 32\% on the full 157-clip mix) under one user-tunable Bayes rule. For localization, reverse audio-to-radar screening followed by closest-first Thompson Sampling cuts compute by roughly two-thirds under urban noise. A next step is framing adaptive recording length as a sequential stopping problem with MDPs or POMDPs.
 
 % ============================================================================
 % REFERENCES & APPENDICES (Uncounted toward core page limit)
@@ -413,7 +413,7 @@ Daily \texttt{adsb.lol} archives are multi-gigabyte global files, so we stream t
 Audio is decoded to 8\,kHz mono and converted into a log-power spectrogram (with per-frequency median subtraction across time to damp steady hum during scoring). For each candidate location and clock shift $\Delta t$, we scan resting base pitch $f_0$ on a logarithmically spaced grid (2\% steps from 60 to 800\,Hz). For each $f_0$, we trace the fundamental and up to three harmonics $h f_0 r_i(t)$ ($h = 1, \dots, 4$) and subtract the mean log-power in flanking frequency bands immediately above and below each predicted bin. Precomputing cumulative sums along the frequency axis makes each bin lookup $O(1)$, and averaging the standardized contrast across time frames gives $z_i(\mathbf{m}, \Delta t)$. To combine $n$ passes at a shared lag $\Delta t$ during localization without favoring busy airport corridors, we average background-subtracted scores with a $1/\sqrt{n}$ factor (using the smooth weighting in Appendix~\ref{app:loc} instead of hard clipping). Testing the reverse direction (blind audio detection followed by radar lookup) across 8 hours failed on both ends: 42\% of blind rural Australian detections had no matching plane (curving trajectories and wind, birds, or vehicles), while NYC radar showed a plane within 5\,km 97\% of the time even at wrong times.
 
 % ============================================================================
-\section{US Flight Counts and Waiting Times \lec{Lec.~2, 5, 7--8}}
+\section{US Flight Counts and Waiting Times}
 \label{app:counts}
 % ============================================================================
 
@@ -438,7 +438,7 @@ Target & Censored & Exponential AIC & Weibull AIC ($c$) & Exp--Gamma AIC & Media
 \end{heretab}
 
 % ============================================================================
-\section{Extended Detection and False-Match Diagnostics \lec{Lec.~3--6, 9}}
+\section{Extended Detection and False-Match Diagnostics}
 \label{app:detection}
 % ============================================================================
 
@@ -499,7 +499,7 @@ True time \& place & Mildly correlated ($\text{ICC} = 8.3\%$) & Random-Intercept
 \end{heretab}
 
 % ============================================================================
-\section{Extended Verification and Short-Clip Tables \lec{Lec.~10--11}}
+\section{Extended Verification and Short-Clip Tables}
 \label{app:decision}
 % ============================================================================
 
@@ -582,7 +582,7 @@ Multi-site (107\,h) & 30\,min (raw rank-1, unguarded) & 47\% & 3.7\% & 50\% & 3.
 On busy NYC audio, the ordered logit reaches 50\% Support power in 10\,min and 80\% in 22\,min, with mean 30-min posterior confidence rising from 0.18 (ranks 6th--12th) to 0.52 (2nd), 0.76 (marginal 1st), and 0.99 (1st with $Z \ge 4$). On the sparser 107-hour multi-site mix (52 of 107\,h are quiet rural sites from the December batch), 1st with $Z \ge 4$ averages 0.928 posterior confidence, so only the busier 10\% cross 0.95 (costs across clip lengths span 1.006--1.031 vs.\ 1.090--1.139 for raw rank-1).
 
 % ============================================================================
-\section{Extended Localization, Bandit Table, and Field Test \lec{Lec.~14--15}}
+\section{Extended Localization, Bandit Table, and Field Test}
 \label{app:loc}
 % ============================================================================
 
