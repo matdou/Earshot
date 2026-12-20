@@ -321,6 +321,16 @@ Accounting for unobserved clip noise and measuring the true 7.39\% wrong-time fa
 \numberwithin{figure}{section}
 \numberwithin{table}{section}
 
+% Draft for team review
+\section{Group Contributions}
+All three of us reviewed the data, discussed the assumptions behind the statistical models, and interpreted the verification and localization results together.
+
+\textbf{Mathis Doutre} collected outdoor audio recordings and historical ADS-B flight tracks and built the pipeline to match them. He developed the acoustic detector and fitted a random-intercept model to account for shared noise within each clip. Building on Jules's verification score, he implemented a Bayesian decision rule with adjustable error costs and ran replication checks on 183 hours of New York City recordings. He also developed the wide-area localization search and evaluated the method on field recordings.
+
+\textbf{Jules Charrier} modeled aircraft counts and waiting times and investigated how detection varied across days. He developed the initial verification score and studied how recording length affects whether the evidence is strong enough to contradict a claim or warrants human review.
+
+\textbf{Pauline Arrighi} helped frame the project around a news agency's decision to support a claim, contradict it, or refer it to an editor. She connected that decision to the course methods by implementing analyses of flight counts, waiting times, and detection probability and estimating the verification test's power for individual clips.
+
 % ============================================================================
 \section{ORCS E4200 Course Mapping}
 \label{app:course}
