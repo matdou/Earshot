@@ -534,7 +534,7 @@ def compile_pdfs() -> None:
         res = subprocess.run(["pdflatex", "-interaction=nonstopmode", tex.name], cwd=REPORT_DIR, capture_output=True, text=True, check=True)
         overfull = [ln.strip() for ln in res.stdout.splitlines() if "Overfull" in ln]
         undef = [ln.strip() for ln in res.stdout.splitlines() if "undefined" in ln.lower() or "multiply-defined" in ln.lower()]
-        for ext in (".aux", ".log"):
+        for ext in (".aux", ".log", ".out"):
             (REPORT_DIR / f"{name}{ext}").unlink(missing_ok=True)
         sz_kb = (REPORT_DIR / f"{name}.pdf").stat().st_size / 1024.0
         warn_parts = []
