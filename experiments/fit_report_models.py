@@ -1,6 +1,6 @@
 """Fit count (Poisson vs NBD) and waiting-time (Exp / Weibull / Exp-Gamma / Weibull-Gamma)
 models 100% from scratch directly from raw CONUS ADS-B parquet, and generate all figures
-for our fresh ORCS E4200 progress report in report/figures/.
+for the ORCS E4200 final report in report/figs/.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from earshot.datasets.nyc import CONUS_ADSB as CONUS_PARQUET
 from .bench import OUT_DIR
 from .locate_audio import classify_type
 
-FIG_DIR = Path("report/figures")
+FIG_DIR = Path("report/figs")
 MODELS_JSON = OUT_DIR / "fresh_report_models.json"
 
 

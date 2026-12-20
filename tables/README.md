@@ -4,7 +4,7 @@ These tables let anyone rerun the decision analysis in about a minute, without t
 (which stay on the team's private Hugging Face dataset: YouTube audio cannot be redistributed and A2O sensor
 positions are private).
 
-## `nyc_passes.csv` (legacy v1 contrast detector, single site)
+## `nyc_passes.csv` (v1 contrast detector, single site; default table of the decision scripts)
 
 One row per aircraft pass within 5 km of the NYC railcam (Spuyten Duyvil, 20 YouTube streams, 183 one-hour
 recordings, true place and clock known): 5,682 passes.
